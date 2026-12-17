@@ -18,9 +18,9 @@ begin
   -- ---------- setup: 3 pretend users ----------
   insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
   values
-    ('00000000-0000-0000-0000-000000000000', ua,  'authenticated', 'authenticated', 'test-a@fitassist.test',     '{"full_name":"TEST A"}',     now(), now()),
-    ('00000000-0000-0000-0000-000000000000', ub,  'authenticated', 'authenticated', 'test-b@fitassist.test',     '{"full_name":"TEST B"}',     now(), now()),
-    ('00000000-0000-0000-0000-000000000000', adm, 'authenticated', 'authenticated', 'test-admin@fitassist.test', '{"full_name":"TEST ADMIN"}', now(), now());
+    ('00000000-0000-0000-0000-000000000000', ua,  'authenticated', 'authenticated', 'test-a@fitassist.test',     '{"first_name":"TEST","last_name":"A"}',     now(), now()),
+    ('00000000-0000-0000-0000-000000000000', ub,  'authenticated', 'authenticated', 'test-b@fitassist.test',     '{"first_name":"TEST","last_name":"B"}',     now(), now()),
+    ('00000000-0000-0000-0000-000000000000', adm, 'authenticated', 'authenticated', 'test-admin@fitassist.test', '{"first_name":"TEST","last_name":"ADMIN"}', now(), now());
 
   select count(*) into n from public.profiles where id in (ua, ub, adm) and full_name like 'TEST %';
   insert into test_results(test, pass, note) values ('Sign-up makes a profile for each new user', n = 3, n || ' of 3');
@@ -82,7 +82,7 @@ begin
 
   -- can't change TEST B's profile
   begin
-    update public.profiles set full_name = 'HACKED' where id = ub;
+    update public.profiles set first_name = 'HACKED' where id = ub;
     get diagnostics n = row_count; ok := (n = 0); msg := n || ' rows changed';
   exception when others then ok := true; msg := sqlerrm;
   end;
