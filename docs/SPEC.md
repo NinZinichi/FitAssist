@@ -28,7 +28,17 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 - [LATER] Whether the Android app rejects admin accounts; how the admin account is created (SQL vs. sign-up page).
 
 ## 3. Onboarding and profile
-**Onboarding inputs**: sex, birthdate (18+), height, weight, activity level, fitness level, equipment (with dumbbell weights), days per week (3–7), pain areas, allergies, goal. Profile also has full name and contact number. `onboarding_completed` marks a finished onboarding.
+**Onboarding inputs**: sex, birthdate (18+), height, weight, activity level, fitness level, equipment (with dumbbell weights), days per week (3–7), pain areas, allergies, goal. Profile also has **first name, middle name (optional), last name** (decided 2026-12-17, matches the mockup) and contact number. Full name = first + middle + last, used e.g. for "Generated for [Full Name]". `onboarding_completed` marks a finished onboarding.
+
+**BMI** = weight (kg) ÷ height (m)². Not saved as its own number; worked out from height and the latest weight, by one shared database helper. Categories (as in the mockup): under 18.5 Underweight · 18.5–24.9 Normal Weight · 25.0–29.9 Overweight · 30.0+ Obese. Shown live on the Physical Characteristics step and on the summary/home cards.
+
+**Where the mockup (`fitassist_mobile_app.html`) differs, this spec wins:**
+- Mockup asks **Age** (allows 14+) → app asks **birthdate**, 18+ only.
+- Mockup has a **Username** → no username.
+- Mockup lets users type an **"Other" physical condition** → removed; fixed pain-area list only.
+- Mockup has no **dumbbell weights** input → added when "Bodyweight + Dumbbells" is chosen.
+- Height can be entered in cm or ft/in (as in the mockup); always saved in cm.
+- Mockup's BMI advice texts (e.g., "slight calorie surplus" for underweight) are not the target rules; target rules are in section 6 and wait for dietitian approval.
 
 - **Activity level** factors: 1.2 / 1.375 / 1.55 / 1.725.
 - **Fitness level**: Beginner / Intermediate / Advanced (chosen by the user; no assessment).
@@ -42,7 +52,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 - **Weight history** is kept (each weight change saved with a date); the profile shows the latest.
 
 **Profile & Settings** (top-right avatar):
-- Header card: profile photo on the left (user can upload; Supabase Storage), full name, email.
+- Header card: profile photo on the left (user can upload; Supabase Storage), full name (first + middle + last), email.
 - Rows: Account & Personal Info · Physical Characteristics · Activity Level · Fitness Level & Schedule · Physical Conditions & Allergies · Fitness Goals · Security & PIN · Log Out.
 - Changing **equipment** keeps the routine position. Changing **fitness level** restarts at Routine 1.
 
@@ -126,7 +136,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 - No secret keys in the app or the repo.
 
 ## 11. UI
-- An HTML mockup exists (mobile + web). Used for **colors and layout only**; this spec decides features. Location to be given when screens start.
+- HTML mockup: `C:\Users\Allen\Downloads\FitAssist UI\` — `fitassist_mobile_app.html` (Android app) and `fitassist_web_admin_preview.html` (Web Admin). Used for **colors and layout only**; this spec decides features (see the differences listed in section 3).
 
 ## 12. Pending from others
 - Pain rules (our team)
