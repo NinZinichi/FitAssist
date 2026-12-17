@@ -1,0 +1,142 @@
+# FitAssist — System Specification
+
+Source of truth for features. Last updated: 2026-12-17.
+Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later · **[OPEN]** question not yet answered.
+
+---
+
+## 1. Scope
+- **Android user app** (Flutter) and **Web Admin** (Flutter Web, same codebase; split by `kIsWeb` + role check).
+- **Supabase**: Auth, PostgreSQL, Storage, Edge Functions.
+- **Gemini with RAG** only for the AI coach, called through Edge Functions.
+- Users are **18+ only**. Age brackets for reports/dashboard: **18–25** and **26+** (computed from birthdate).
+- Build order: **1) database + seed data → 2) Android app → 3) Web Admin.** Commit after each tested step. Private GitHub repo; ask before pushing.
+- Removed from the proposal: camera/photo meal analysis, fitness assessment, weekday scheduling, chat history.
+
+## 2. Accounts
+- Sign up/in with **email + password** (no username). Email verified with a **6-digit email code**.
+- Password: **12+ characters**, at least **3 of 4** types: lowercase, uppercase, numbers, special.
+  - Supabase enforces the 12-character minimum on the server. Supabase's built-in character rules require *all* chosen types, so "3 of 4" is enforced **in the app** (sign-up and change password). (To be re-checked in the dashboard during setup.)
+- **PIN**: 6 digits, asked on app open and after **5+ minutes in the background**. Stored encrypted on the phone (flutter_secure_storage, stored as a hash). The PIN is per device; after reinstall or a new phone the user logs in with email + password and sets a new PIN.
+  - Forgot PIN: 6-digit email code → set new PIN.
+  - The **admin also has a PIN**.
+- **Account deletion**: by the user or the admin, after confirmation. All of the user's data is removed (rows + profile photo). Done by an Edge Function (needs the service role, which never goes in the app).
+- **Custom SMTP**: a separate FitAssist Gmail with an app password, set in the Supabase dashboard before testing sign-up.
+- [OPEN] Forgot password: also a 6-digit email code → new password? (proposed yes)
+- [OPEN] Wrong PIN limit (e.g., after 5 wrong tries require the email code)?
+- [LATER] Whether the Android app rejects admin accounts; how the admin account is created (SQL vs. sign-up page).
+
+## 3. Onboarding and profile
+**Onboarding inputs**: sex, birthdate (18+), height, weight, activity level, fitness level, equipment (with dumbbell weights), days per week (3–7), pain areas, allergies, goal. Profile also has full name and contact number. `onboarding_completed` marks a finished onboarding.
+
+- **Activity level** factors: 1.2 / 1.375 / 1.55 / 1.725.
+- **Fitness level**: Beginner / Intermediate / Advanced (chosen by the user; no assessment).
+- **Equipment**: bodyweight, or bodyweight + dumbbells. With dumbbells the user lists the weights they own (e.g., 2, 5, 10 kg). Used for:
+  1. a weight picker on dumbbell sets, limited to their dumbbells, last-used weight pre-selected;
+  2. saving the weight used per set (for progress/reports).
+  Not used for suggested weights or calories.
+- **Goal**: fat loss, muscle gain, endurance, general fitness. Goal changes nutrition targets only, not the routine.
+- **Pain areas**: knee, lower back, shoulder, wrist/elbow, neck/upper back, ankle/foot, hip, or none.
+- **Allergies**: seafood, eggs, dairy, peanuts, soy/gluten, none, or **Others** — the user types the allergy name, then can search the food list and select foods to avoid (no warning; selecting foods is not required).
+- **Weight history** is kept (each weight change saved with a date); the profile shows the latest.
+
+**Profile & Settings** (top-right avatar):
+- Header card: profile photo on the left (user can upload; Supabase Storage), full name, email.
+- Rows: Account & Personal Info · Physical Characteristics · Activity Level · Fitness Level & Schedule · Physical Conditions & Allergies · Fitness Goals · Security & PIN · Log Out.
+- Changing **equipment** keeps the routine position. Changing **fitness level** restarts at Routine 1.
+
+## 4. Workouts
+- Coach's programs: **Beginner (1 routine), Intermediate (2), Advanced (3)**, each in a bodyweight and a dumbbell version → **12 routines**. Source: `Workout-Alternatives-FitAssist.pdf`.
+  - The decision list says 50 base exercises (28 bodyweight, 22 dumbbell) plus about 20–30 replacements. A count of distinct names in the PDF gives ~33 bodyweight-type and ~21 dumbbell-type, so the exact exercise list is settled when seeding (e.g., "Pike Push-up (modified)" vs "Pike Push-up"; "Diamond Push-up (modified if needed)" vs "Diamond Push-up").
+  - [PENDING] The replacements (alternatives) list — not found in the PDF yet. Exercise images/instructions: none yet.
+  - Targets come as ranges ("8–10"), per side ("12 each leg/side/arm") or holds ("30–45 seconds"). Stored as min, max, unit (reps or seconds) and a per-side flag.
+  - **Superman Hold** values (12/15/20) are **seconds**.
+  - [OPEN] Beginner dumbbell Bicycle Crunch is "12" while bodyweight is "12 each side" — confirm with coach.
+  - [OPEN] Pre-filled reps for a range: proposed = top of the range.
+- **No assessment**; the user picks the level. Goal does not change the routine.
+- **No weekday scheduling**: routines repeat in sequence; a missed session is simply next. No rest-day cards at 7 days/week. No training on rest days.
+  - [LATER] Exact rest-day rule (depends on days/week).
+- **Pain rules**: per exercise and pain area → **allow / replace / remove**. Written by our team (not the coach) and managed by the admin. If a replacement is itself blocked by another of the user's pain areas → **remove** it. [PENDING] the rules themselves.
+- **Workout screen**: one set per screen → Next → **30 s rest timer** (+10 s, Skip) → … → Workout Complete. Reps pre-filled with the target and adjustable; holds get a countdown. A drag handle reorders exercises **for that session only**; no swap button.
+- **One completed workout per day.** Calendar with check marks.
+- **Calories burned** = MET × body weight (kg) × hours. MET 3.0 bodyweight, 3.5 dumbbell. Weight and MET saved on the log.
+  - [OPEN] Hours = actual elapsed time from first set to Workout Complete (proposed).
+
+## 5. Meals
+- Food data: **FNRI Philippine Food Composition Table**, 1,542 JSON files (+ `index.json`), values per 100 g, imported by a script.
+  - Imported fields: FCT id (e.g., A001), name, alternative (Filipino) name, food group, edible portion %, energy (kcal), protein, total fat, carbohydrate, fiber, sugars, sodium.
+  - 17 food groups. The files spell one group "Combination Foods/Mixed Dishe"; it is stored as "Combination Foods/Mixed Dishes".
+  - [OPEN] Carbohydrate *total* or *available*? (proposed: total; ask the dietitian)
+  - FNRI image URLs are not used.
+- Logging: search a food and enter **grams** (**cups for rice only**). **No meal types.** Logs can be edited and deleted.
+  - [PENDING] Rice cup gram weights (`cup_grams` stays empty until provided).
+- **Chart card**: Day | Week | Month. **View Log** has its own Day | Week | Month toggle.
+- Index on `(user_id, logged_date)`. `logged_date` = local Philippine date.
+- **Recommended dishes**: our own dishes built by the admin from FCT ingredients (`dishes` + `dish_ingredients`), with servings and allergen tags. A missing ingredient is first added as a food. Rule-based, no AI:
+  1. exclude dishes with the user's allergens or avoided foods;
+  2. keep dishes whose one serving fits today's remaining calories.
+  A **Log** button asks for servings and adds the dish to the food log (dish name, servings, nutrients saved).
+  - [PENDING] Dish list.
+- **Snapshots**: food logs, workout logs and daily targets (`daily_targets`) save values as of that day, so later edits don't change history.
+- **Deleting a food**: food logs keep their snapshot (their food link becomes empty). Deleting a food used in a dish is blocked until it is removed from the dish.
+
+## 6. Daily targets  [PENDING nutritionist-dietitian approval]
+- Calories = **Mifflin-St Jeor BMR × activity factor**, then by goal: fat loss **−500**, muscle gain **+250**, endurance / general **0**.
+  - No deficit if **BMI < 18.5**. Never below **BMR**.
+  - Mifflin-St Jeor: men 10·kg + 6.25·cm − 5·age + 5; women 10·kg + 6.25·cm − 5·age − 161.
+- Protein (g per kg body weight):
+
+  | Goal | g/kg |
+  |---|---|
+  | Fat loss | 1.6 |
+  | Muscle gain | 1.6 |
+  | Endurance | 1.4 |
+  | General fitness | 1.2 |
+
+  Basis for the dietitian: adult RDA 0.8 g/kg for inactive people; ACSM / Academy of Nutrition and Dietetics / Dietitians of Canada joint position (Thomas et al., 2016): 1.2–2.0 g/kg for people who exercise regularly; ISSN position stand (Jäger et al., 2017): 1.4–2.0 g/kg, higher end for strength training and calorie deficits.
+- Fat = **25%** of calories. Carbs = the remainder.
+- [OPEN] A minimum for carbs.
+- Worked example (male, 25 y, 170 cm, 70 kg, activity 1.55, fat loss): BMR 1,642.5 → ×1.55 = 2,546 → −500 = 2,046 kcal; protein 112 g; fat 57 g; carbs 272 g.
+
+## 7. Reports and PDF
+- Day | Week | Month with date arrows.
+- On screen: workouts and kcal burned, intake total and average, workout breakdown, average protein/carbs/fat.
+- PDF (pdf + printing / share_plus): header "FitAssist" + date and time; summary, all workouts, daily nutrition table (no individual foods); footer "Generated for [Full Name]" and page numbers.
+
+## 8. AI coach
+- English and Tagalog.
+- Context: profile, pain areas, allergies, workout plan, food log. Short context, concise replies.
+- RAG plus general knowledge; fitness and nutrition only; no medical diagnosis; cannot change plans.
+- **Chat history postponed**: no `chat_sessions` / `chat_messages` tables yet.
+- Free Gemini tier with made-up data only while testing (free-tier inputs may be used by Google). A paid key is needed before real users.
+- [LATER] Which knowledge documents feed RAG, and how they are loaded.
+
+## 9. Web Admin
+- Login checked against the admin role.
+- **Dashboard**: total users (male/female, 18–25, 26+), meals logged, exercises in the library (count of library exercises only), foods.
+- **Users**: view, search, filter, manage, delete (no suspended status).
+- **CRUD**: foods, dishes (ingredient picker with live totals), exercises, routines, pain rules.
+- Admin profile and password. Table page size 10 / 25 / 50.
+
+## 10. Security
+- RLS on every table.
+- Users see only their own data and can't change their own role.
+- Everyone signed in can read foods, dishes and workouts; only the admin can change them.
+- No secret keys in the app or the repo.
+
+## 11. UI
+- An HTML mockup exists (mobile + web). Used for **colors and layout only**; this spec decides features. Location to be given when screens start.
+
+## 12. Pending from others
+- Pain rules (our team)
+- Rice cup gram weights
+- Dish list
+- Nutritionist-dietitian approval of targets
+- Allergen list for typed ("Others") allergies
+- Exercise replacements list (not found in the current PDF)
+
+## 13. Decided later
+- Supabase project creation (guided during setup step 1.2)
+- Rest-day rule
+- Whether Android rejects admin accounts; admin creation / sign-up page
+- RAG knowledge documents and loading
