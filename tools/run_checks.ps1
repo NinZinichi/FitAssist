@@ -32,7 +32,8 @@ foreach ($file in Get-ChildItem 'supabase\tests\*.sql' | Sort-Object Name) {
 Write-Host ''
 Write-Host '== 2) Secret keys in project files ==' -ForegroundColor Cyan
 $keyPattern = 'eyJhbGciOi|AIza[0-9A-Za-z_-]{30,}|sb_secret_[0-9A-Za-z]|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY'
-$found = & git grep -nIE $keyPattern -- . 2>$null
+# (this script is skipped: it contains the search patterns themselves)
+$found = & git grep -nIE $keyPattern -- . ':!tools/run_checks.ps1' 2>$null
 $riskyNames = & git ls-files | Where-Object { $_ -match '(^|/)\.env($|\.)|\.keystore$|\.jks$|key\.properties$' }
 if ($found -or $riskyNames) {
     Write-Host '  FOUND something that looks like a secret:' -ForegroundColor Red
