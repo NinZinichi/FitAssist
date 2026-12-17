@@ -10,7 +10,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done and tested
 | 1.3 Users and roles (profiles, body_weights, is_admin, avatars) | ☑ | 2026-12-17 | 17 of 17 checks pass (supabase/tests/1_3_users_and_roles.sql): under-18 rejected, no self-admin, users see only own data, admin sees all, delete removes everything |
 | 1.4 Name split, BMI helper, pain areas and allergies | ☑ | 2026-12-17 | 22 of 22 checks pass (supabase/tests/1_4_names_bmi_pain_allergies.sql); 1.3 checks still 17 of 17 |
 | 1.5 Foods (FCT import, 1,542 rows) + foods to avoid for typed allergies | ☑ | 2026-12-17 | 26 of 26 checks pass (supabase/tests/1_5_foods.sql): 1,542 foods, 17 groups, A001 matches its file, "-" saved empty, users read only, admin edits, foods to avoid only on typed allergies and own rows; loading foods twice still gives 1,542; 1.3 still 17 of 17, 1.4 still 22 of 22 |
-| 1.6 Workouts library (12 routines) | ☐ | | |
+| 1.6 Workouts library (12 routines) | ☑ | 2026-12-17 | 28 of 28 checks pass (supabase/tests/1_6_workouts.sql): 54 exercises (33 bodyweight, 21 dumbbell), 12 routines, lines per routine match the PDF (134), spot checks match, Plank/Superman in seconds, no dumbbell exercise in a bodyweight routine, users read only, admin edits, pain rules table empty; loading twice gives no copies; 1.3 17/17, 1.4 22/22, 1.5 26/26 still pass |
 | 1.7 Dishes | ☐ | | |
 | 1.8 Logs and daily targets | ☐ | | |
 | 1.9 Security check (SQL tests) | ☐ | | |
@@ -32,3 +32,5 @@ Legend: ☐ not started · ◐ in progress · ☑ done and tested
 - Foods to avoid (for typed "Others" allergies) are in table `user_avoided_foods` (step 1.5).
 - Re-import foods: `dart run tools/import_fct.dart "C:\Users\Allen\Downloads\foods"`, then `supabase db query --remote --yes -f supabase/seed/foods.sql` (updates by FCT id, no copies).
 - Carbohydrate = total (decided 2026-12-17). Missing FNRI values ("-") are stored empty, not 0.
+- Workouts: `supabase/seed/workouts.sql` holds the coach's 12 routines (copied by hand from `Workout-Alternatives-FitAssist.pdf`). Load with `supabase db query --remote --yes -f supabase/seed/workouts.sql`.
+- `pain_rules` table exists but is empty until our team writes the rules. Exercise replacements, pictures and instructions are still pending.

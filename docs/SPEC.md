@@ -59,11 +59,13 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 
 ## 4. Workouts
 - Coach's programs: **Beginner (1 routine), Intermediate (2), Advanced (3)**, each in a bodyweight and a dumbbell version → **12 routines**. Source: `Workout-Alternatives-FitAssist.pdf`.
-  - The decision list says 50 base exercises (28 bodyweight, 22 dumbbell) plus about 20–30 replacements. A count of distinct names in the PDF gives ~33 bodyweight-type and ~21 dumbbell-type, so the exact exercise list is settled when seeding (e.g., "Pike Push-up (modified)" vs "Pike Push-up"; "Diamond Push-up (modified if needed)" vs "Diamond Push-up").
+  - Exercise list settled when seeding (2026-12-17): **54 exercises, 33 bodyweight and 21 dumbbell** (the old decision list said 50: 28 + 22). "Pike Push-up (modified)" and "Diamond Push-up (modified if needed)" are saved as plain **Pike Push-up** and **Diamond Push-up** — no modified versions for now (Allen's decision). "Weighted Crunch" and "Concentration Curl" count as dumbbell exercises (they appear only in dumbbell routines). Replacements (about 20–30) are still pending.
+  - Each routine line keeps the muscle group as the coach wrote it there (e.g., Advanced Dumbbell Day 1 lists Dumbbell Reverse Fly under Shoulders; elsewhere it is Back). Routine titles are the coach's day titles; Beginner routines have none.
+  - Load: `supabase/seed/workouts.sql` (copied by hand from the PDF; loading again updates, no copies).
   - [PENDING] The replacements (alternatives) list — not found in the PDF yet. Exercise images/instructions: none yet.
   - Targets come as ranges ("8–10"), per side ("12 each leg/side/arm") or holds ("30–45 seconds"). Stored as min, max, unit (reps or seconds) and a per-side flag.
   - **Superman Hold** values (12/15/20) are **seconds**.
-  - [OPEN] Beginner dumbbell Bicycle Crunch is "12" while bodyweight is "12 each side" — confirm with coach.
+  - Beginner dumbbell Bicycle Crunch: the PDF says "12" while bodyweight says "12 each side"; decided **12 each side** (Allen, 2026-12-17), matching every other level.
   - [OPEN] Pre-filled reps for a range: proposed = top of the range.
 - **No assessment**; the user picks the level. Goal does not change the routine.
 - **No weekday scheduling**: routines repeat in sequence; a missed session is simply next. No rest-day cards at 7 days/week. No training on rest days.
