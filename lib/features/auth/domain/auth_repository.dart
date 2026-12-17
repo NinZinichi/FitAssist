@@ -1,0 +1,88 @@
+import 'package:flutter/foundation.dart';
+
+/// A problem to show the user, already in plain words.
+class AuthFailure implements Exception {
+  const AuthFailure(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// What happened after "Log In".
+enum SignInResult {
+  /// Signed in.
+  signedIn,
+
+  /// The email was never confirmed: a new code was sent.
+  needsCode,
+}
+
+/// Details typed on the Create Account screen.
+class SignUpDetails {
+  const SignUpDetails({
+    required this.firstName,
+    required this.middleName,
+    required this.lastName,
+    required this.contactNumber,
+    required this.email,
+    required this.password,
+  });
+
+  final String firstName;
+  final String middleName;
+  final String lastName;
+
+  /// 11 digits, e.g. 09171234567.
+  final String contactNumber;
+  final String email;
+  final String password;
+}
+
+/// Everything about signing up, in and out. Screens use only this, so tests
+/// can use a pretend version without a real server.
+/// Tells listeners (the screen map) when the user signs in or out.
+abstract class AuthRepository extends ChangeNotifier {
+  bool get isSignedIn;
+  String? get currentEmail;
+  String? get currentFirstName;
+
+  /// True between a correct reset code and saving the new password.
+  bool get isResettingPassword;
+
+  /// Makes the account and emails a 6-digit code.
+  Future<void> signUp(SignUpDetails details);
+
+  /// Checks the sign-up code; signs the user in when it is right.
+  Future<void> verifySignUpCode(String email, String code);
+
+  /// Sends a new sign-up code.
+  Future<void> resendSignUpCode(String email);
+
+  Future<SignInResult> signIn(String email, String password);
+
+  /// Emails a 6-digit code for a new password (if the account exists).
+  Future<void> sendResetCode(String email);
+
+  /// Checks the reset code; then the user must choose a new password.
+  Future<void> verifyResetCode(String email, String code);
+
+  /// Saves the new password after a correct reset code.
+  Future<void> setNewPassword(String password);
+
+  /// Leaves the new-password screen without saving.
+  Future<void> cancelReset();
+
+  Future<void> signOut();
+}
+
+/// Shared text for problems.
+abstract final class AuthMessages {
+  static const adminOnPhone =
+      'Admin accounts use the Web Admin, not the phone app.';
+  static const noInternet = 'No internet connection. Check it and try again.';
+  static const somethingWrong = 'Something went wrong. Please try again.';
+
+  @visibleForTesting
+  static const all = [adminOnPhone, noInternet, somethingWrong];
+}

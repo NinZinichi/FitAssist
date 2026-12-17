@@ -1,12 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config/app_config.dart';
 import 'core/router/app_router.dart';
 import 'core/supabase/supabase_setup.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
+import 'features/auth/data/auth_providers.dart';
+import 'features/auth/data/supabase_auth_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,7 +20,15 @@ Future<void> main() async {
   }
 
   await initSupabase();
-  runApp(ProviderScope(child: FitAssistApp(router: buildRouter())));
+  final auth = SupabaseAuthRepository(Supabase.instance.client);
+  await auth.checkSavedSignIn();
+
+  runApp(
+    ProviderScope(
+      overrides: [authRepositoryProvider.overrideWithValue(auth)],
+      child: FitAssistApp(router: buildRouter(auth: auth)),
+    ),
+  );
 }
 
 class FitAssistApp extends StatelessWidget {

@@ -23,9 +23,11 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
   - The **admin also has a PIN**.
 - **Account deletion**: by the user or the admin, after confirmation. All of the user's data is removed (rows + profile photo). Done by an Edge Function (needs the service role, which never goes in the app).
 - **Custom SMTP**: a separate FitAssist Gmail with an app password, set in the Supabase dashboard before testing sign-up.
-- [OPEN] Forgot password: also a 6-digit email code → new password? (proposed yes)
+- **Forgot password** (decided 2026-12-17): 6-digit email code → set a new password (same 3-of-4 rules). The Supabase "Reset password" email template shows the code (`{{ .Token }}`), set in the dashboard.
 - [OPEN] Wrong PIN limit (e.g., after 5 wrong tries require the email code)?
-- [LATER] Whether the Android app rejects admin accounts; how the admin account is created (SQL vs. sign-up page).
+- **Admin accounts on Android** (decided 2026-12-17): blocked. The phone app signs an admin out with "Admin accounts use the Web Admin, not the phone app." (also when a saved sign-in turns out to be an admin).
+- [LATER] How the admin account is created (SQL vs. sign-up page).
+- **Sign up** (decided 2026-12-17): first name, middle name (optional), last name, contact number, email, password + confirm. Contact number is **required**: Philippine mobile, 11 digits starting with 09, shown as 09XX-XXX-XXXX, saved as the 11 digits. Users stay signed in after closing the app until they log out.
 
 ## 3. Onboarding and profile
 **Onboarding inputs**: sex, birthdate (18+), height, weight, activity level, fitness level, equipment (with dumbbell weights), days per week (3–7), pain areas, allergies, goal. Profile also has **first name, middle name (optional), last name** (decided 2026-12-17, matches the mockup) and contact number. Full name = first + middle + last, used e.g. for "Generated for [Full Name]". `onboarding_completed` marks a finished onboarding.
@@ -179,5 +181,5 @@ Notes: age = full years from birthdate on the Philippine date. Weight = latest w
 ## 13. Decided later
 - Supabase project creation (guided during setup step 1.2)
 - Rest-day rule
-- Whether Android rejects admin accounts; admin creation / sign-up page
+- Admin creation / sign-up page
 - RAG knowledge documents and loading

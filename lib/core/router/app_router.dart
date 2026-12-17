@@ -2,22 +2,88 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../admin/admin_start_screen.dart';
-import '../widgets/start_screen.dart';
+import '../../features/auth/domain/auth_repository.dart';
+import '../../features/auth/presentation/forgot_password_screen.dart';
+import '../../features/auth/presentation/log_in_screen.dart';
+import '../../features/auth/presentation/new_password_screen.dart';
+import '../../features/auth/presentation/sign_up_screen.dart';
+import '../../features/auth/presentation/verify_code_screen.dart';
+import '../../features/auth/presentation/welcome_screen.dart';
+import '../widgets/temporary_home_screen.dart';
+import 'app_routes.dart';
 
-/// The map of screens. Android opens the user app; the web opens the admin.
-/// (The admin role check is added with the Web Admin login in Step 3.)
-abstract final class AppRoutes {
-  static const start = '/';
-  static const admin = '/admin';
-}
+export 'app_routes.dart';
 
-GoRouter buildRouter({bool isWeb = kIsWeb}) {
+/// The map of screens.
+/// Web: the admin screen (its login comes in Step 3).
+/// Phone: signed out -> Welcome and the sign-in screens;
+/// right after a reset code -> New Password; signed in -> Home.
+GoRouter buildRouter({required AuthRepository auth, bool isWeb = kIsWeb}) {
+  // The code screen's details (email, sign-up or reset). The screen map can
+  // drop them when it rebuilds, so the last ones are kept here.
+  VerifyCodeArgs? codeArgs;
+
   return GoRouter(
-    initialLocation: isWeb ? AppRoutes.admin : AppRoutes.start,
+    initialLocation: isWeb ? AppRoutes.admin : AppRoutes.welcome,
+    refreshListenable: auth,
+    redirect: (context, state) {
+      final at = state.matchedLocation;
+      if (isWeb) return at == AppRoutes.admin ? null : AppRoutes.admin;
+
+      if (!auth.isSignedIn) {
+        return AppRoutes.signedOut.contains(at) ? null : AppRoutes.welcome;
+      }
+      if (auth.isResettingPassword) {
+        return at == AppRoutes.newPassword ? null : AppRoutes.newPassword;
+      }
+      if (AppRoutes.signedOut.contains(at) ||
+          at == AppRoutes.newPassword ||
+          at == AppRoutes.admin) {
+        return AppRoutes.home;
+      }
+      return null;
+    },
     routes: [
       GoRoute(
-        path: AppRoutes.start,
-        builder: (context, state) => const StartScreen(),
+        path: AppRoutes.welcome,
+        builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.signUp,
+        builder: (context, state) => const SignUpScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.logIn,
+        builder: (context, state) => const LogInScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.verifyCode,
+        redirect: (context, state) {
+          final extra = state.extra;
+          if (extra is VerifyCodeArgs) codeArgs = extra;
+          return codeArgs == null ? AppRoutes.welcome : null;
+        },
+        builder: (context, state) {
+          final extra = state.extra;
+          if (extra is VerifyCodeArgs) codeArgs = extra;
+          final args = codeArgs;
+          return args == null
+              ? const WelcomeScreen()
+              : VerifyCodeScreen(args: args);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (context, state) =>
+            ForgotPasswordScreen(email: state.extra as String?),
+      ),
+      GoRoute(
+        path: AppRoutes.newPassword,
+        builder: (context, state) => const NewPasswordScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.home,
+        builder: (context, state) => const TemporaryHomeScreen(),
       ),
       GoRoute(
         path: AppRoutes.admin,

@@ -16,12 +16,12 @@ Legend: ☐ not started · ◐ in progress · ☑ done and tested
 | 1.9 Security check (SQL tests) | ☑ | 2026-12-17 | 19 of 19 checks pass (supabase/tests/1_9_security.sql): RLS and a rule on all 18 tables; public has no table, column or function access; only 5 functions for signed-in users; another user cannot read, change or delete anyone's data in any of the 9 personal tables; no self-admin; admin reads all; account delete removes everything; photo folder private. Secret scan of files and history: clean. Supabase advisor: only the 2 intended warnings. All 149 checks pass via tools/run_checks.ps1 |
 
 ## Step 2 — Android app
-Next: **2.2**. Each part: build, test on the emulator, update this file, commit, ask before push.
+Next: **2.3**. Each part: build, test on the emulator, update this file, commit, ask before push.
 
 | Part | Status | Date | Tested |
 |---|---|---|---|
 | 2.1 App setup (packages, theme from mockup colors, folders, Supabase connection via git-ignored config) | ☑ | 2026-12-17 | Emulator (API 37): app "FitAssist" opens in mockup colors with Inter font; server check says "connected, data protected" (signed-out request for a food is refused). Web admin builds and opens its own start screen. 5 of 5 app tests pass; analyzer: no issues; all 149 database checks, secret scan and advisor pass (tools/run_checks.ps1); env/dev.json not tracked by git. **Colors redone 2026-12-17** for the new mockup `fitassist_mobile_app_updated.html` (Aurora: black, violet, steel blue, mint; no yellow): emulator shows the mint→lavender title fade; shared GradientButton and GradientText added; 7 of 7 app tests pass; all checks still pass |
-| 2.2 Sign up / sign in / 6-digit email code / log out | ☐ | | |
+| 2.2 Sign up / sign in / 6-digit email code / log out | ☑ | 2026-12-17 | Emulator with a TEST account (real email): sign up saved first/last name and contact 09000000000 to the profile; real 6-digit code confirmed the email; still signed in after closing the app; Log Out → Welcome; wrong password refused; log in works; admin blocked on reopen and on log in; forgot password: wrong code refused (found and fixed a crash here), right code → new password → old password refused, new one works. TEST account deleted (0 left). 34 of 34 app tests pass (password 3-of-4 rules, contact number, form checks, every screen flow, wrong-code crash); analyzer clean |
 | 2.3 PIN (set, ask on open and after 5+ min away, forgot PIN by email code) | ☐ | | |
 | 2.4 Onboarding (all inputs, live BMI, saves profile, weight, pain areas, allergies, foods to avoid) + app's "today in the Philippines" helper with its test (moved from 2.1; first used by the 18+ birthdate check) | ☐ | | |
 | 2.5 Home and Profile & Settings (photo upload, edits) | ☐ | | |
@@ -31,7 +31,7 @@ Next: **2.2**. Each part: build, test on the emulator, update this file, commit,
 | 2.9 AI coach (Edge Function + Gemini; key in Supabase secrets only) | ☐ | | |
 | 2.10 Delete account (Edge Function; also removes photos) | ☐ | | |
 
-Open questions to ask when reaching the part: forgot password by email code? (2.2) · Android rejects admin accounts? (2.2) · wrong-PIN limit (2.3) · rest-day rule and pre-filled reps for a range (2.6).
+Open questions to ask when reaching the part: wrong-PIN limit (2.3) · rest-day rule and pre-filled reps for a range (2.6).
 
 ## Step 3 — Web Admin
 ☐ Not started
@@ -50,7 +50,10 @@ Open questions to ask when reaching the part: forgot password by email code? (2.
 - Run the app: `flutter run --dart-define-from-file=env/dev.json` (VS Code: pick "FitAssist (Android)" or "FitAssist Admin (Web)" in `.vscode/launch.json`; Android Studio: put `--dart-define-from-file=env/dev.json` in the run setting's "Additional run args"). `env/dev.json` holds the Supabase address and the **publishable (public)** key only; it is git-ignored. New computer: copy `env/example.json` to `env/dev.json` and fill it in (key: Supabase dashboard → Project Settings → API Keys → publishable key).
 - App packages so far (2.1): supabase_flutter, flutter_riverpod, go_router, intl. Charts, PDF, sharing, PIN storage and photo picker are added in the part that uses them. Inter font is inside the app (`assets/fonts/inter`, 5 weights, OFL license). Dark theme only.
 - Mockup file is now `C:\Users\Allen\Downloads\FitAssist UI\fitassist_mobile_app_updated.html` (the old `fitassist_mobile_app.html` was removed). Colors live in `lib/core/theme/app_colors.dart`. Main buttons: use `GradientButton`; big titles: `GradientText` (both in `lib/core/widgets/`). Mockup extras: white progress bars, black-and-white checkboxes, white pill for the chosen bottom-nav item (already in the theme).
-- The green/red "Server:" card on the start screen shows only in test (debug) builds; it goes away when 2.2 replaces the start screen.
+- Sign-in (2.2): all screens use `AuthRepository` (`lib/features/auth/domain/auth_repository.dart`); the real one is `SupabaseAuthRepository`, tests use `test/fake_auth_repository.dart`. The screen map (`lib/core/router/app_router.dart`) moves between Welcome, sign-in screens, New Password and Home by itself when sign-in changes. After sign-in the app shows a temporary Home (`lib/core/widgets/temporary_home_screen.dart`) until 2.3–2.5.
+- Supabase email templates (dashboard → Authentication → Emails): "Confirm signup" and "Reset password" both show the 6-digit code (`{{ .Token }}`). Supabase allows one email per minute per address; the app's "Resend code" waits 60 s.
+- Admins are blocked on the phone app (checked with `is_admin()` after every sign-in and when the app opens).
+- Android still shows the default white Flutter loading screen for a moment on start (to be made black).
 - Re-import foods: `dart run tools/import_fct.dart "C:\Users\Allen\Downloads\foods"`, then `supabase db query --remote --yes -f supabase/seed/foods.sql` (updates by FCT id, no copies).
 - Carbohydrate = total (decided 2026-12-17). Missing FNRI values ("-") are stored empty, not 0.
 - Workouts: `supabase/seed/workouts.sql` holds the coach's 12 routines (copied by hand from `Workout-Alternatives-FitAssist.pdf`). Load with `supabase db query --remote --yes -f supabase/seed/workouts.sql`.
