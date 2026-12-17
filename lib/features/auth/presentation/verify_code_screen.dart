@@ -12,7 +12,7 @@ import '../domain/auth_validators.dart';
 import 'widgets/auth_page.dart';
 import 'widgets/code_input.dart';
 
-enum CodePurpose { signUp, resetPassword }
+enum CodePurpose { signUp, resetPassword, forgotPin }
 
 class VerifyCodeArgs {
   const VerifyCodeArgs({required this.email, required this.purpose, this.note});
@@ -46,8 +46,6 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
   String? _info;
   int _secondsLeft = VerifyCodeScreen.resendWait.inSeconds;
   Timer? _timer;
-
-  bool get _isSignUp => widget.args.purpose == CodePurpose.signUp;
 
   @override
   void initState() {
@@ -85,10 +83,14 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
     });
     final auth = ref.read(authRepositoryProvider);
     try {
-      if (_isSignUp) {
-        await auth.verifySignUpCode(widget.args.email, _code.text);
-      } else {
-        await auth.verifyResetCode(widget.args.email, _code.text);
+      switch (widget.args.purpose) {
+        case CodePurpose.signUp:
+          await auth.verifySignUpCode(widget.args.email, _code.text);
+        case CodePurpose.resetPassword:
+          await auth.verifyResetCode(widget.args.email, _code.text);
+        case CodePurpose.forgotPin:
+          await auth.verifyPinCode(_code.text);
+          ref.read(pinLockProvider).resetCodeAccepted();
       }
     } on AuthFailure catch (e) {
       if (!mounted) return;
@@ -108,10 +110,13 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
     });
     final auth = ref.read(authRepositoryProvider);
     try {
-      if (_isSignUp) {
-        await auth.resendSignUpCode(widget.args.email);
-      } else {
-        await auth.sendResetCode(widget.args.email);
+      switch (widget.args.purpose) {
+        case CodePurpose.signUp:
+          await auth.resendSignUpCode(widget.args.email);
+        case CodePurpose.resetPassword:
+          await auth.sendResetCode(widget.args.email);
+        case CodePurpose.forgotPin:
+          await auth.sendPinCode();
       }
       if (!mounted) return;
       _startTimer();
@@ -124,14 +129,21 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
   @override
   Widget build(BuildContext context) {
     final email = widget.args.email;
-    final subtitle = _isSignUp
-        ? 'We sent a 6-digit code to $email. '
-              'It can take a minute; check Spam too.'
-        : 'If an account uses $email, we sent it a 6-digit code. '
-              'It can take a minute; check Spam too.';
+    final subtitle = switch (widget.args.purpose) {
+      CodePurpose.resetPassword =>
+        'If an account uses $email, we sent it a 6-digit code. '
+            'It can take a minute; check Spam too.',
+      _ =>
+        'We sent a 6-digit code to $email. '
+            'It can take a minute; check Spam too.',
+    };
 
     return AuthPage(
-      title: _isSignUp ? 'Confirm Your Email' : 'Enter Reset Code',
+      title: switch (widget.args.purpose) {
+        CodePurpose.signUp => 'Confirm Your Email',
+        CodePurpose.resetPassword => 'Enter Reset Code',
+        CodePurpose.forgotPin => 'Enter PIN Reset Code',
+      },
       subtitle: subtitle,
       onBack: () => context.pop(),
       children: [

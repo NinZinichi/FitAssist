@@ -44,6 +44,9 @@ class SignUpDetails {
 /// Tells listeners (the screen map) when the user signs in or out.
 abstract class AuthRepository extends ChangeNotifier {
   bool get isSignedIn;
+
+  /// The signed-in account's id (null when signed out).
+  String? get currentUserId;
   String? get currentEmail;
   String? get currentFirstName;
 
@@ -72,6 +75,12 @@ abstract class AuthRepository extends ChangeNotifier {
 
   /// Leaves the new-password screen without saving.
   Future<void> cancelReset();
+
+  /// Forgot PIN: emails a 6-digit code to the signed-in account.
+  Future<void> sendPinCode();
+
+  /// Checks the Forgot PIN code. Throws [AuthFailure] when it is wrong.
+  Future<void> verifyPinCode(String code);
 
   Future<void> signOut();
 }

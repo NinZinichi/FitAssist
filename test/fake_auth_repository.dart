@@ -17,6 +17,12 @@ class FakeAuthRepository extends AuthRepository {
 
   @override
   bool get isSignedIn => signedIn;
+
+  /// Change to pretend a different account signed in.
+  String userId = 'user-juan';
+
+  @override
+  String? get currentUserId => signedIn ? userId : null;
   @override
   String? get currentEmail => signedIn ? email : null;
   @override
@@ -94,6 +100,18 @@ class FakeAuthRepository extends AuthRepository {
   Future<void> cancelReset() async {
     resetting = false;
     await signOut();
+  }
+
+  int pinCodesSent = 0;
+
+  @override
+  Future<void> sendPinCode() async => pinCodesSent++;
+
+  @override
+  Future<void> verifyPinCode(String code) async {
+    if (code != goodCode) {
+      throw const AuthFailure('That code is wrong or has expired.');
+    }
   }
 
   @override

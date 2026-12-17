@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +10,9 @@ import 'core/supabase/supabase_setup.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/data/auth_providers.dart';
+import 'features/auth/data/pin_device.dart';
 import 'features/auth/data/supabase_auth_repository.dart';
+import 'features/auth/domain/pin_lock.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,18 +26,57 @@ Future<void> main() async {
   final auth = SupabaseAuthRepository(Supabase.instance.client);
   await auth.checkSavedSignIn();
 
+  final pin = PinLock(
+    store: SecurePinStore(),
+    clock: AndroidDeviceClock(),
+    auth: auth,
+  );
+  // The Web Admin's PIN comes in Step 3.
+  if (!kIsWeb) await pin.load();
+
   runApp(
     ProviderScope(
-      overrides: [authRepositoryProvider.overrideWithValue(auth)],
-      child: FitAssistApp(router: buildRouter(auth: auth)),
+      overrides: [
+        authRepositoryProvider.overrideWithValue(auth),
+        pinLockProvider.overrideWithValue(pin),
+      ],
+      child: FitAssistApp(
+        router: buildRouter(auth: auth, pin: pin),
+        pin: pin,
+      ),
     ),
   );
 }
 
-class FitAssistApp extends StatelessWidget {
-  const FitAssistApp({super.key, required this.router});
+class FitAssistApp extends StatefulWidget {
+  const FitAssistApp({super.key, required this.router, required this.pin});
 
   final GoRouter router;
+  final PinLock pin;
+
+  @override
+  State<FitAssistApp> createState() => _FitAssistAppState();
+}
+
+class _FitAssistAppState extends State<FitAssistApp> {
+  /// Tells the PIN when the app goes to the background and comes back
+  /// (5+ minutes away -> ask for the PIN again).
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onPause: () => widget.pin.appLeft(),
+      onResume: () => widget.pin.appBack(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +84,7 @@ class FitAssistApp extends StatelessWidget {
       title: 'FitAssist',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark(),
-      routerConfig: router,
+      routerConfig: widget.router,
     );
   }
 }

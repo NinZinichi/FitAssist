@@ -13,6 +13,12 @@ abstract final class AppRoutes {
   // Signed in
   static const home = '/home';
 
+  // PIN
+  static const pinCreate = '/pin-create';
+  static const pinEnter = '/pin';
+  static const pinCode = '/pin-code';
+  static const pinNew = '/pin-new';
+
   // Web
   static const admin = '/admin';
 

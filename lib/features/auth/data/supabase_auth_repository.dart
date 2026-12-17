@@ -48,6 +48,9 @@ class SupabaseAuthRepository extends AuthRepository {
   bool get isSignedIn => _auth.currentSession != null;
 
   @override
+  String? get currentUserId => isSignedIn ? _auth.currentUser?.id : null;
+
+  @override
   String? get currentEmail => _auth.currentUser?.email;
 
   @override
@@ -161,6 +164,23 @@ class SupabaseAuthRepository extends AuthRepository {
     _resetting = false;
     await signOut();
   }
+
+  @override
+  Future<void> sendPinCode() => _run(() async {
+    final email = currentEmail;
+    if (email == null) throw const AuthFailure(AuthMessages.somethingWrong);
+    // Sent with Supabase's "Magic Link" email, whose template shows the code.
+    await _auth.signInWithOtp(email: email, shouldCreateUser: false);
+  });
+
+  @override
+  Future<void> verifyPinCode(String code) => _quietly(
+    () => _run(() async {
+      final email = currentEmail;
+      if (email == null) throw const AuthFailure(AuthMessages.somethingWrong);
+      await _auth.verifyOTP(email: email, token: code, type: OtpType.email);
+    }),
+  );
 
   @override
   Future<void> signOut() async {

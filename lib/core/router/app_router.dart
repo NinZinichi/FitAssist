@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../admin/admin_start_screen.dart';
 import '../../features/auth/domain/auth_repository.dart';
+import '../../features/auth/domain/pin_lock.dart';
+import '../../features/auth/presentation/create_pin_screen.dart';
+import '../../features/auth/presentation/enter_pin_screen.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/log_in_screen.dart';
 import '../../features/auth/presentation/new_password_screen.dart';
@@ -18,14 +21,21 @@ export 'app_routes.dart';
 /// Web: the admin screen (its login comes in Step 3).
 /// Phone: signed out -> Welcome and the sign-in screens;
 /// right after a reset code -> New Password; signed in -> Home.
-GoRouter buildRouter({required AuthRepository auth, bool isWeb = kIsWeb}) {
+/// PIN (SPEC section 2): when this phone has the account's PIN and it was
+/// not entered yet -> Enter PIN (or its code screen, or Set a New PIN).
+GoRouter buildRouter({
+  required AuthRepository auth,
+  required PinLock pin,
+  bool isWeb = kIsWeb,
+}) {
   // The code screen's details (email, sign-up or reset). The screen map can
   // drop them when it rebuilds, so the last ones are kept here.
   VerifyCodeArgs? codeArgs;
+  VerifyCodeArgs? pinCodeArgs;
 
   return GoRouter(
     initialLocation: isWeb ? AppRoutes.admin : AppRoutes.welcome,
-    refreshListenable: auth,
+    refreshListenable: Listenable.merge([auth, pin]),
     redirect: (context, state) {
       final at = state.matchedLocation;
       if (isWeb) return at == AppRoutes.admin ? null : AppRoutes.admin;
@@ -36,9 +46,20 @@ GoRouter buildRouter({required AuthRepository auth, bool isWeb = kIsWeb}) {
       if (auth.isResettingPassword) {
         return at == AppRoutes.newPassword ? null : AppRoutes.newPassword;
       }
+      if (pin.needsPin) {
+        if (pin.isResetting) {
+          return at == AppRoutes.pinNew ? null : AppRoutes.pinNew;
+        }
+        return at == AppRoutes.pinEnter || at == AppRoutes.pinCode
+            ? null
+            : AppRoutes.pinEnter;
+      }
       if (AppRoutes.signedOut.contains(at) ||
           at == AppRoutes.newPassword ||
-          at == AppRoutes.admin) {
+          at == AppRoutes.admin ||
+          at == AppRoutes.pinEnter ||
+          at == AppRoutes.pinCode ||
+          at == AppRoutes.pinNew) {
         return AppRoutes.home;
       }
       return null;
@@ -84,6 +105,31 @@ GoRouter buildRouter({required AuthRepository auth, bool isWeb = kIsWeb}) {
       GoRoute(
         path: AppRoutes.home,
         builder: (context, state) => const TemporaryHomeScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.pinCreate,
+        builder: (context, state) => const CreatePinScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.pinEnter,
+        builder: (context, state) => const EnterPinScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.pinCode,
+        redirect: (context, state) {
+          final extra = state.extra;
+          if (extra is VerifyCodeArgs) pinCodeArgs = extra;
+          return pinCodeArgs == null ? AppRoutes.pinEnter : null;
+        },
+        builder: (context, state) {
+          final extra = state.extra;
+          if (extra is VerifyCodeArgs) pinCodeArgs = extra;
+          return VerifyCodeScreen(args: pinCodeArgs!);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.pinNew,
+        builder: (context, state) => const CreatePinScreen(isReset: true),
       ),
       GoRoute(
         path: AppRoutes.admin,
