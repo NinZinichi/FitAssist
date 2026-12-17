@@ -54,7 +54,7 @@ Open questions to ask when reaching the part: rest-day rule and pre-filled reps 
 - Supabase email templates (dashboard → Authentication → Emails): "Confirm signup" and "Reset password" both show the 6-digit code (`{{ .Token }}`). Supabase allows one email per minute per address; the app's "Resend code" waits 60 s.
 - Password must be **Strong** (all 5 rules), in the app and on the server: Supabase dashboard password requirements = "Lowercase, uppercase letters, digits and symbols" (set 2026-12-17; checked: the server refuses abcdefG1 and abcdefgh with weak_password, no account made). "Special" means only Supabase's symbol list (`PasswordCheck.specialCharacters`), so a space, ñ or ₱ does not count.
 - Admins are blocked on the phone app (checked with `is_admin()` after every sign-in and when the app opens).
-- Android still shows the default white Flutter loading screen for a moment on start (to be made black).
+- Android loading screen is plain black with no icon (2026-12-17; `android/app/src/main/res`, incl. `values-v31` for Android 12+). Add the icon there once FitAssist has its own icon.
 - Re-import foods: `dart run tools/import_fct.dart "C:\Users\Allen\Downloads\foods"`, then `supabase db query --remote --yes -f supabase/seed/foods.sql` (updates by FCT id, no copies).
 - Carbohydrate = total (decided 2026-12-17). Missing FNRI values ("-") are stored empty, not 0.
 - Workouts: `supabase/seed/workouts.sql` holds the coach's 12 routines (copied by hand from `Workout-Alternatives-FitAssist.pdf`). Load with `supabase db query --remote --yes -f supabase/seed/workouts.sql`.
