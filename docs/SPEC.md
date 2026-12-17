@@ -88,7 +88,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
   - Import: `tools/import_fct.dart` makes `supabase/seed/foods.sql`; loading it again updates foods by FCT id (no copies). Admin-added foods have no FCT id.
   - FNRI image URLs are not used.
 - Logging: search a food and enter **grams** (**cups for rice only**). **No meal types.** Logs can be edited and deleted.
-  - [PENDING] Rice cup gram weights (`cup_grams` stays empty until provided).
+  - Rice cups (decided by Allen 2026-12-17; team number, to be confirmed by the dietitian): **1 cup of normal white rice (A020, Rice, well-milled, boiled) = 200 kcal = 155.04 g** (formula 8). Only A020 has a cup weight; other rice types are logged in grams with their own FCT values. A log entered in cups stores the cups and the grams; editing the grams turns it into a grams log.
 - **Chart card**: Day | Week | Month. **View Log** has its own Day | Week | Month toggle.
 - Index on `(user_id, logged_date)`. `logged_date` = local Philippine date.
 - **Recommended dishes**: our own dishes built by the admin from FCT ingredients (`dishes` + `dish_ingredients`), with servings and allergen tags. A missing ingredient is first added as a food. Rule-based, no AI:
@@ -98,7 +98,6 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
   - [PENDING] Dish list.
 - **Snapshots**: food logs, workout logs and daily targets (`daily_targets`) save values as of that day, so later edits don't change history.
   - A food log copies the food's name and per-100 g values when logged; editing grams uses the copy. Users can't type nutrient values; the database works them out (formula 6). Food can't be logged for a future date.
-  - Rice in cups is not built yet (waits for the rice cup weights).
 - **Deleting a food**: food logs keep their snapshot (their food link becomes empty). Deleting a food used in a dish is blocked until it is removed from the dish.
 
 ## 6. Daily targets  [PENDING nutritionist-dietitian approval]
@@ -132,6 +131,7 @@ All app math must use exactly these. Change them only by updating this section.
 | 5 | **Protein** = g/kg × weight (1.6 / 1.6 / 1.4 / 1.2); **Fat** = 25% of calories ÷ 9; **Carbs** = (calories − protein·4 − fat·9) ÷ 4 | Daily macro targets in grams | AMDR / DOST-FNRI PDRI (plus sources in section 6) |
 | 6 | **Food nutrients** = value per 100 g × grams eaten ÷ 100 | Nutrients of a logged food | DOST-FNRI PhilFCT (values per 100 g edible portion) |
 | 7 | **Calories burned** = MET × kg × hours (MET 3.0 bodyweight, 3.5 dumbbell) | Workout calorie burn | 2024 Adult Compendium of Physical Activities |
+| 8 | **Rice cup grams** = 200 kcal × 100 ÷ kcal per 100 g (A020: 20000 ÷ 129 = 155.04 g); **grams logged** = cups × cup grams | Grams of white rice in a cup | Team decision (Allen, 2026-12-17): 1 cup = 200 kcal; to be confirmed by the dietitian |
 
 Notes: age = full years from birthdate on the Philippine date. Weight = latest weight as of that day. Rounding: BMI 1 decimal; calories and grams to whole numbers when shown.
 
@@ -166,7 +166,7 @@ Notes: age = full years from birthdate on the Philippine date. Weight = latest w
 
 ## 12. Pending from others
 - Pain rules (our team)
-- Rice cup gram weights
+- Dietitian confirmation of the rice cup value (1 cup white rice = 200 kcal)
 - Dish list
 - Nutritionist-dietitian approval of targets
 - Allergen list for typed ("Others") allergies

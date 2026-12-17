@@ -19,6 +19,7 @@ declare
   ok    boolean;
   msg   text;
   r     record;
+  v     numeric;
 begin
   select id into f1 from public.foods where fct_id = 'A001';
   select id into f2 from public.foods where fct_id = 'T012';
@@ -54,7 +55,9 @@ begin
     msg is null and n = 0, 'R001 = ' || coalesce(msg, 'empty') || '; ' || n || ' "N/A"/"-" left');
 
   select count(*) into n from public.foods where cup_grams is not null;
-  insert into test_results(test, pass, note) values ('Rice cup grams stay empty (pending)', n = 0, n || ' filled');
+  select cup_grams into v from public.foods where fct_id = 'A020';
+  insert into test_results(test, pass, note) values ('Only white rice (A020) has a cup weight: 155.04 g = 200 kcal',
+    n = 1 and v = 155.04, n || ' food(s), A020 = ' || coalesce(v::text, 'empty') || ' g');
 
   -- ---------- setup ----------
   insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)

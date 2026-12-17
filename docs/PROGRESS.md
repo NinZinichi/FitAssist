@@ -12,7 +12,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done and tested
 | 1.5 Foods (FCT import, 1,542 rows) + foods to avoid for typed allergies | ☑ | 2026-12-17 | 26 of 26 checks pass (supabase/tests/1_5_foods.sql): 1,542 foods, 17 groups, A001 matches its file, "-" saved empty, users read only, admin edits, foods to avoid only on typed allergies and own rows; loading foods twice still gives 1,542; 1.3 still 17 of 17, 1.4 still 22 of 22 |
 | 1.6 Workouts library (12 routines) | ☑ | 2026-12-17 | 28 of 28 checks pass (supabase/tests/1_6_workouts.sql): 54 exercises (33 bodyweight, 21 dumbbell), 12 routines, lines per routine match the PDF (134), spot checks match, Plank/Superman in seconds, no dumbbell exercise in a bodyweight routine, users read only, admin edits, pain rules table empty; loading twice gives no copies; 1.3 17/17, 1.4 22/22, 1.5 26/26 still pass |
 | 1.7 Dishes | ☐ | | Skipped for now: waiting for the dish list (tables come with the list) |
-| 1.8 Logs and daily targets | ☑ | 2026-12-17 | 33 of 33 checks pass (supabase/tests/1_8_logs_and_targets.sql): SPEC worked example gives 2,046 kcal / P 112 / F 57 / C 272; same-day changes update today only; no deficit under BMI 18.5; never below BMR; food log math and snapshots; one workout per day; 3-hour cap; routine position; own rows only, admin reads; account delete removes all. 1.3 17/17, 1.4 22/22, 1.5 26/26, 1.6 28/28 still pass |
+| 1.8 Logs and daily targets | ☑ | 2026-12-17 | 37 of 37 checks pass (incl. rice cups: A020 1 cup = 155.04 g = 200 kcal) (supabase/tests/1_8_logs_and_targets.sql): SPEC worked example gives 2,046 kcal / P 112 / F 57 / C 272; same-day changes update today only; no deficit under BMI 18.5; never below BMR; food log math and snapshots; one workout per day; 3-hour cap; routine position; own rows only, admin reads; account delete removes all. 1.3 17/17, 1.4 22/22, 1.5 26/26, 1.6 28/28 still pass |
 | 1.9 Security check (SQL tests) | ☐ | | |
 
 ## Step 2 — Android app
@@ -34,4 +34,4 @@ Legend: ☐ not started · ◐ in progress · ☑ done and tested
 - Carbohydrate = total (decided 2026-12-17). Missing FNRI values ("-") are stored empty, not 0.
 - Workouts: `supabase/seed/workouts.sql` holds the coach's 12 routines (copied by hand from `Workout-Alternatives-FitAssist.pdf`). Load with `supabase db query --remote --yes -f supabase/seed/workouts.sql`.
 - `pain_rules` table exists but is empty until our team writes the rules. Exercise replacements, pictures and instructions are still pending.
-- Daily targets: the app calls `ensure_daily_target()` when it opens. Dish logs (with step 1.7) and rice cups (needs cup weights) are not in the food log yet.
+- Daily targets: the app calls `ensure_daily_target()` when it opens. Dish logs (with step 1.7) are not in the food log yet. Rice cups: only A020 (1 cup = 200 kcal = 155.04 g, team number pending dietitian).

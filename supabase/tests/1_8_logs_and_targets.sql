@@ -178,6 +178,45 @@ begin
   execute 'reset role';
   insert into test_results(test, pass, note) values ('Logging food for a future date is refused', ok, msg);
 
+  -- ---------- rice in cups (A020: 1 cup = 155.04 g = 200 kcal) ----------
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  insert into public.food_logs (food_id, cups) values ((select id from public.foods where fct_id = 'A020'), 1.5)
+  returning id into fl2;
+  select * into t from public.food_logs where id = fl2;
+  execute 'reset role';
+  insert into test_results(test, pass, note) values ('1.5 cups of white rice = 232.56 g = 300 kcal',
+    t.grams = 232.56 and round(t.energy_kcal) = 300 and t.cups = 1.5,
+    t.cups || ' cups = ' || t.grams || ' g, ' || round(t.energy_kcal, 1) || ' kcal');
+
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  update public.food_logs set cups = 2 where id = fl2;
+  select * into t from public.food_logs where id = fl2;
+  execute 'reset role';
+  insert into test_results(test, pass, note) values ('Editing cups to 2 works the grams out again (310.08 g, 400 kcal)',
+    t.grams = 310.08 and round(t.energy_kcal) = 400, t.grams || ' g, ' || round(t.energy_kcal, 1) || ' kcal');
+
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  update public.food_logs set grams = 100 where id = fl2;
+  select * into t from public.food_logs where id = fl2;
+  execute 'reset role';
+  insert into test_results(test, pass, note) values ('Editing the grams instead turns the log into grams (cups empty)',
+    t.grams = 100 and t.cups is null and t.energy_kcal = 129,
+    t.grams || ' g, cups ' || coalesce(t.cups::text, 'empty') || ', ' || t.energy_kcal || ' kcal');
+
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin
+    insert into public.food_logs (food_id, cups) values (a001, 1);
+    ok := false; msg := 'was accepted';
+  exception when others then ok := true; msg := sqlerrm;
+  end;
+  delete from public.food_logs where id = fl2;   -- keep TEST A's log count as before
+  execute 'reset role';
+  insert into test_results(test, pass, note) values ('Cups on a food with no cup weight (A001) are refused', ok, msg);
+
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   select count(*) into n from public.food_logs where user_id = ua;
