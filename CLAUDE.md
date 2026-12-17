@@ -29,3 +29,5 @@ Users pick a fitness level and follow coach-made routines, log food from the FNR
 7. The HTML mockup is for colors and layout only; SPEC.md decides features.
 8. Work in small steps; test each, update PROGRESS.md, then commit. **Ask before every `git push`.**
 9. Gemini free tier: made-up test data only.
+10. All health math (BMI, BMR, TDEE, targets, macros, food per-100 g scaling, MET calories) must follow the formulas table in SPEC.md section 6b exactly.
+11. Explain things to Allen in plain words, without jargon.
