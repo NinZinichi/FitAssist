@@ -18,7 +18,13 @@ class PasswordCheck {
   bool get hasLower => RegExp('[a-z]').hasMatch(password);
   bool get hasUpper => RegExp('[A-Z]').hasMatch(password);
   bool get hasNumber => RegExp('[0-9]').hasMatch(password);
-  bool get hasSpecial => RegExp('[^A-Za-z0-9]').hasMatch(password);
+
+  /// Only the symbols Supabase counts, so the app and server agree
+  /// (e.g. a space, ñ or ₱ is not a special character).
+  bool get hasSpecial => password.split('').any(specialCharacters.contains);
+
+  /// Supabase's list for "Lowercase, uppercase letters, digits and symbols".
+  static const specialCharacters = r'''!@#$%^&*()_+-=[]{};'\:"|<>?,./`~''';
 
   /// How many of the 5 rules the password meets.
   int get rulesMet => [

@@ -37,6 +37,16 @@ void main() {
       expect(c.error, isNull);
     });
 
+    test('special characters match the Supabase server list', () {
+      for (final s in r'''!@#$%^&*()_+-=[]{};'\:"|<>?,./`~'''.split('')) {
+        expect(PasswordCheck('Fitness1$s').isValid, isTrue, reason: s);
+      }
+      // Not on the server's list, so not counted.
+      expect(PasswordCheck('Fitness1ñ').hasSpecial, isFalse);
+      expect(PasswordCheck('Fitness1 ').hasSpecial, isFalse);
+      expect(PasswordCheck('Fitness1₱').hasSpecial, isFalse);
+    });
+
     test('more than 72 characters is refused', () {
       expect(PasswordCheck('Aa1!${'x' * 70}').isValid, isFalse);
     });
