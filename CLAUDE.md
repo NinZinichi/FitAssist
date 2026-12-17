@@ -24,7 +24,7 @@ Users pick a fitness level and follow coach-made routines, log food from the FNR
 2. No secrets in the app or the repo (Gemini key, service role key, SMTP password). They live in Supabase secrets/dashboard or a git-ignored `.env`.
 3. Logs and daily targets store values as of that day (snapshots); later edits never change history.
 4. Dates for logs use the local Philippine date (Asia/Manila).
-5. Every DB change is a migration file in `supabase/migrations/`.
+5. Every DB change is a migration file in `supabase/migrations/`. Push with `supabase db push --remote` (cloud project; no local Docker stack).
 6. No invented data. Pending items stay empty or are clearly named TEST and removed after testing.
 7. The HTML mockup is for colors and layout only; SPEC.md decides features.
 8. Work in small steps; test each, update PROGRESS.md, then commit. **Ask before every `git push`.**

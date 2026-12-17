@@ -15,8 +15,9 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 
 ## 2. Accounts
 - Sign up/in with **email + password** (no username). Email verified with a **6-digit email code**.
-- Password: **12+ characters**, at least **3 of 4** types: lowercase, uppercase, numbers, special.
-  - Supabase enforces the 12-character minimum on the server. Supabase's built-in character rules require *all* chosen types, so "3 of 4" is enforced **in the app** (sign-up and change password). (To be re-checked in the dashboard during setup.)
+- Password: **8+ characters** (changed from 12 on 2026-12-17), at least **3 of 4** types: lowercase, uppercase, numbers, special.
+  - Supabase enforces the 8-character minimum on the server (Dashboard: minimum length 8, password requirements = "No required characters").
+  - Supabase's character rules only offer "all of the chosen types" (checked in the dashboard), so "3 of 4" is enforced **in the app** (sign-up and change password). Known limit: a direct API call could set an 8+ password with fewer types.
 - **PIN**: 6 digits, asked on app open and after **5+ minutes in the background**. Stored encrypted on the phone (flutter_secure_storage, stored as a hash). The PIN is per device; after reinstall or a new phone the user logs in with email + password and sets a new PIN.
   - Forgot PIN: 6-digit email code → set new PIN.
   - The **admin also has a PIN**.
