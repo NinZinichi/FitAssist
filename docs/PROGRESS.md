@@ -13,7 +13,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done and tested
 | 1.6 Workouts library (12 routines) | ☑ | 2026-12-17 | 28 of 28 checks pass (supabase/tests/1_6_workouts.sql): 54 exercises (33 bodyweight, 21 dumbbell), 12 routines, lines per routine match the PDF (134), spot checks match, Plank/Superman in seconds, no dumbbell exercise in a bodyweight routine, users read only, admin edits, pain rules table empty; loading twice gives no copies; 1.3 17/17, 1.4 22/22, 1.5 26/26 still pass |
 | 1.7 Dishes | ☐ | | Skipped for now: waiting for the dish list (tables come with the list) |
 | 1.8 Logs and daily targets | ☑ | 2026-12-17 | 37 of 37 checks pass (incl. rice cups: A020 1 cup = 155.04 g = 200 kcal) (supabase/tests/1_8_logs_and_targets.sql): SPEC worked example gives 2,046 kcal / P 112 / F 57 / C 272; same-day changes update today only; no deficit under BMI 18.5; never below BMR; food log math and snapshots; one workout per day; 3-hour cap; routine position; own rows only, admin reads; account delete removes all. 1.3 17/17, 1.4 22/22, 1.5 26/26, 1.6 28/28 still pass |
-| 1.9 Security check (SQL tests) | ☐ | | |
+| 1.9 Security check (SQL tests) | ☑ | 2026-12-17 | 19 of 19 checks pass (supabase/tests/1_9_security.sql): RLS and a rule on all 18 tables; public has no table, column or function access; only 5 functions for signed-in users; another user cannot read, change or delete anyone's data in any of the 9 personal tables; no self-admin; admin reads all; account delete removes everything; photo folder private. Secret scan of files and history: clean. Supabase advisor: only the 2 intended warnings. All 149 checks pass via tools/run_checks.ps1 |
 
 ## Step 2 — Android app
 ☐ Not started
@@ -26,7 +26,9 @@ Legend: ☐ not started · ◐ in progress · ☑ done and tested
 - SMTP: FitAssist Gmail with an app password (dashboard only). Gmail error 535 means a wrong username or app password.
 - Android build needs NDK 28.2.13676358 (installed via Android Studio SDK Manager).
 - Run a check file: `supabase db query --remote --yes -o table -f supabase/tests/<file>.sql` (uses pretend users and deletes them).
-- Supabase safety checker warns that signed-in users can call `is_admin()`. Intended: it only answers "am I an admin?" for the caller, and the Web Admin login uses it.
+- Supabase safety checker (advisor) gives 2 intended warnings: signed-in users can call `is_admin()` (only answers "am I an admin?" for the caller; the Web Admin login uses it) and `ensure_daily_target()` (only makes the caller's own target).
+- Run every check at once: `powershell -ExecutionPolicy Bypass -File tools\run_checks.ps1` (database checks, secret scan, Supabase advisor). Run it before each push.
+- New tables and functions start with no public access (default privileges, step 1.9); grant access on purpose in each migration.
 - Account deletion must also delete the user's photos in the avatars folder (delete-account Edge Function, Step 2).
 - "None" for pain areas = the user picks no pain areas (no "none" row is saved).
 - Foods to avoid (for typed "Others" allergies) are in table `user_avoided_foods` (step 1.5).
