@@ -30,12 +30,13 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 ## 3. Onboarding and profile
 **Onboarding inputs**: sex, birthdate (18+), height, weight, activity level, fitness level, equipment (with dumbbell weights), days per week (3–7), pain areas, allergies, goal. Profile also has **first name, middle name (optional), last name** (decided 2026-12-17, matches the mockup) and contact number. Full name = first + middle + last, used e.g. for "Generated for [Full Name]". `onboarding_completed` marks a finished onboarding.
 
-**BMI** = weight (kg) ÷ height (m)². Not saved as its own number; worked out from height and the latest weight, by one shared database helper. Categories (as in the mockup): under 18.5 Underweight · 18.5–24.9 Normal Weight · 25.0–29.9 Overweight · 30.0+ Obese. Shown live on the Physical Characteristics step and on the summary/home cards.
+**BMI** = weight (kg) ÷ height (m)². Not saved as its own number; worked out from height and the latest weight, by one shared database helper. Categories use the **WHO Asia-Pacific cutoffs** (decided 2026-12-17; replaces the mockup's WHO global labels): under 18.5 Underweight · 18.5–22.9 Normal Weight · 23.0–24.9 Overweight · 25.0+ Obese. Shown live on the Physical Characteristics step and on the summary/home cards.
 
 **Where the mockup (`fitassist_mobile_app.html`) differs, this spec wins:**
 - Mockup asks **Age** (allows 14+) → app asks **birthdate**, 18+ only.
 - Mockup has a **Username** → no username.
 - Mockup lets users type an **"Other" physical condition** → removed; fixed pain-area list only.
+- Mockup BMI labels use WHO global cutoffs (25/30) → app uses WHO Asia-Pacific (23/25).
 - Mockup has no **dumbbell weights** input → added when "Bodyweight + Dumbbells" is chosen.
 - Height can be entered in cm or ft/in (as in the mockup); always saved in cm.
 - Mockup's BMI advice texts (e.g., "slight calorie surplus" for underweight) are not the target rules; target rules are in section 6 and wait for dietitian approval.
@@ -108,6 +109,21 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 - Fat = **25%** of calories. Carbs = the remainder.
 - [OPEN] A minimum for carbs.
 - Worked example (male, 25 y, 170 cm, 70 kg, activity 1.55, fat loss): BMR 1,642.5 → ×1.55 = 2,546 → −500 = 2,046 kcal; protein 112 g; fat 57 g; carbs 272 g.
+
+## 6b. Formulas to keep track of
+All app math must use exactly these. Change them only by updating this section.
+
+| # | Formula | What it computes | Basis |
+|---|---|---|---|
+| 1 | **BMI** = kg ÷ m² | Body Mass Index; categories <18.5 / 18.5–22.9 / 23–24.9 / 25+ | WHO Asia-Pacific cutoffs |
+| 2 | **BMR (Mifflin-St Jeor)**: men 10·kg + 6.25·cm − 5·age + 5; women … − 161 | Calories the body uses at rest | Mifflin-St Jeor equation |
+| 3 | **TDEE** = BMR × activity factor (1.2 / 1.375 / 1.55 / 1.725) | Calories used per day | Activity multipliers |
+| 4 | **Target calories** = TDEE − 500 (fat loss) / + 250 (muscle gain) / + 0 (endurance, general) | Daily calorie target | Team decision; no deficit if BMI < 18.5; never below BMR. (The source list also says "disabled for teens 13–17"; FitAssist is 18+ only, so this never applies.) |
+| 5 | **Protein** = g/kg × weight (1.6 / 1.6 / 1.4 / 1.2); **Fat** = 25% of calories ÷ 9; **Carbs** = (calories − protein·4 − fat·9) ÷ 4 | Daily macro targets in grams | AMDR / DOST-FNRI PDRI (plus sources in section 6) |
+| 6 | **Food nutrients** = value per 100 g × grams eaten ÷ 100 | Nutrients of a logged food | DOST-FNRI PhilFCT (values per 100 g edible portion) |
+| 7 | **Calories burned** = MET × kg × hours (MET 3.0 bodyweight, 3.5 dumbbell) | Workout calorie burn | 2024 Adult Compendium of Physical Activities |
+
+Notes: age = full years from birthdate on the Philippine date. Weight = latest weight as of that day. Rounding: BMI 1 decimal; calories and grams to whole numbers when shown.
 
 ## 7. Reports and PDF
 - Day | Week | Month with date arrows.
