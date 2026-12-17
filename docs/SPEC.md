@@ -78,7 +78,10 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 - Food data: **FNRI Philippine Food Composition Table**, 1,542 JSON files (+ `index.json`), values per 100 g, imported by a script.
   - Imported fields: FCT id (e.g., A001), name, alternative (Filipino) name, food group, edible portion %, energy (kcal), protein, total fat, carbohydrate, fiber, sugars, sodium.
   - 17 food groups. The files spell one group "Combination Foods/Mixed Dishe"; it is stored as "Combination Foods/Mixed Dishes".
-  - [OPEN] Carbohydrate *total* or *available*? (proposed: total; ask the dietitian)
+  - Carbohydrate = **total** (decided 2026-12-17). "Available" carbohydrate is in only 1 of the 1,542 files, so total is the only complete choice. The dietitian may still review this.
+  - Missing values: a "-" in the files (fiber 122 foods, sugars 186, sodium 93) is stored **empty, never 0**. Filipino name "N/A" or "-" is stored empty. Edible portion % is empty for 60 foods.
+  - Some English names repeat (e.g., two "Sardine, Indian, dried": *daing* and *tuyo*); both are kept, told apart by the Filipino name.
+  - Import: `tools/import_fct.dart` makes `supabase/seed/foods.sql`; loading it again updates foods by FCT id (no copies). Admin-added foods have no FCT id.
   - FNRI image URLs are not used.
 - Logging: search a food and enter **grams** (**cups for rice only**). **No meal types.** Logs can be edited and deleted.
   - [PENDING] Rice cup gram weights (`cup_grams` stays empty until provided).
