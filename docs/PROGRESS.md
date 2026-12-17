@@ -16,7 +16,22 @@ Legend: ☐ not started · ◐ in progress · ☑ done and tested
 | 1.9 Security check (SQL tests) | ☑ | 2026-12-17 | 19 of 19 checks pass (supabase/tests/1_9_security.sql): RLS and a rule on all 18 tables; public has no table, column or function access; only 5 functions for signed-in users; another user cannot read, change or delete anyone's data in any of the 9 personal tables; no self-admin; admin reads all; account delete removes everything; photo folder private. Secret scan of files and history: clean. Supabase advisor: only the 2 intended warnings. All 149 checks pass via tools/run_checks.ps1 |
 
 ## Step 2 — Android app
-☐ Not started
+Next: **2.1**. Each part: build, test on the emulator, update this file, commit, ask before push.
+
+| Part | Status | Date | Tested |
+|---|---|---|---|
+| 2.1 App setup (packages, theme from mockup colors, folders, Supabase connection via git-ignored config) | ☐ | | |
+| 2.2 Sign up / sign in / 6-digit email code / log out | ☐ | | |
+| 2.3 PIN (set, ask on open and after 5+ min away, forgot PIN by email code) | ☐ | | |
+| 2.4 Onboarding (all inputs, live BMI, saves profile, weight, pain areas, allergies, foods to avoid) | ☐ | | |
+| 2.5 Home and Profile & Settings (photo upload, edits) | ☐ | | |
+| 2.6 Workouts (today's routine, one set per screen, 30 s rest timer, complete, calendar) | ☐ | | |
+| 2.7 Meals (food search, grams / rice cups, edit/delete, chart card, daily targets) | ☐ | | |
+| 2.8 Reports and PDF | ☐ | | |
+| 2.9 AI coach (Edge Function + Gemini; key in Supabase secrets only) | ☐ | | |
+| 2.10 Delete account (Edge Function; also removes photos) | ☐ | | |
+
+Open questions to ask when reaching the part: forgot password by email code? (2.2) · Android rejects admin accounts? (2.2) · wrong-PIN limit (2.3) · rest-day rule and pre-filled reps for a range (2.6).
 
 ## Step 3 — Web Admin
 ☐ Not started
