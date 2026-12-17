@@ -74,7 +74,9 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 - **Workout screen**: one set per screen → Next → **30 s rest timer** (+10 s, Skip) → … → Workout Complete. Reps pre-filled with the target and adjustable; holds get a countdown. A drag handle reorders exercises **for that session only**; no swap button.
 - **One completed workout per day.** Calendar with check marks.
 - **Calories burned** = MET × body weight (kg) × hours. MET 3.0 bodyweight, 3.5 dumbbell. Weight and MET saved on the log.
-  - [OPEN] Hours = actual elapsed time from first set to Workout Complete (proposed).
+  - Hours = real time from the first set to Workout Complete (decided 2026-12-17). For calories, at most **3 hours** are counted (decided 2026-12-17), so an app left open doesn't give huge numbers; the real start and end times are still saved.
+  - The workout's date is the Philippine date of Workout Complete. Weight = latest weight on or before that day. A workout log can be deleted, not edited.
+  - Routine position (`next_routine_day` on the profile) moves 1 → 2 → 3 → 1 after each workout; changing fitness level resets it to 1; changing equipment keeps it.
 
 ## 5. Meals
 - Food data: **FNRI Philippine Food Composition Table**, 1,542 JSON files (+ `index.json`), values per 100 g, imported by a script.
@@ -95,11 +97,14 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
   A **Log** button asks for servings and adds the dish to the food log (dish name, servings, nutrients saved).
   - [PENDING] Dish list.
 - **Snapshots**: food logs, workout logs and daily targets (`daily_targets`) save values as of that day, so later edits don't change history.
+  - A food log copies the food's name and per-100 g values when logged; editing grams uses the copy. Users can't type nutrient values; the database works them out (formula 6). Food can't be logged for a future date.
+  - Rice in cups is not built yet (waits for the rice cup weights).
 - **Deleting a food**: food logs keep their snapshot (their food link becomes empty). Deleting a food used in a dish is blocked until it is removed from the dish.
 
 ## 6. Daily targets  [PENDING nutritionist-dietitian approval]
 - Calories = **Mifflin-St Jeor BMR × activity factor**, then by goal: fat loss **−500**, muscle gain **+250**, endurance / general **0**.
   - No deficit if **BMI < 18.5**. Never below **BMR**.
+  - When saved (decided 2026-12-17): the first time the user opens the app that day (`ensure_daily_target`). If weight or profile changes that same day, today's target is worked out again. Past days never change. A day the app wasn't opened has no saved target. The database does the math; users can't type targets.
   - Mifflin-St Jeor: men 10·kg + 6.25·cm − 5·age + 5; women 10·kg + 6.25·cm − 5·age − 161.
 - Protein (g per kg body weight):
 
