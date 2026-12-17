@@ -1,11 +1,11 @@
 {
-    "name": "fitassist",
-    "short_name": "fitassist",
+    "name": "FitAssist Admin",
+    "short_name": "FitAssist",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "FitAssist Web Admin",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

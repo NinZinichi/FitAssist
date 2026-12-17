@@ -34,7 +34,7 @@ Write-Host '== 2) Secret keys in project files ==' -ForegroundColor Cyan
 $keyPattern = 'eyJhbGciOi|AIza[0-9A-Za-z_-]{30,}|sb_secret_[0-9A-Za-z]|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY'
 # (this script is skipped: it contains the search patterns themselves)
 $found = & git grep -nIE $keyPattern -- . ':!tools/run_checks.ps1' 2>$null
-$riskyNames = & git ls-files | Where-Object { $_ -match '(^|/)\.env($|\.)|\.keystore$|\.jks$|key\.properties$' }
+$riskyNames = & git ls-files | Where-Object { $_ -match '(^|/)\.env($|\.)|\.keystore$|\.jks$|key\.properties$|^env/(?!example\.json$)' }
 if ($found -or $riskyNames) {
     Write-Host '  FOUND something that looks like a secret:' -ForegroundColor Red
     $found | ForEach-Object { Write-Host "    $_" }

@@ -56,6 +56,9 @@ app.*.map.json
 key.properties
 /android/key.properties
 service-account*.json
+# App settings (Supabase address + public key): copy env/example.json to env/dev.json
+/env/*
+!/env/example.json
 
 # Supabase local
 supabase/.branches

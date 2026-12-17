@@ -16,14 +16,14 @@ Legend: ☐ not started · ◐ in progress · ☑ done and tested
 | 1.9 Security check (SQL tests) | ☑ | 2026-12-17 | 19 of 19 checks pass (supabase/tests/1_9_security.sql): RLS and a rule on all 18 tables; public has no table, column or function access; only 5 functions for signed-in users; another user cannot read, change or delete anyone's data in any of the 9 personal tables; no self-admin; admin reads all; account delete removes everything; photo folder private. Secret scan of files and history: clean. Supabase advisor: only the 2 intended warnings. All 149 checks pass via tools/run_checks.ps1 |
 
 ## Step 2 — Android app
-Next: **2.1**. Each part: build, test on the emulator, update this file, commit, ask before push.
+Next: **2.2**. Each part: build, test on the emulator, update this file, commit, ask before push.
 
 | Part | Status | Date | Tested |
 |---|---|---|---|
-| 2.1 App setup (packages, theme from mockup colors, folders, Supabase connection via git-ignored config) | ☐ | | |
+| 2.1 App setup (packages, theme from mockup colors, folders, Supabase connection via git-ignored config) | ☑ | 2026-12-17 | Emulator (API 37): app "FitAssist" opens in mockup colors with Inter font; server check says "connected, data protected" (signed-out request for a food is refused). Web admin builds and opens its own start screen. 5 of 5 app tests pass; analyzer: no issues; all 149 database checks, secret scan and advisor pass (tools/run_checks.ps1); env/dev.json not tracked by git |
 | 2.2 Sign up / sign in / 6-digit email code / log out | ☐ | | |
 | 2.3 PIN (set, ask on open and after 5+ min away, forgot PIN by email code) | ☐ | | |
-| 2.4 Onboarding (all inputs, live BMI, saves profile, weight, pain areas, allergies, foods to avoid) | ☐ | | |
+| 2.4 Onboarding (all inputs, live BMI, saves profile, weight, pain areas, allergies, foods to avoid) + app's "today in the Philippines" helper with its test (moved from 2.1; first used by the 18+ birthdate check) | ☐ | | |
 | 2.5 Home and Profile & Settings (photo upload, edits) | ☐ | | |
 | 2.6 Workouts (today's routine, one set per screen, 30 s rest timer, complete, calendar) | ☐ | | |
 | 2.7 Meals (food search, grams / rice cups, edit/delete, chart card, daily targets) | ☐ | | |
@@ -47,6 +47,9 @@ Open questions to ask when reaching the part: forgot password by email code? (2.
 - Account deletion must also delete the user's photos in the avatars folder (delete-account Edge Function, Step 2).
 - "None" for pain areas = the user picks no pain areas (no "none" row is saved).
 - Foods to avoid (for typed "Others" allergies) are in table `user_avoided_foods` (step 1.5).
+- Run the app: `flutter run --dart-define-from-file=env/dev.json` (VS Code: pick "FitAssist (Android)" or "FitAssist Admin (Web)" in `.vscode/launch.json`; Android Studio: put `--dart-define-from-file=env/dev.json` in the run setting's "Additional run args"). `env/dev.json` holds the Supabase address and the **publishable (public)** key only; it is git-ignored. New computer: copy `env/example.json` to `env/dev.json` and fill it in (key: Supabase dashboard → Project Settings → API Keys → publishable key).
+- App packages so far (2.1): supabase_flutter, flutter_riverpod, go_router, intl. Charts, PDF, sharing, PIN storage and photo picker are added in the part that uses them. Inter font is inside the app (`assets/fonts/inter`, 5 weights, OFL license). Dark theme only.
+- The green/red "Server:" card on the start screen shows only in test (debug) builds; it goes away when 2.2 replaces the start screen.
 - Re-import foods: `dart run tools/import_fct.dart "C:\Users\Allen\Downloads\foods"`, then `supabase db query --remote --yes -f supabase/seed/foods.sql` (updates by FCT id, no copies).
 - Carbohydrate = total (decided 2026-12-17). Missing FNRI values ("-") are stored empty, not 0.
 - Workouts: `supabase/seed/workouts.sql` holds the coach's 12 routines (copied by hand from `Workout-Alternatives-FitAssist.pdf`). Load with `supabase db query --remote --yes -f supabase/seed/workouts.sql`.
