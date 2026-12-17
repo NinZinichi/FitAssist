@@ -31,7 +31,7 @@ Next: **2.3**. Each part: build, test on the emulator, update this file, commit,
 | 2.9 AI coach (Edge Function + Gemini; key in Supabase secrets only) | ☐ | | |
 | 2.10 Delete account (Edge Function; also removes photos) | ☐ | | |
 
-Open questions to ask when reaching the part: wrong-PIN limit (2.3) · rest-day rule and pre-filled reps for a range (2.6).
+Open questions to ask when reaching the part: rest-day rule and pre-filled reps for a range (2.6).
 
 ## Step 3 — Web Admin
 ☐ Not started
