@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../supabase/supabase_setup.dart';
 import '../theme/app_colors.dart';
+import 'gradient_text.dart';
 
 /// Server check, run once when the start screen opens.
 final serverCheckProvider = FutureProvider<ServerCheck>(
@@ -25,12 +26,12 @@ class StartScreen extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
+                const GradientText(
                   'FitAssist',
                   style: TextStyle(
-                    fontSize: 36,
+                    fontSize: 46,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.accent,
+                    letterSpacing: -1,
                   ),
                 ),
                 const SizedBox(height: 8),

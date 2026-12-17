@@ -6,6 +6,7 @@ import 'package:fitassist/core/router/app_router.dart';
 import 'package:fitassist/core/supabase/supabase_setup.dart';
 import 'package:fitassist/core/theme/app_colors.dart';
 import 'package:fitassist/core/theme/app_theme.dart';
+import 'package:fitassist/core/widgets/gradient_button.dart';
 import 'package:fitassist/core/widgets/start_screen.dart';
 import 'package:fitassist/main.dart';
 
@@ -59,13 +60,41 @@ void main() {
     expect(find.textContaining('Missing app settings'), findsOneWidget);
   });
 
-  test('Theme uses the mockup colors and the Inter font', () {
+  test('Theme uses the mockup Aurora colors and the Inter font', () {
     final theme = AppTheme.dark();
 
     expect(theme.brightness, Brightness.dark);
-    expect(theme.colorScheme.primary, const Color(0xFFFACC15));
-    expect(theme.scaffoldBackgroundColor, const Color(0xFF0A0A0A));
+    expect(theme.colorScheme.primary, const Color(0xFFB4E7DA)); // mint
+    expect(theme.scaffoldBackgroundColor, const Color(0xFF000000));
     expect(theme.colorScheme.surface, AppColors.card);
     expect(theme.textTheme.bodyMedium?.fontFamily, 'Inter');
+    expect(AppColors.buttonGradient.colors, const [
+      Color(0xFF2F2464), // violet
+      Color(0xFF5B92B8), // steel blue
+      Color(0xFFB4E7DA), // mint
+    ]);
+  });
+
+  testWidgets('Main button shows its label and can be turned off', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: Column(
+            children: [
+              GradientButton(label: 'Continue', onPressed: () => taps++),
+              const GradientButton(label: 'Off', onPressed: null),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Continue'));
+    await tester.tap(find.text('Off'));
+    expect(taps, 1);
   });
 }

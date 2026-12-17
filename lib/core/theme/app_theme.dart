@@ -2,23 +2,28 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
-/// The one app theme: dark only, like the mockup, with the Inter font.
+/// The one app theme: dark only, the mockup's "Aurora" colors, Inter font.
+/// Main buttons and big titles use a color fade: see GradientButton and
+/// GradientText in lib/core/widgets/.
 abstract final class AppTheme {
-  static const _radius = 12.0;
+  /// Corner rounding of cards, inputs and buttons (mockup rounded-2xl).
+  static const radius = 16.0;
 
   static ThemeData dark() {
     const scheme = ColorScheme.dark(
       primary: AppColors.accent,
-      onPrimary: AppColors.onAccent,
-      secondary: AppColors.accent,
-      onSecondary: AppColors.onAccent,
+      onPrimary: AppColors.midnight,
+      secondary: AppColors.steelBlue,
+      onSecondary: AppColors.text,
+      tertiary: AppColors.violet,
+      onTertiary: AppColors.text,
       surface: AppColors.card,
       onSurface: AppColors.text,
       onSurfaceVariant: AppColors.textMuted,
       error: AppColors.error,
       onError: AppColors.text,
-      outline: AppColors.borderStrong,
-      outlineVariant: AppColors.border,
+      outline: AppColors.border,
+      outlineVariant: AppColors.divider,
     );
 
     final base = ThemeData(
@@ -29,9 +34,12 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: AppColors.background,
     );
 
+    final rounded = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+    );
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(_radius),
-      borderSide: const BorderSide(color: AppColors.borderStrong),
+      borderRadius: BorderRadius.circular(radius),
+      borderSide: const BorderSide(color: AppColors.border),
     );
 
     return base.copyWith(
@@ -42,39 +50,38 @@ abstract final class AppTheme {
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.text,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
       ),
       cardTheme: CardThemeData(
         color: AppColors.card,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_radius),
+          borderRadius: BorderRadius.circular(radius),
           side: const BorderSide(color: AppColors.border),
         ),
       ),
-      dividerTheme: const DividerThemeData(color: AppColors.border),
+      dividerTheme: const DividerThemeData(color: AppColors.divider),
+      // Plain filled buttons (when the fade is not used): steel blue.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.accent,
-          foregroundColor: AppColors.onAccent,
-          minimumSize: const Size.fromHeight(48),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(_radius),
-          ),
+          backgroundColor: AppColors.steelBlue,
+          foregroundColor: AppColors.text,
+          minimumSize: const Size.fromHeight(52),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          shape: rounded,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.text,
-          minimumSize: const Size.fromHeight(48),
-          side: const BorderSide(color: AppColors.borderStrong),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(_radius),
-          ),
+          minimumSize: const Size.fromHeight(52),
+          side: const BorderSide(color: AppColors.border),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          shape: rounded,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -82,7 +89,7 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.cardAlt,
+        fillColor: AppColors.background,
         hintStyle: const TextStyle(color: AppColors.textFaint),
         labelStyle: const TextStyle(color: AppColors.textMuted),
         border: border,
@@ -91,14 +98,42 @@ abstract final class AppTheme {
           borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
         ),
         errorBorder: border.copyWith(
-          borderSide: const BorderSide(color: AppColors.error),
+          borderSide: const BorderSide(color: AppColors.errorLine),
         ),
         focusedErrorBorder: border.copyWith(
-          borderSide: const BorderSide(color: AppColors.error, width: 1.5),
+          borderSide: const BorderSide(color: AppColors.errorLine, width: 1.5),
+        ),
+      ),
+      // Mockup: black-and-white checkboxes.
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.text
+              : AppColors.background,
+        ),
+        checkColor: const WidgetStatePropertyAll(AppColors.background),
+        side: const BorderSide(color: AppColors.textFaint, width: 1.5),
+      ),
+      // Mockup: white progress bars (BMI, calories, onboarding steps).
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.text,
+        linearTrackColor: AppColors.track,
+      ),
+      // Mockup: black bottom bar; the chosen item is a white pill.
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: AppColors.background,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: AppColors.text,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.background
+                : AppColors.textMuted,
+          ),
         ),
       ),
       snackBarTheme: const SnackBarThemeData(
-        backgroundColor: AppColors.cardAlt,
+        backgroundColor: AppColors.violet,
         contentTextStyle: TextStyle(color: AppColors.text, fontFamily: 'Inter'),
         behavior: SnackBarBehavior.floating,
       ),

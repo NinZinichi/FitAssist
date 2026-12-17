@@ -1,6 +1,6 @@
 # FitAssist — System Specification
 
-Source of truth for features. Last updated: 2026-12-17.
+Source of truth for features. Last updated: 2026-12-17 (mockup file changed to fitassist_mobile_app_updated.html).
 Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later · **[OPEN]** question not yet answered.
 
 ---
@@ -32,7 +32,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 
 **BMI** = weight (kg) ÷ height (m)². Not saved as its own number; worked out from height and the latest weight, by one shared database helper. Categories use the **WHO Asia-Pacific cutoffs** (decided 2026-12-17; replaces the mockup's WHO global labels): under 18.5 Underweight · 18.5–22.9 Normal Weight · 23.0–24.9 Overweight · 25.0+ Obese. Shown live on the Physical Characteristics step and on the summary/home cards.
 
-**Where the mockup (`fitassist_mobile_app.html`) differs, this spec wins:**
+**Where the mockup (`fitassist_mobile_app_updated.html`, replaces `fitassist_mobile_app.html` since 2026-12-17) differs, this spec wins:**
 - Mockup asks **Age** (allows 14+) → app asks **birthdate**, 18+ only.
 - Mockup has a **Username** → no username.
 - Mockup lets users type an **"Other" physical condition** → removed; fixed pain-area list only.
@@ -40,6 +40,10 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 - Mockup has no **dumbbell weights** input → added when "Bodyweight + Dumbbells" is chosen.
 - Height can be entered in cm or ft/in (as in the mockup); always saved in cm.
 - Mockup's BMI advice texts (e.g., "slight calorie surplus" for underweight) are not the target rules; target rules are in section 6 and wait for dietitian approval.
+- Mockup food log has **meal types** (Breakfast / Lunch / Dinner / Snack) → no meal types (section 5).
+- Mockup logs food by **typing a meal name** and shows "Estimated Nutrition" → user searches an FCT food and enters grams (cups for rice); nutrients come from the database (section 5).
+- Mockup's forgot password sends a **reset link** to an email **or username** → no username; method still [OPEN] in section 2 (proposed: 6-digit email code).
+- Colors: the mockup's **Aurora** theme (black, deep violet #2F2464, steel blue #5B92B8, mint #B4E7DA) is the app's only theme; the old yellow theme is gone. Exact values: `lib/core/theme/app_colors.dart`.
 
 - **Activity level** factors: 1.2 / 1.375 / 1.55 / 1.725.
 - **Fitness level**: Beginner / Intermediate / Advanced (chosen by the user; no assessment).
@@ -162,7 +166,7 @@ Notes: age = full years from birthdate on the Philippine date. Weight = latest w
 - No secret keys in the app or the repo.
 
 ## 11. UI
-- HTML mockup: `C:\Users\Allen\Downloads\FitAssist UI\` — `fitassist_mobile_app.html` (Android app) and `fitassist_web_admin_preview.html` (Web Admin). Used for **colors and layout only**; this spec decides features (see the differences listed in section 3).
+- HTML mockup: `C:\Users\Allen\Downloads\FitAssist UI\` — `fitassist_mobile_app_updated.html` (Android app; Aurora colors) and `fitassist_web_admin_preview.html` (Web Admin). Used for **colors and layout only**; this spec decides features (see the differences listed in section 3).
 
 ## 12. Pending from others
 - Pain rules (our team)
