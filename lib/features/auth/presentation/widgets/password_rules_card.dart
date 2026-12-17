@@ -4,7 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../domain/password_rules.dart';
 
 /// Strength bars and the password checklist (mockup 02),
-/// with SPEC's rules: 8+ characters and 3 of 4 kinds.
+/// with SPEC's rule: only Strong (all 5 rules) can continue.
 class PasswordRulesCard extends StatelessWidget {
   const PasswordRulesCard({super.key, required this.password});
 
@@ -18,11 +18,12 @@ class PasswordRulesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final check = PasswordCheck(password);
     final strength = check.strength;
+    // Green only when Strong, the only strength that can continue.
     final barColor = strength <= 1
         ? _red
-        : strength == 2
-        ? _orange
-        : _green;
+        : check.isStrong
+        ? _green
+        : _orange;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -79,22 +80,10 @@ class PasswordRulesCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           _Rule('At least 8 characters', ok: check.longEnough),
-          _Rule('At least 3 of the following:', ok: check.hasThreeKinds),
-          Padding(
-            padding: const EdgeInsets.only(left: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _Rule('Lower case letters (a-z)', ok: check.hasLower),
-                _Rule('Upper case letters (A-Z)', ok: check.hasUpper),
-                _Rule('Numbers (0-9)', ok: check.hasNumber),
-                _Rule(
-                  'Special characters (e.g. !@#\$%^&*)',
-                  ok: check.hasSpecial,
-                ),
-              ],
-            ),
-          ),
+          _Rule('Lower case letters (a-z)', ok: check.hasLower),
+          _Rule('Upper case letters (A-Z)', ok: check.hasUpper),
+          _Rule('Numbers (0-9)', ok: check.hasNumber),
+          _Rule('Special characters (e.g. !@#\$%^&*)', ok: check.hasSpecial),
         ],
       ),
     );

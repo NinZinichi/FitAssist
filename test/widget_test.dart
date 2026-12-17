@@ -55,8 +55,8 @@ Future<void> fillSignUp(WidgetTester tester, {String? password}) async {
   await type(tester, 'last-name', 'Dela Cruz');
   await type(tester, 'contact', '09171234567');
   await type(tester, 'email', 'new@test.local');
-  await type(tester, 'password', password ?? 'abcdefG1');
-  await type(tester, 'confirm-password', password ?? 'abcdefG1');
+  await type(tester, 'password', password ?? 'abcdeF1!');
+  await type(tester, 'confirm-password', password ?? 'abcdeF1!');
 }
 
 void main() {
@@ -104,13 +104,23 @@ void main() {
       expect(auth.lastSignUp, isNull);
     });
 
-    testWidgets('Password with only 2 kinds is refused', (tester) async {
+    testWidgets('A Good (not Strong) password is refused', (tester) async {
       final auth = await startApp(tester);
       await tapText(tester, 'Sign Up with Email');
-      await fillSignUp(tester, password: 'abcdefg1');
+      await fillSignUp(tester, password: 'abcdefG1');
+      expect(find.text('Good'), findsOneWidget);
       await tapText(tester, 'Continue');
-      expect(find.textContaining('Use at least 3 kinds'), findsOneWidget);
+      expect(find.textContaining('Password must be Strong'), findsOneWidget);
       expect(auth.lastSignUp, isNull);
+    });
+
+    testWidgets('A Strong password shows Strong and continues', (tester) async {
+      final auth = await startApp(tester);
+      await tapText(tester, 'Sign Up with Email');
+      await fillSignUp(tester);
+      expect(find.text('Strong'), findsOneWidget);
+      await tapText(tester, 'Continue');
+      expect(auth.lastSignUp, isNotNull);
     });
 
     testWidgets("Passwords that don't match are refused", (tester) async {
@@ -226,7 +236,13 @@ void main() {
       await type(tester, 'password', 'newPass12');
       await type(tester, 'confirm-password', 'newPass12');
       await tapText(tester, 'Save Password');
-      expect(auth.newPassword, 'newPass12');
+      expect(find.textContaining('Password must be Strong'), findsOneWidget);
+      expect(auth.newPassword, isNull);
+
+      await type(tester, 'password', 'newPass1!');
+      await type(tester, 'confirm-password', 'newPass1!');
+      await tapText(tester, 'Save Password');
+      expect(auth.newPassword, 'newPass1!');
       expect(find.text('Hi, Juan!'), findsOneWidget);
     });
 

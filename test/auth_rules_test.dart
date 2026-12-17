@@ -6,46 +6,50 @@ import 'package:fitassist/features/auth/domain/contact_number.dart';
 import 'package:fitassist/features/auth/domain/password_rules.dart';
 
 void main() {
-  group('Password rules (8+ characters, 3 of 4 kinds)', () {
-    test('7 characters is too short even with 4 kinds', () {
+  group('Password rules (only Strong: all 5 rules)', () {
+    test('7 characters is not Strong even with all 4 kinds', () {
       final c = PasswordCheck('Ab1!xyz');
       expect(c.longEnough, isFalse);
-      expect(c.kinds, 4);
+      expect(c.rulesMet, 4);
+      expect(c.strengthLabel, 'Good');
       expect(c.isValid, isFalse);
-      expect(c.error, 'Use at least 8 characters');
     });
 
-    test('abcdefg1 has only 2 kinds (lowercase, number)', () {
-      final c = PasswordCheck('abcdefg1');
-      expect(c.kinds, 2);
+    test('abcdefG1 is Good (no special character) and refused', () {
+      final c = PasswordCheck('abcdefG1');
+      expect(c.strengthLabel, 'Good');
       expect(c.isValid, isFalse);
-      expect(c.error, contains('3 kinds'));
+      expect(c.error, contains('must be Strong'));
     });
 
-    test('abcdefG1 has 3 kinds and passes', () {
-      expect(PasswordCheck('abcdefG1').isValid, isTrue);
-      expect(PasswordCheck('abcdefG1').error, isNull);
+    test('FITNESS1! has no lowercase and is refused', () {
+      expect(PasswordCheck('FITNESS1!').isValid, isFalse);
     });
 
-    test('lowercase + uppercase + special passes without numbers', () {
-      expect(PasswordCheck('abcdEFG!').isValid, isTrue);
+    test('abcdEFG! has no number and is refused', () {
+      expect(PasswordCheck('abcdEFG!').isValid, isFalse);
     });
 
-    test('numbers + uppercase + special passes without lowercase', () {
-      expect(PasswordCheck('ABCD123!').isValid, isTrue);
+    test('Fitness1! meets all 5 rules: Strong and allowed', () {
+      final c = PasswordCheck('Fitness1!');
+      expect(c.strengthLabel, 'Strong');
+      expect(c.isValid, isTrue);
+      expect(c.error, isNull);
     });
 
     test('more than 72 characters is refused', () {
-      expect(PasswordCheck('Aa1${'x' * 70}').isValid, isFalse);
+      expect(PasswordCheck('Aa1!${'x' * 70}').isValid, isFalse);
     });
 
-    test('strength meter counts like the mockup', () {
+    test('strength meter is Strong only with all 5 rules', () {
       expect(PasswordCheck('').strengthLabel, 'Empty');
-      expect(PasswordCheck('abc').strength, 0);
-      expect(PasswordCheck('abcdefgh').strengthLabel, 'Weak'); // 1
-      expect(PasswordCheck('abcdefgH').strengthLabel, 'Fair'); // 2
-      expect(PasswordCheck('abcdefH1').strengthLabel, 'Good'); // 3
-      expect(PasswordCheck('abcdH1!x').strengthLabel, 'Strong'); // 4
+      expect(PasswordCheck('').error, 'Enter a password');
+      expect(PasswordCheck('abc').strengthLabel, 'Weak'); // 1 rule
+      expect(PasswordCheck('abcdefgh').strengthLabel, 'Weak'); // 2 rules
+      expect(PasswordCheck('abcdefgH').strengthLabel, 'Fair'); // 3 rules
+      expect(PasswordCheck('abcdefH1').strengthLabel, 'Good'); // 4 rules
+      expect(PasswordCheck('abcdH1!x').strengthLabel, 'Strong'); // 5 rules
+      expect(PasswordCheck('abcdH1!x').strength, 4);
     });
   });
 
@@ -86,10 +90,10 @@ void main() {
 
     test('passwords must match', () {
       expect(
-        AuthValidators.confirmPassword('abcdefG1', 'abcdefG2'),
+        AuthValidators.confirmPassword('abcdeF1!', 'abcdeF2!'),
         "Passwords don't match",
       );
-      expect(AuthValidators.confirmPassword('abcdefG1', 'abcdefG1'), isNull);
+      expect(AuthValidators.confirmPassword('abcdeF1!', 'abcdeF1!'), isNull);
     });
 
     test('code must be 6 digits', () {

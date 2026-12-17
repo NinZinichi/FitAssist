@@ -1,11 +1,11 @@
 import 'package:fitassist/features/auth/domain/auth_repository.dart';
 
 /// Pretend sign-in for tests: no server. The right code is 123456;
-/// the only account is juan@test.local with password abcdefG1.
+/// the only account is juan@test.local with password abcdeF1!.
 class FakeAuthRepository extends AuthRepository {
   static const goodCode = '123456';
   static const email = 'juan@test.local';
-  static const password = 'abcdefG1';
+  static const password = 'abcdeF1!';
 
   bool signedIn = false;
   bool resetting = false;

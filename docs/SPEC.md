@@ -15,15 +15,14 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 
 ## 2. Accounts
 - Sign up/in with **email + password** (no username). Email verified with a **6-digit email code**.
-- Password: **8+ characters** (changed from 12 on 2026-12-17), at least **3 of 4** types: lowercase, uppercase, numbers, special.
-  - Supabase enforces the 8-character minimum on the server (Dashboard: minimum length 8, password requirements = "No required characters").
-  - Supabase's character rules only offer "all of the chosen types" (checked in the dashboard), so "3 of 4" is enforced **in the app** (sign-up and change password). Known limit: a direct API call could set an 8+ password with fewer types.
+- Password (changed 2026-12-17): only a **Strong** password is allowed. Strong = all 5 rules: **8+ characters**, a **lowercase** letter, an **uppercase** letter, a **number** and a **special** character. The strength bars turn green and say "Strong" only then; anything weaker is refused on sign-up, new password and change password with "Password must be Strong: meet every rule below". (Was: 8+ and 3 of 4 types.)
+  - Supabase also enforces it on the server (Dashboard → Authentication → Sign In / Providers → Email: minimum length 8, password requirements = "Lowercase, uppercase letters, digits and symbols"), so a direct API call can't set a weaker password.
 - **PIN**: 6 digits, asked on app open and after **5+ minutes in the background**. Stored encrypted on the phone (flutter_secure_storage, stored as a hash). The PIN is per device; after reinstall or a new phone the user logs in with email + password and sets a new PIN.
   - Forgot PIN: 6-digit email code → set new PIN.
   - The **admin also has a PIN**.
 - **Account deletion**: by the user or the admin, after confirmation. All of the user's data is removed (rows + profile photo). Done by an Edge Function (needs the service role, which never goes in the app).
 - **Custom SMTP**: a separate FitAssist Gmail with an app password, set in the Supabase dashboard before testing sign-up.
-- **Forgot password** (decided 2026-12-17): 6-digit email code → set a new password (same 3-of-4 rules). The Supabase "Reset password" email template shows the code (`{{ .Token }}`), set in the dashboard.
+- **Forgot password** (decided 2026-12-17): 6-digit email code → set a new password (same Strong rule). The Supabase "Reset password" email template shows the code (`{{ .Token }}`), set in the dashboard.
 - [OPEN] Wrong PIN limit (e.g., after 5 wrong tries require the email code)?
 - **Admin accounts on Android** (decided 2026-12-17): blocked. The phone app signs an admin out with "Admin accounts use the Web Admin, not the phone app." (also when a saved sign-in turns out to be an admin).
 - [LATER] How the admin account is created (SQL vs. sign-up page).

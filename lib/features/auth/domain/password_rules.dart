@@ -1,7 +1,8 @@
-/// Password rules from SPEC section 2:
-/// at least 8 characters, and at least 3 of these 4 kinds:
-/// lowercase, uppercase, numbers, special characters.
-/// (Supabase checks the 8 on the server; the "3 of 4" is checked here.)
+/// Password rules (SPEC section 2, changed 2026-12-17): only a "Strong"
+/// password is allowed. Strong = all 5 rules:
+/// at least 8 characters, a lowercase letter, an uppercase letter,
+/// a number and a special character.
+/// (Supabase also checks all of these on the server: dashboard setting.)
 class PasswordCheck {
   PasswordCheck(this.password);
 
@@ -19,18 +20,28 @@ class PasswordCheck {
   bool get hasNumber => RegExp('[0-9]').hasMatch(password);
   bool get hasSpecial => RegExp('[^A-Za-z0-9]').hasMatch(password);
 
-  /// How many of the 4 kinds the password has.
-  int get kinds =>
-      [hasLower, hasUpper, hasNumber, hasSpecial].where((k) => k).length;
+  /// How many of the 5 rules the password meets.
+  int get rulesMet => [
+    longEnough,
+    hasLower,
+    hasUpper,
+    hasNumber,
+    hasSpecial,
+  ].where((k) => k).length;
 
-  bool get hasThreeKinds => kinds >= 3;
+  /// All 5 rules met.
+  bool get isStrong => rulesMet == 5;
 
-  bool get isValid => longEnough && notTooLong && hasThreeKinds;
+  bool get isValid => isStrong && notTooLong;
 
-  /// 0-4 bars for the strength meter, counted like the mockup:
-  /// 8+ characters, uppercase, number, special.
-  int get strength =>
-      [longEnough, hasUpper, hasNumber, hasSpecial].where((k) => k).length;
+  /// 0-4 bars for the strength meter. All 4 bars only when Strong.
+  /// Rules met: 0 → 0 bars, 1-2 → 1, 3 → 2, 4 → 3, 5 → 4.
+  int get strength {
+    final met = rulesMet;
+    if (met == 0) return 0;
+    if (met <= 2) return 1;
+    return met - 1;
+  }
 
   /// Text for the strength meter.
   String get strengthLabel {
@@ -41,11 +52,8 @@ class PasswordCheck {
   /// Error to show under the field, or null when the password is fine.
   String? get error {
     if (password.isEmpty) return 'Enter a password';
-    if (!longEnough) return 'Use at least 8 characters';
     if (!notTooLong) return 'Use at most 72 characters';
-    if (!hasThreeKinds) {
-      return 'Use at least 3 kinds: lowercase, uppercase, numbers, special';
-    }
+    if (!isStrong) return 'Password must be Strong: meet every rule below';
     return null;
   }
 }
