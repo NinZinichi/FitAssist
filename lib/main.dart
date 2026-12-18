@@ -16,6 +16,9 @@ import 'features/auth/domain/pin_lock.dart';
 import 'features/onboarding/data/onboarding_providers.dart';
 import 'features/onboarding/data/supabase_onboarding_repository.dart';
 import 'features/onboarding/domain/sign_up_flow.dart';
+import 'features/profile/data/profile_providers.dart';
+import 'features/profile/data/supabase_profile_repository.dart';
+import 'features/profile/domain/profile_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,6 +49,12 @@ Future<void> main() async {
   );
   if (!kIsWeb) await signUp.load();
 
+  // Home and Profile & Settings (2.5).
+  final profile = ProfileController(
+    repo: SupabaseProfileRepository(Supabase.instance.client, onboarding),
+    auth: auth,
+  );
+
   runApp(
     ProviderScope(
       overrides: [
@@ -53,6 +62,7 @@ Future<void> main() async {
         pinLockProvider.overrideWithValue(pin),
         onboardingRepositoryProvider.overrideWithValue(onboarding),
         signUpFlowProvider.overrideWithValue(signUp),
+        profileControllerProvider.overrideWithValue(profile),
       ],
       child: FitAssistApp(
         router: buildRouter(auth: auth, pin: pin, signUp: signUp),

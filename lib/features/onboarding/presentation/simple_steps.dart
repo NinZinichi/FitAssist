@@ -2,14 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../domain/onboarding_options.dart';
-import '../domain/sign_up_flow.dart';
+import 'step_host.dart';
 import 'onboarding_frame.dart';
 import 'widgets/choice_widgets.dart';
 
 /// Mockup 03B: Activity Level (Step 3 of 7).
 class ActivityStep extends StatelessWidget {
   const ActivityStep({super.key, required this.flow});
-  final SignUpFlow flow;
+  final StepHost flow;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +37,7 @@ class ActivityStep extends StatelessWidget {
 /// weights the user owns (SPEC section 3; not in the mockup).
 class FitnessStep extends StatefulWidget {
   const FitnessStep({super.key, required this.flow});
-  final SignUpFlow flow;
+  final StepHost flow;
 
   @override
   State<FitnessStep> createState() => _FitnessStepState();
@@ -47,7 +47,7 @@ class _FitnessStepState extends State<FitnessStep> {
   final _custom = TextEditingController();
   String? _customError;
 
-  SignUpFlow get flow => widget.flow;
+  StepHost get flow => widget.flow;
 
   @override
   void dispose() {
@@ -230,18 +230,12 @@ class _FitnessStepState extends State<FitnessStep> {
   }
 }
 
-/// 5.0 -> "5", 7.5 -> "7.5", 1.25 -> "1.25".
-String _kg(double w) {
-  if (w == w.roundToDouble()) return w.toStringAsFixed(0);
-  return w.toString();
-}
-
-String kgText(double w) => _kg(w);
+String _kg(double w) => kgText(w);
 
 /// Mockup 06: Fitness Goals (Step 6 of 7). Only 3 goals (Allen 2026-12-18).
 class GoalStep extends StatelessWidget {
   const GoalStep({super.key, required this.flow});
-  final SignUpFlow flow;
+  final StepHost flow;
 
   @override
   Widget build(BuildContext context) {

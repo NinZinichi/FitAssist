@@ -6,6 +6,7 @@ import '../data/onboarding_providers.dart';
 import 'body_step.dart';
 import 'conditions_step.dart';
 import 'simple_steps.dart';
+import 'step_host.dart';
 import 'summary_step.dart';
 
 /// Sign-up steps 1-7 on one screen address. Shows the step the user is on;
@@ -20,15 +21,16 @@ class SignUpFlowScreen extends ConsumerWidget {
       listenable: flow,
       builder: (context, _) {
         final step = flow.step;
+        final host = SignUpStepHost(flow);
         // Each step keeps its own boxes; the key starts them fresh from
         // the saved answers when the step changes.
         final Widget page = switch (step) {
           1 => SignUpScreen(key: const ValueKey(1), flow: flow),
-          2 => BodyStep(key: const ValueKey(2), flow: flow),
-          3 => ActivityStep(key: const ValueKey(3), flow: flow),
-          4 => FitnessStep(key: const ValueKey(4), flow: flow),
-          5 => ConditionsStep(key: const ValueKey(5), flow: flow),
-          6 => GoalStep(key: const ValueKey(6), flow: flow),
+          2 => BodyStep(key: const ValueKey(2), flow: host),
+          3 => ActivityStep(key: const ValueKey(3), flow: host),
+          4 => FitnessStep(key: const ValueKey(4), flow: host),
+          5 => ConditionsStep(key: const ValueKey(5), flow: host),
+          6 => GoalStep(key: const ValueKey(6), flow: host),
           _ => SummaryStep(key: const ValueKey(7), flow: flow),
         };
         return PopScope(

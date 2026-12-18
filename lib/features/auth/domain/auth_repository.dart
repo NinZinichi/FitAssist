@@ -86,6 +86,24 @@ abstract class AuthRepository extends ChangeNotifier {
   /// Checks the Forgot PIN code. Throws [AuthFailure] when it is wrong.
   Future<void> verifyPinCode(String code);
 
+  /// Profile & Settings: checks [current] and saves [newPassword].
+  /// A wrong current password throws [AuthMessages.wrongCurrentPassword].
+  Future<void> changePassword(String current, String newPassword);
+
+  /// Profile & Settings: asks to move the account to [newEmail]. Supabase
+  /// emails a 6-digit code to the new address (and, when "secure email
+  /// change" is on, another one to the current address). Nothing changes
+  /// until the code is typed.
+  Future<void> startEmailChange(String newEmail);
+
+  /// Checks a code sent to [sentTo] for the email change. Returns true when
+  /// the account now uses the new email; false when the other address's
+  /// code is still needed.
+  Future<bool> verifyEmailChange(String sentTo, String code);
+
+  /// Sends the email-change codes again.
+  Future<void> resendEmailChange(String newEmail);
+
   Future<void> signOut();
 }
 
@@ -97,6 +115,8 @@ abstract final class AuthMessages {
   static const somethingWrong = 'Something went wrong. Please try again.';
   static const emailTaken =
       'An account with this email already exists. Log in instead.';
+  static const wrongCurrentPassword = 'Your current password is wrong.';
+  static const emailTakenForChange = 'Another account already uses this email.';
 
   @visibleForTesting
   static const all = [adminOnPhone, noInternet, somethingWrong];

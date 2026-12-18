@@ -141,6 +141,59 @@ class FakeAuthRepository extends AuthRepository {
     }
   }
 
+  /// The password now in use (changes with Change Password).
+  String currentPassword = password;
+  String? changedPassword;
+
+  @override
+  Future<void> changePassword(String current, String newPassword) async {
+    if (current != currentPassword) {
+      throw const AuthFailure(AuthMessages.wrongCurrentPassword);
+    }
+    currentPassword = newPassword;
+    changedPassword = newPassword;
+  }
+
+  /// Email change: the new address gets [goodCode]. With [secureEmailChange]
+  /// the current address must also confirm (its code is [oldEmailCode]).
+  bool secureEmailChange = false;
+  static const oldEmailCode = '654321';
+  String? pendingEmail;
+  bool _newConfirmed = false;
+  bool _oldConfirmed = false;
+  int emailChangeCodesSent = 0;
+
+  @override
+  Future<void> startEmailChange(String newEmail) async {
+    pendingEmail = newEmail.trim();
+    _newConfirmed = false;
+    _oldConfirmed = false;
+    emailChangeCodesSent++;
+  }
+
+  @override
+  Future<bool> verifyEmailChange(String sentTo, String code) async {
+    final toNew = sentTo.trim() == pendingEmail;
+    if (toNew && code == goodCode) {
+      _newConfirmed = true;
+    } else if (!toNew && code == oldEmailCode && secureEmailChange) {
+      _oldConfirmed = true;
+    } else {
+      throw const AuthFailure('That code is wrong or has expired.');
+    }
+    if (_newConfirmed && (!secureEmailChange || _oldConfirmed)) {
+      signedInEmail = pendingEmail;
+      pendingEmail = null;
+      notifyListeners();
+      return true;
+    }
+    return false;
+  }
+
+  @override
+  Future<void> resendEmailChange(String newEmail) async =>
+      emailChangeCodesSent++;
+
   @override
   Future<void> signOut() async {
     signedIn = false;

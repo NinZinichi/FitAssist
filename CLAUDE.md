@@ -31,3 +31,4 @@ Users pick a fitness level and follow coach-made routines, log food from the FNR
 9. Gemini free tier: made-up test data only.
 10. All health math (BMI, BMR, TDEE, targets, macros, food per-100 g scaling, MET calories) must follow the formulas table in SPEC.md section 6b exactly.
 11. Explain things to Allen in plain words, without jargon.
+12. Emulator / real-email testing: always use **zinchi2604@gmail.com** for the TEST account (Allen reads the codes). When a second address is needed (e.g. email change), use a plus address of it, e.g. zinchi2604+fa2@gmail.com (same inbox). Delete the TEST account afterward.

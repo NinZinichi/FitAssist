@@ -9,7 +9,7 @@ import '../../auth/domain/auth_repository.dart';
 import '../data/onboarding_providers.dart';
 import '../domain/onboarding_options.dart';
 import '../domain/sign_up_draft.dart';
-import '../domain/sign_up_flow.dart';
+import 'step_host.dart';
 import 'onboarding_frame.dart';
 import 'widgets/choice_widgets.dart';
 
@@ -19,7 +19,7 @@ import 'widgets/choice_widgets.dart';
 /// A typed "Others" allergy can get foods to avoid (optional).
 class ConditionsStep extends StatefulWidget {
   const ConditionsStep({super.key, required this.flow});
-  final SignUpFlow flow;
+  final StepHost flow;
 
   @override
   State<ConditionsStep> createState() => _ConditionsStepState();
@@ -29,7 +29,7 @@ class _ConditionsStepState extends State<ConditionsStep> {
   final _other = TextEditingController();
   String? _otherError;
 
-  SignUpFlow get flow => widget.flow;
+  StepHost get flow => widget.flow;
 
   @override
   void dispose() {

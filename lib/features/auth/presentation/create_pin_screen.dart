@@ -12,10 +12,18 @@ import 'widgets/pin_keypad.dart';
 
 /// Create the 6-digit PIN, typed twice (mockup 07B).
 /// [isReset]: after a Forgot PIN email code ("Set a New PIN").
+/// [isChange]: Profile & Settings → Change PIN, after the current PIN.
+/// When done it goes back to the screen it came from (Home or Security &
+/// PIN); after a reset it goes to Home.
 class CreatePinScreen extends ConsumerStatefulWidget {
-  const CreatePinScreen({super.key, this.isReset = false});
+  const CreatePinScreen({
+    super.key,
+    this.isReset = false,
+    this.isChange = false,
+  });
 
   final bool isReset;
+  final bool isChange;
 
   @override
   ConsumerState<CreatePinScreen> createState() => _CreatePinScreenState();
@@ -84,10 +92,20 @@ class _CreatePinScreenState extends ConsumerState<CreatePinScreen> {
     setState(() => _busy = true);
     try {
       await ref.read(pinLockProvider).setPin(_pin);
+      // Let the screen map finish reacting to the new PIN before leaving,
+      // or it can put this screen back.
+      await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('PIN saved.')));
-      context.go(AppRoutes.home);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(widget.isChange ? 'PIN changed.' : 'PIN saved.'),
+        ),
+      );
+      if (!widget.isReset && context.canPop()) {
+        context.pop();
+      } else {
+        context.go(AppRoutes.home);
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'Could not save the PIN. Please try again.');
@@ -126,8 +144,12 @@ class _CreatePinScreenState extends ConsumerState<CreatePinScreen> {
         if (!didPop) _back();
       },
       child: AuthPage(
-        title: widget.isReset ? 'Set a New PIN' : 'Create Account PIN',
-        subtitle: widget.isReset
+        title: widget.isReset
+            ? 'Set a New PIN'
+            : widget.isChange
+            ? 'Choose a New PIN'
+            : 'Create Account PIN',
+        subtitle: widget.isReset || widget.isChange
             ? 'Choose a new 6-digit PIN for this phone.'
             : 'Set a 6-digit PIN to secure your FitAssist account.',
         onBack: _back,

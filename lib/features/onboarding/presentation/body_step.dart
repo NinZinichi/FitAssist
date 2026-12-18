@@ -7,7 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/ph_date.dart';
 import '../domain/body_math.dart';
 import '../domain/onboarding_options.dart';
-import '../domain/sign_up_flow.dart';
+import 'step_host.dart';
 import 'onboarding_frame.dart';
 import 'widgets/choice_widgets.dart';
 
@@ -16,7 +16,7 @@ import 'widgets/choice_widgets.dart';
 /// Asia-Pacific; height in cm or ft/in, always saved in cm.
 class BodyStep extends StatefulWidget {
   const BodyStep({super.key, required this.flow});
-  final SignUpFlow flow;
+  final StepHost flow;
 
   @override
   State<BodyStep> createState() => _BodyStepState();
@@ -31,7 +31,7 @@ class _BodyStepState extends State<BodyStep> {
   /// Red messages show for a box only after the user typed in it.
   final _touched = <String>{};
 
-  SignUpFlow get flow => widget.flow;
+  StepHost get flow => widget.flow;
 
   @override
   void dispose() {

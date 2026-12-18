@@ -14,7 +14,12 @@ import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/onboarding/domain/sign_up_flow.dart';
 import '../../features/onboarding/presentation/saving_screen.dart';
 import '../../features/onboarding/presentation/sign_up_flow_screen.dart';
-import '../widgets/temporary_home_screen.dart';
+import '../../features/profile/presentation/account_screens.dart';
+import '../../features/profile/presentation/complete_profile_screen.dart';
+import '../../features/profile/presentation/edit_section_screen.dart';
+import '../../features/profile/presentation/home_screen.dart';
+import '../../features/profile/presentation/profile_settings_screen.dart';
+import '../../features/profile/presentation/security_screens.dart';
 import 'app_routes.dart';
 
 export 'app_routes.dart';
@@ -122,7 +127,7 @@ GoRouter buildRouter({
       ),
       GoRoute(
         path: AppRoutes.home,
-        builder: (context, state) => const TemporaryHomeScreen(),
+        builder: (context, state) => const HomeScreen(),
       ),
       GoRoute(
         path: AppRoutes.saving,
@@ -130,7 +135,8 @@ GoRouter buildRouter({
       ),
       GoRoute(
         path: AppRoutes.pinCreate,
-        builder: (context, state) => const CreatePinScreen(),
+        builder: (context, state) =>
+            CreatePinScreen(isChange: state.extra == true),
       ),
       GoRoute(
         path: AppRoutes.pinEnter,
@@ -152,6 +158,43 @@ GoRouter buildRouter({
       GoRoute(
         path: AppRoutes.pinNew,
         builder: (context, state) => const CreatePinScreen(isReset: true),
+      ),
+      GoRoute(
+        path: AppRoutes.profile,
+        builder: (context, state) => const ProfileSettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.profileAccount,
+        builder: (context, state) => const AccountInfoScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.profileEmail,
+        builder: (context, state) => const ChangeEmailScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.profilePassword,
+        builder: (context, state) => const ChangePasswordScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.profileSecurity,
+        builder: (context, state) => const SecurityScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.profileChangePin,
+        builder: (context, state) => const ChangePinScreen(),
+      ),
+      GoRoute(
+        path: '/profile/edit/:step',
+        redirect: (context, state) {
+          final s = int.tryParse(state.pathParameters['step'] ?? '');
+          return s == null || s < 2 || s > 6 ? AppRoutes.profile : null;
+        },
+        builder: (context, state) =>
+            EditSectionScreen(step: int.parse(state.pathParameters['step']!)),
+      ),
+      GoRoute(
+        path: AppRoutes.completeProfile,
+        builder: (context, state) => const CompleteProfileScreen(),
       ),
       GoRoute(
         path: AppRoutes.admin,

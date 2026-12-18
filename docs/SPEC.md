@@ -1,6 +1,6 @@
 # FitAssist — System Specification
 
-Source of truth for features. Last updated: 2026-12-18 (step 2.4: sign-up order, 3 goals, "None" grays out, email check).
+Source of truth for features. Last updated: 2026-12-18 (step 2.5: Home, Profile & Settings, change email / password / PIN, photo).
 Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later · **[OPEN]** question not yet answered.
 
 ---
@@ -20,10 +20,13 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 - **PIN**: 6 digits, asked on app open and after **5+ minutes in the background**. Stored encrypted on the phone (flutter_secure_storage, stored as a hash). The PIN is per device; after reinstall or a new phone the user logs in with email + password and sets a new PIN.
   - Forgot PIN: 6-digit email code → set new PIN. The code comes in Supabase's "Magic Link" email, whose template shows the code (`{{ .Token }}`).
   - The **admin also has a PIN**.
-  - **When the PIN is set up** (decided 2026-12-17): not during sign up. The PIN is **required, but set later** in Profile & Settings → Security & PIN (until 2.5 builds that screen, a button on the temporary Home). Until a PIN is set, Home shows a reminder card to set one, and the app does not ask for a PIN. Set PIN = type 6 digits, then type them again to confirm.
+  - **When the PIN is set up** (decided 2026-12-17): not during sign up. The PIN is **required, but set later** in Profile & Settings → Security & PIN, or from the "Set up your PIN" card on Home. Until a PIN is set, Home shows that reminder card, and the app does not ask for a PIN. Set PIN = type 6 digits, then type them again to confirm.
   - **When the PIN is asked** (once this phone has the account's PIN): when the app opens, after 5+ minutes in the background, and also right after logging in with email + password.
   - The PIN belongs to one account on this phone. Logging out keeps it. If a **different** account logs in on this phone, the old PIN (and its wrong-PIN count) is removed and the new account sets its own.
   - The Enter PIN screen has **no Log out** link (decided 2026-12-17): only the keypad and "Forgot PIN?".
+  - **Change PIN** (decided 2026-12-18): Security & PIN → type the current PIN (same wrong-PIN rule: waits and lock), then the new PIN twice.
+- **Change password** (decided 2026-12-18): Account & Personal Info → current password + new password (Strong rule) + confirm. A wrong current password is refused ("Your current password is wrong.").
+- **Change email** (decided 2026-12-18): Account & Personal Info → new email → 6-digit code. The email stays the old one until the code is typed. An email already used by another account is refused first (`email_is_taken()`). Supabase **"Secure email change" is on** (Allen, 2026-12-18): a code goes to **both** the new and the current address, and both are needed; either code may be typed first. The Supabase "Change email address" email template shows the code (`{{ .Token }}`), set in the dashboard. The profile's copy of the email follows by itself (database trigger).
 - **Account deletion**: by the user or the admin, after confirmation. All of the user's data is removed (rows + profile photo). Done by an Edge Function (needs the service role, which never goes in the app).
 - **Custom SMTP**: a separate FitAssist Gmail with an app password, set in the Supabase dashboard before testing sign-up.
 - **Forgot password** (decided 2026-12-17): 6-digit email code → set a new password (same Strong rule). The Supabase "Reset password" email template shows the code (`{{ .Token }}`), set in the dashboard.
@@ -67,8 +70,15 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 
 **Profile & Settings** (top-right avatar):
 - Header card: profile photo on the left (user can upload; Supabase Storage), full name (first + middle + last), email.
-- Rows: Account & Personal Info · Physical Characteristics · Activity Level · Fitness Level & Schedule · Physical Conditions & Allergies · Fitness Goals · Security & PIN · Log Out.
-- Changing **equipment** keeps the routine position. Changing **fitness level** restarts at Routine 1.
+  - Photo (decided 2026-12-18): **Take a photo** or **Choose from gallery**, shrunk to at most 600 × 600 (JPG, PNG or WEBP, up to 2 MB); **Remove photo** goes back to the initials. A new photo replaces the old file. The photo path must be inside the user's own folder (database rule).
+- Rows: Account & Personal Info · Physical Characteristics · Activity Level · Fitness Level & Schedule · Physical Conditions & Allergies · Fitness Goals · Security & PIN · Log Out. Each row shows a short summary (e.g. "Male • 25 yrs old • 170 cm • 70 kg", "Fat Loss • 2,046 kcal/day").
+- Sections 2–6 use the **same question screens and rules as sign-up** ("None" grays out the others, same limits), with a **Save Changes** button and no step bars. Each section saves only itself; pain areas, allergies and foods to avoid are saved together (`save_conditions()`, all or nothing). Leaving with unsaved changes asks "Discard changes?". A new weight is saved as today's weight (one per day; history kept).
+- Changing **equipment** keeps the routine position. Changing **fitness level** restarts at Routine 1 (the app asks first: "Change fitness level?").
+- Today's target updates at once after a change (database), past days never change.
+- An account **without sign-up answers** (SPEC section 2) sees "Finish your fitness profile" on Home; it and sections 2–6 open the same 5 question steps, then every answer is saved at once (`save_onboarding()`).
+- Log Out asks first.
+
+**Home** (step 2.5; mockup 08): "Hey, [first name]!" with the profile photo (or initials) top-right, which opens Profile & Settings; the "Set up your PIN" card; the **Fitness Profile** card (height, latest weight, BMI + group, days/week, equipment, age, level badge; tap = Physical Characteristics) with a quick **Log Weight** button; **Calories Today**: eaten today (food log) out of today's target from the database (formulas 2–5), plus protein, carbs and fat targets. No workout or meal cards and no bottom tab bar yet (Allen, 2026-12-18): they come with 2.6 / 2.7 so no made-up numbers are shown.
 
 ## 4. Workouts
 - Coach's programs: **Beginner (1 routine), Intermediate (2), Advanced (3)**, each in a bodyweight and a dumbbell version → **12 routines**. Source: `Workout-Alternatives-FitAssist.pdf`.

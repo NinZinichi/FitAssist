@@ -14,7 +14,6 @@ import '../domain/body_math.dart';
 import '../domain/onboarding_options.dart';
 import '../domain/sign_up_draft.dart';
 import '../domain/sign_up_flow.dart';
-import 'simple_steps.dart';
 import 'widgets/choice_widgets.dart';
 
 /// Mockup 07: Your Fitness Profile (Step 7 of 7). Finish makes the account

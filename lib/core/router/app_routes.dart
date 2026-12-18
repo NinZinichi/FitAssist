@@ -18,6 +18,20 @@ abstract final class AppRoutes {
   /// Right after the sign-up code: saving the onboarding answers.
   static const saving = '/saving';
 
+  // Profile & Settings (2.5)
+  static const profile = '/profile';
+  static const profileAccount = '/profile/account';
+  static const profileEmail = '/profile/email';
+  static const profilePassword = '/profile/password';
+  static const profileSecurity = '/profile/security';
+  static const profileChangePin = '/profile/change-pin';
+
+  /// One section that reuses a sign-up step: /profile/edit/2 ... /6.
+  static String profileEdit(int step) => '/profile/edit/$step';
+
+  /// Fills in the answers of an account that has none.
+  static const completeProfile = '/complete-profile';
+
   // PIN
   static const pinCreate = '/pin-create';
   static const pinEnter = '/pin';

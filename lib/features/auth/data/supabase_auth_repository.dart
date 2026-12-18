@@ -193,6 +193,77 @@ class SupabaseAuthRepository extends AuthRepository {
   );
 
   @override
+  Future<void> changePassword(String current, String newPassword) => _quietly(
+    () => _run(() async {
+      final email = currentEmail;
+      if (email == null) {
+        throw const AuthFailure(AuthMessages.somethingWrong);
+      }
+      // Signing in again checks the current password (and counts as a
+      // fresh sign-in for Supabase's "secure password change").
+      try {
+        await _auth.signInWithPassword(email: email, password: current);
+      } on AuthException catch (e) {
+        if (e.code == 'invalid_credentials') {
+          throw const AuthFailure(AuthMessages.wrongCurrentPassword);
+        }
+        rethrow;
+      }
+      await _auth.updateUser(UserAttributes(password: newPassword));
+    }),
+  );
+
+  /// The address the account is moving to (between asking and the code).
+  String? _pendingEmail;
+
+  @override
+  Future<void> startEmailChange(String newEmail) async {
+    try {
+      await _run(() async {
+        await _auth.updateUser(UserAttributes(email: newEmail.trim()));
+        _pendingEmail = newEmail.trim().toLowerCase();
+      });
+    } on AuthFailure catch (e) {
+      if (e.message == AuthMessages.emailTaken) {
+        throw const AuthFailure(AuthMessages.emailTakenForChange);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<bool> verifyEmailChange(String sentTo, String code) => _run(() async {
+    await _auth.verifyOTP(
+      email: sentTo.trim(),
+      token: code,
+      type: OtpType.emailChange,
+    );
+    // Done when no email change is waiting any more (the account's email
+    // is the new one); otherwise the other address's code is still needed.
+    final user = (await _auth.getUser()).user;
+    final waiting = user?.newEmail;
+    final done =
+        user != null &&
+        (waiting == null || waiting.isEmpty) &&
+        (_pendingEmail == null || user.email?.toLowerCase() == _pendingEmail);
+    if (done) {
+      _pendingEmail = null;
+      try {
+        await _auth.refreshSession();
+      } catch (_) {
+        // The new email shows after the next refresh anyway.
+      }
+      notifyListeners();
+    }
+    return done;
+  });
+
+  @override
+  Future<void> resendEmailChange(String newEmail) => _run(
+    () => _auth.resend(email: newEmail.trim(), type: OtpType.emailChange),
+  );
+
+  @override
   Future<void> signOut() async {
     try {
       await _auth.signOut();

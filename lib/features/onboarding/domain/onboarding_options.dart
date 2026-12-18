@@ -67,6 +67,12 @@ abstract final class DumbbellWeights {
   static const maxCount = 20;
 }
 
+/// 5.0 -> "5", 7.5 -> "7.5", 1.25 -> "1.25".
+String kgText(double w) {
+  if (w == w.roundToDouble()) return w.toStringAsFixed(0);
+  return w.toString();
+}
+
 /// 3 to 7 days a week (SPEC section 3).
 abstract final class DaysPerWeek {
   static const all = [3, 4, 5, 6, 7];

@@ -1,17 +1,12 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:fitassist/core/router/app_router.dart';
 import 'package:fitassist/core/theme/app_colors.dart';
 import 'package:fitassist/core/theme/app_theme.dart';
 import 'package:fitassist/core/widgets/gradient_button.dart';
 import 'package:fitassist/features/onboarding/presentation/widgets/choice_widgets.dart';
-import 'package:fitassist/features/auth/data/auth_providers.dart';
 import 'package:fitassist/features/auth/domain/auth_repository.dart';
 import 'package:fitassist/features/auth/domain/pin_lock.dart';
-import 'package:fitassist/features/onboarding/data/onboarding_providers.dart';
-import 'package:fitassist/features/onboarding/domain/sign_up_flow.dart';
 import 'package:fitassist/main.dart';
 
 import 'fake_auth_repository.dart';
@@ -19,92 +14,7 @@ import 'fake_onboarding.dart';
 import 'fake_pin.dart';
 import 'sign_up_flow_test_helpers.dart';
 
-/// Starts the app with the pretend sign-in, on a phone-sized screen.
-Future<FakeAuthRepository> startApp(
-  WidgetTester tester, {
-  bool isWeb = false,
-  FakeAuthRepository? auth,
-  MemoryPinStore? pinStore,
-  FakeDeviceClock? clock,
-  MemoryDraftStore? draftStore,
-  FakeOnboardingRepository? onboarding,
-}) async {
-  tester.view.physicalSize = const Size(1080, 2400);
-  tester.view.devicePixelRatio = 2.75;
-  addTearDown(tester.view.reset);
-
-  final fake = auth ?? FakeAuthRepository();
-  final pin = PinLock(
-    store: pinStore ?? MemoryPinStore(),
-    clock: clock ?? FakeDeviceClock(),
-    auth: fake,
-    hasher: fastHasher,
-  );
-  await pin.load();
-  final repo = onboarding ?? FakeOnboardingRepository();
-  final flow = SignUpFlow(
-    store: draftStore ?? MemoryDraftStore(),
-    auth: fake,
-    repo: repo,
-  );
-  await flow.load();
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        authRepositoryProvider.overrideWithValue(fake),
-        pinLockProvider.overrideWithValue(pin),
-        onboardingRepositoryProvider.overrideWithValue(repo),
-        signUpFlowProvider.overrideWithValue(flow),
-      ],
-      child: FitAssistApp(
-        router: buildRouter(auth: fake, pin: pin, signUp: flow, isWeb: isWeb),
-        pin: pin,
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
-  return fake;
-}
-
-Future<void> tapText(WidgetTester tester, String text) async {
-  final f = find.text(text).last;
-  await tester.ensureVisible(f);
-  await tester.pumpAndSettle();
-  await tester.tap(f);
-  await tester.pumpAndSettle();
-}
-
-Future<void> tapKey(WidgetTester tester, Key key) async {
-  final f = find.byKey(key);
-  await tester.ensureVisible(f);
-  await tester.pumpAndSettle();
-  await tester.tap(f);
-  await tester.pumpAndSettle();
-}
-
-Future<void> tapBack(WidgetTester tester) async {
-  final f = find.text('←  Back').last;
-  await tester.ensureVisible(f);
-  await tester.pumpAndSettle();
-  await tester.tap(f);
-  await tester.pumpAndSettle();
-}
-
-Future<void> type(WidgetTester tester, String key, String text) async {
-  final f = find.byKey(Key(key));
-  await tester.ensureVisible(f);
-  await tester.enterText(f, text);
-  await tester.pump();
-}
-
-Future<void> fillSignUp(WidgetTester tester, {String? password}) async {
-  await type(tester, 'first-name', 'Juan');
-  await type(tester, 'last-name', 'Dela Cruz');
-  await type(tester, 'contact', '09171234567');
-  await type(tester, 'email', 'new@test.local');
-  await type(tester, 'password', password ?? 'abcdeF1!');
-  await type(tester, 'confirm-password', password ?? 'abcdeF1!');
-}
+import 'app_test_helpers.dart';
 
 void main() {
   group('Start', () {
@@ -117,7 +27,7 @@ void main() {
 
     testWidgets('Phone, already signed in: Home', (tester) async {
       await startApp(tester, auth: FakeAuthRepository()..signedIn = true);
-      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
     });
 
     testWidgets('Web: admin start screen', (tester) async {
@@ -550,7 +460,7 @@ void main() {
         expect(repo.saved?['noAllergies'], isTrue);
         expect(repo.saved?['goal'], 'general_fitness');
         expect(store.json, isNull); // removed from the phone once saved
-        expect(find.text('Hi, Juan!'), findsOneWidget);
+        expect(find.text('Hey, Juan!'), findsOneWidget);
         expect(find.byKey(const Key('pin-reminder')), findsOneWidget);
         expect(find.text('Create Account PIN'), findsNothing);
       },
@@ -601,7 +511,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(repo.saved?['goal'], 'fat_loss');
-      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
     });
 
     testWidgets('Back on the code screen returns to the summary', (
@@ -630,12 +540,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(AuthMessages.noInternet), findsOneWidget);
-      expect(find.text('Hi, Juan!'), findsNothing);
+      expect(find.text('Hey, Juan!'), findsNothing);
 
       repo.failSave = false;
       await tapText(tester, 'Try again');
       expect(repo.saveTries, 2);
-      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
     });
 
     testWidgets('Logging in to another account does not use the answers', (
@@ -651,7 +561,7 @@ void main() {
           ..json = draftJson(fullDraft(codeSent: true)),
         onboarding: repo,
       );
-      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
       expect(repo.saveTries, 0);
     });
   });
@@ -666,15 +576,21 @@ void main() {
       expect(find.text('Wrong email or password.'), findsOneWidget);
     });
 
-    testWidgets('Right password -> Home; Log Out -> Welcome', (tester) async {
+    testWidgets('Right password -> Home; Log Out (Profile) -> Welcome', (
+      tester,
+    ) async {
       final auth = await startApp(tester);
       await tapText(tester, 'Log In');
       await type(tester, 'email', FakeAuthRepository.email);
       await type(tester, 'password', FakeAuthRepository.password);
       await tapText(tester, 'Log In');
-      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
+      expect(find.text('Log Out'), findsNothing); // moved to Profile
 
-      await tapText(tester, 'Log Out');
+      await tapKey(tester, const Key('open-profile'));
+      await tapKey(tester, const Key('log-out'));
+      expect(auth.signedIn, isTrue); // asks first
+      await tapKey(tester, const Key('confirm'));
       expect(auth.signedIn, isFalse);
       expect(find.text('Sign Up with Email'), findsOneWidget);
     });
@@ -729,7 +645,7 @@ void main() {
       await type(tester, 'confirm-password', 'newPass1!');
       await tapText(tester, 'Save Password');
       expect(auth.newPassword, 'newPass1!');
-      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
     });
 
     testWidgets('Wrong reset code shows a message (no crash)', (tester) async {
@@ -834,7 +750,7 @@ void main() {
       tester,
     ) async {
       await startApp(tester, auth: FakeAuthRepository()..signedIn = true);
-      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
       expect(find.byKey(const Key('pin-reminder')), findsOneWidget);
     });
 
@@ -850,7 +766,7 @@ void main() {
         FakeAuthRepository.goodCode,
       );
       await tester.pumpAndSettle();
-      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
       expect(find.text('Create Account PIN'), findsNothing);
       expect(find.byKey(const Key('pin-reminder')), findsOneWidget);
     });
@@ -877,7 +793,7 @@ void main() {
       await press(tester, goodPin);
       expect(find.text('PINs match'), findsOneWidget);
       await tapText(tester, 'Confirm PIN');
-      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
       expect(find.byKey(const Key('pin-reminder')), findsNothing);
       expect(store.data[PinLock.kHash], isNotNull);
       expect(store.data.values.join(), isNot(contains(goodPin)));
@@ -898,7 +814,7 @@ void main() {
       await press(tester, '111111');
       expect(find.text('Wrong PIN. Try again.'), findsOneWidget);
       await press(tester, goodPin);
-      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
     });
 
     testWidgets('Log in with the password: PIN asked too', (tester) async {
@@ -909,7 +825,7 @@ void main() {
       await tapText(tester, 'Log In');
       expect(find.text('Enter Account PIN'), findsOneWidget);
       await press(tester, goodPin);
-      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
     });
 
     testWidgets('5th wrong PIN: keypad grayed with a countdown', (
@@ -949,7 +865,7 @@ void main() {
       expect(where('Unlock Account'), unlockBefore);
       expect(where('Forgot PIN?'), forgotBefore);
       await press(tester, goodPin);
-      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
     });
 
     testWidgets('7th wrong: 5 min wait and a last-try warning', (tester) async {
@@ -988,7 +904,7 @@ void main() {
       await press(tester, '135790');
       await press(tester, '135790');
       await tapText(tester, 'Confirm PIN');
-      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
       expect(store.data[PinLock.kLocked], isNull);
       expect(store.data[PinLock.kWrong], isNull);
     });
@@ -1028,7 +944,7 @@ void main() {
         clock: clock,
       );
       await press(tester, goodPin);
-      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
 
       Future<void> away(Duration d) async {
         for (final s in [
@@ -1051,7 +967,7 @@ void main() {
       }
 
       await away(const Duration(minutes: 4, seconds: 59));
-      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
       await away(const Duration(minutes: 5));
       expect(find.text('Enter Account PIN'), findsOneWidget);
     });
