@@ -224,6 +224,7 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
                   const SizedBox(height: 14),
                   SecondaryButton(
                     key: const Key('log-out'),
+                    danger: true,
                     label: 'Log Out',
                     onPressed: _logOut,
                   ),

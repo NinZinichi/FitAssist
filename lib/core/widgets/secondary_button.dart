@@ -4,22 +4,25 @@ import '../theme/app_colors.dart';
 
 /// Second-choice button: a dark pill with white text, no outline
 /// (mockup "Log In" button on the Welcome screen).
+/// [danger]: a red pill instead, e.g. Log Out.
 class SecondaryButton extends StatelessWidget {
   const SecondaryButton({
     super.key,
     required this.label,
     required this.onPressed,
+    this.danger = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
     const shape = StadiumBorder();
     return DecoratedBox(
-      decoration: const ShapeDecoration(
-        gradient: AppColors.cardGradient,
+      decoration: ShapeDecoration(
+        gradient: danger ? AppColors.dangerGradient : AppColors.cardGradient,
         shape: shape,
       ),
       child: Material(
