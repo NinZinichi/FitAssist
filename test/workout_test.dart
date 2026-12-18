@@ -18,7 +18,7 @@ import 'fake_workout.dart';
 /// All routines and numbers here are made-up TEST data.
 void main() {
   final wed = DateTime.utc(2026, 12, 16); // a Wednesday
-  final sun = DateTime.utc(2026, 12, 13);
+  final sun = DateTime.utc(2026, 12, 13); // last week's Sunday
 
   WorkoutLog log(DateTime day, {int minutes = 30, double kcal = 105}) =>
       WorkoutLog(
@@ -62,25 +62,82 @@ void main() {
     });
   });
 
-  group('Rest-day rule (weekly limit, Sunday to Saturday)', () {
-    test('The week starts on Sunday', () {
-      expect(WorkoutRules.weekStart(wed), sun);
-      expect(WorkoutRules.weekStart(sun), sun);
-      expect(WorkoutRules.weekStart(DateTime.utc(2026, 12, 19)), sun);
+  group('Weekly schedule (Allen\'s table, Monday to Sunday)', () {
+    final mon = DateTime.utc(2026, 12, 14);
+    final thu = DateTime.utc(2026, 12, 17);
+
+    test('The week starts on Monday', () {
+      expect(WorkoutRules.weekStart(wed), mon);
+      expect(WorkoutRules.weekStart(mon), mon);
+      expect(WorkoutRules.weekStart(DateTime.utc(2026, 12, 20)), mon); // Sun
       expect(
-        WorkoutRules.weekStart(DateTime.utc(2026, 12, 20)),
-        DateTime.utc(2026, 12, 20),
+        WorkoutRules.weekStart(DateTime.utc(2026, 12, 21)),
+        DateTime.utc(2026, 12, 21),
       );
+      expect(WorkoutRules.weekStart(sun), DateTime.utc(2026, 12, 7));
     });
 
-    test('Ready with nothing done', () {
+    test(
+      'Every row of the table has exactly "days per week" training days',
+      () {
+        for (final level in ['beginner', 'intermediate', 'advanced']) {
+          for (var days = 3; days <= 7; days++) {
+            final s = TestRoutines.schedule(level, days);
+            expect(s.length, 7, reason: '$level $days');
+            expect(
+              s.values.whereType<int>().length,
+              days,
+              reason: '$level $days',
+            );
+          }
+        }
+        expect(TestRoutines.schedule('intermediate', 3).values.toList(), [
+          1, null, 2, null, 1, null, null, //
+        ]);
+      },
+    );
+
+    test('Training day: ready with that day\'s routine', () {
       final p = WorkoutRules.plan(
         program: TestRoutines.beginnerProgram(),
         logs: const [],
         today: wed,
       );
       expect(p.state, PlanState.ready);
+      expect(p.todayRoutine!.dayNumber, 1);
+      // Next training day after Wednesday (3 days/week) is Friday.
+      expect(p.upcoming!.date, DateTime.utc(2026, 12, 18));
+    });
+
+    test('Each weekday gets its own routine (intermediate 7 days)', () {
+      final program = TestRoutines.dumbbellProgram();
+      expect(program.routineOn(wed)!.dayNumber, 1);
+      expect(program.routineOn(thu)!.dayNumber, 2);
+      final p = WorkoutRules.plan(program: program, logs: const [], today: thu);
+      expect(p.state, PlanState.ready);
+      expect(p.todayRoutine!.title, 'TEST Legs Day');
+    });
+
+    test('Rest day: no training; shows the next training day', () {
+      final p = WorkoutRules.plan(
+        program: TestRoutines.beginnerProgram(),
+        logs: const [],
+        today: thu,
+      );
+      expect(p.state, PlanState.restDay);
+      expect(p.todayRoutine, isNull);
+      expect(p.upcoming!.date, DateTime.utc(2026, 12, 18)); // Friday
       expect(p.next!.dayNumber, 1);
+    });
+
+    test('A missed day is not made up (Monday missed, Wednesday as usual)', () {
+      final p = WorkoutRules.plan(
+        program: TestRoutines.beginnerProgram(),
+        logs: const [],
+        today: wed,
+      );
+      expect(p.state, PlanState.ready);
+      expect(p.doneThisWeek, 0);
     });
 
     test('One workout per day: done today', () {
@@ -93,41 +150,37 @@ void main() {
       expect(p.doneThisWeek, 1);
     });
 
-    test('3 days/week: Sun, Mon, Tue done -> Wednesday is a rest day', () {
-      final p = WorkoutRules.plan(
-        program: TestRoutines.beginnerProgram(days: 3),
-        logs: [
-          log(sun),
-          log(sun.add(const Duration(days: 1))),
-          log(sun.add(const Duration(days: 2))),
-        ],
-        today: wed,
-      );
-      expect(p.state, PlanState.restDay);
-      expect(p.doneThisWeek, 3);
-    });
-
     test("Last week's workouts don't count (a new week starts at 0)", () {
-      final lastWeek = [
-        for (var i = 1; i <= 4; i++) log(sun.subtract(Duration(days: i))),
-      ];
       final p = WorkoutRules.plan(
-        program: TestRoutines.beginnerProgram(days: 3),
-        logs: lastWeek,
-        today: sun,
+        program: TestRoutines.beginnerProgram(),
+        logs: [
+          for (var i = 0; i < 3; i++) log(sun.subtract(Duration(days: i))),
+        ],
+        today: mon,
       );
       expect(p.state, PlanState.ready);
       expect(p.doneThisWeek, 0);
     });
 
     test('7 days/week: never a rest day', () {
-      final sat = DateTime.utc(2026, 12, 19);
-      final p = WorkoutRules.plan(
-        program: TestRoutines.beginnerProgram(days: 7),
-        logs: [for (var i = 0; i < 6; i++) log(sun.add(Duration(days: i)))],
-        today: sat,
+      final program = TestRoutines.beginnerProgram(days: 7);
+      for (var i = 0; i < 7; i++) {
+        expect(program.isRestDay(mon.add(Duration(days: i))), isFalse);
+      }
+    });
+
+    test('No schedule found -> no routine', () {
+      const program = WorkoutProgram(
+        onboardingCompleted: true,
+        level: 'beginner',
+        equipment: 'bodyweight',
+        daysPerWeek: 3,
+        routines: [TestRoutines.beginner],
       );
-      expect(p.state, PlanState.ready);
+      expect(
+        WorkoutRules.plan(program: program, logs: const [], today: wed).state,
+        PlanState.noRoutine,
+      );
     });
 
     test(
@@ -162,9 +215,9 @@ void main() {
 
     test('Sums this week only; minutes are real time', () {
       final o = WorkoutRules.overview([
-        log(sun, minutes: 30, kcal: 105),
+        log(DateTime.utc(2026, 12, 14), minutes: 30, kcal: 105), // Monday
         log(wed, minutes: 240, kcal: 630), // 4 h open: kcal capped, time real
-        log(sun.subtract(const Duration(days: 1)), minutes: 50, kcal: 175),
+        log(sun, minutes: 50, kcal: 175), // last week's Sunday
       ], wed);
       expect(o.workouts, 2);
       expect(o.calories, 735);
@@ -503,17 +556,27 @@ void main() {
   });
 
   group('Server refusals in plain words', () {
-    test('One per day, weekly limit, program changed', () {
+    test('One per day, rest day, wrong day, program changed', () {
       expect(
         WorkoutMessages.fromServer('23505', 'duplicate key'),
         WorkoutMessages.doneToday,
       );
       expect(
-        WorkoutMessages.fromServer('23514', 'Weekly workout limit reached'),
-        WorkoutMessages.weekDone,
+        WorkoutMessages.fromServer('23514', 'This is a rest day'),
+        WorkoutMessages.restDay,
       );
       expect(
-        WorkoutMessages.fromServer('23514', 'This is not your next routine'),
+        WorkoutMessages.fromServer(
+          '23514',
+          'This is not the routine for this day',
+        ),
+        WorkoutMessages.notToday,
+      );
+      expect(
+        WorkoutMessages.fromServer(
+          '23514',
+          'This routine is not in your program',
+        ),
         WorkoutMessages.notNext,
       );
     });
@@ -587,38 +650,74 @@ void main() {
       expect(find.textContaining('Calories Burned'), findsNothing);
     });
 
-    testWidgets('Rest day after this week\'s workouts (3 days/week)', (
+    testWidgets('Rest day from the schedule (beginner 3 days, Thursday)', (
       tester,
     ) async {
       final auth = FakeAuthRepository()..signedIn = true;
-      final repo = FakeWorkoutRepository(
-        program: TestRoutines.beginnerProgram(days: 3),
-      );
-      for (var i = 0; i < 3; i++) {
-        repo.addLog(sun.add(Duration(days: i)), minutes: 20);
-      }
+      final repo = FakeWorkoutRepository();
+      // Monday and Wednesday done this week.
+      repo.addLog(DateTime.utc(2026, 12, 14), minutes: 20);
+      repo.addLog(DateTime.utc(2026, 12, 16), minutes: 40);
       await startApp(
         tester,
         auth: auth,
         workout: repo,
-        workoutClock: FakeClock(wednesdayMorning()),
+        workoutClock: FakeClock(thursdayMorning()),
       );
       expect(textOf(tester, const Key('plan-title')), 'Rest day');
+      expect(
+        textOf(tester, const Key('plan-meta')),
+        'Next: Tomorrow, Routine 1',
+      );
       expect(find.byKey(const Key('start-workout')), findsNothing);
-      expect(textOf(tester, const Key('overview-workouts')), '3');
+      expect(textOf(tester, const Key('overview-workouts')), '2');
       expect(textOf(tester, const Key('overview-minutes')), '60');
-      // 3 × (3.0 × 70 × 1/3 h) = 210 kcal
+      // 3.0 × 70 × (1/3 h) + 3.0 × 70 × (2/3 h) = 70 + 140 = 210 kcal
       expect(textOf(tester, const Key('overview-kcal')), '210');
-      // The routine can be looked at but not started.
+      // The Workout tab shows each day's plan; Thursday is Rest.
       await tapKey(tester, const Key('tab-workout'));
-      expect(textOf(tester, const Key('week-count')), '3 of 3 this week');
+      expect(textOf(tester, const Key('week-count')), '2 of 3 this week');
+      expect(textOf(tester, const Key('week-plan-14')), 'R1');
+      expect(textOf(tester, const Key('week-plan-15')), 'Rest');
+      expect(textOf(tester, const Key('week-plan-17')), 'Rest');
+      expect(textOf(tester, const Key('week-plan-18')), 'R1');
+      expect(textOf(tester, const Key('program-when')), 'Next: Tomorrow');
+      // My Program shows the whole week; the routine cannot be started.
+      await tapKey(tester, const Key('view-program'));
+      expect(find.byKey(const Key('program-week')), findsOneWidget);
+      await tapKey(tester, const Key('routine-card-1'));
+      final start = tester.widget<GradientButton>(
+        find.byKey(const Key('preview-start')),
+      );
+      expect(start.onPressed, isNull);
+      expect(find.textContaining('rest day'), findsOneWidget);
+    });
+
+    testWidgets('Only today\'s routine can be started (Thursday = Routine 2)', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository()..signedIn = true;
+      final repo = FakeWorkoutRepository(
+        program: TestRoutines.dumbbellProgram(),
+      );
+      await startApp(
+        tester,
+        auth: auth,
+        workout: repo,
+        workoutClock: FakeClock(thursdayMorning()),
+      );
+      expect(textOf(tester, const Key('plan-title')), 'Routine 2 of 2');
+      await tapKey(tester, const Key('tab-workout'));
       await tapKey(tester, const Key('view-program'));
       await tapKey(tester, const Key('routine-card-1'));
       final start = tester.widget<GradientButton>(
         find.byKey(const Key('preview-start')),
       );
       expect(start.onPressed, isNull);
-      expect(find.textContaining('Rest day'), findsOneWidget);
+      expect(
+        textOf(tester, const Key('preview-why')),
+        "Today's routine is Routine 2.",
+      );
     });
   });
 
@@ -789,13 +888,13 @@ void main() {
     testWidgets('No internet when saving: Try Again works', (tester) async {
       final auth = FakeAuthRepository()..signedIn = true;
       final repo = FakeWorkoutRepository(
-        program: TestRoutines.dumbbellProgram(next: 2),
+        program: TestRoutines.dumbbellProgram(),
       );
       await startApp(
         tester,
         auth: auth,
         workout: repo,
-        workoutClock: FakeClock(wednesdayMorning()),
+        workoutClock: FakeClock(thursdayMorning()), // Routine 2: one set,
       );
       await tapKey(tester, const Key('start-workout'));
       await tapKey(tester, const Key('preview-start'));
@@ -868,7 +967,7 @@ void main() {
         workoutClock: FakeClock(wednesdayMorning()),
       );
       await tapKey(tester, const Key('tab-workout'));
-      expect(textOf(tester, const Key('week-count')), '1 of 4 this week');
+      expect(textOf(tester, const Key('week-count')), '1 of 3 this week');
       expect(textOf(tester, const Key('program-next')), 'Routine 1');
       expect(
         find.descendant(

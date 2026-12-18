@@ -5,7 +5,7 @@ enum PlanState {
   /// The fitness profile is not filled in yet.
   needsProfile,
 
-  /// No routine found for the user's level and equipment.
+  /// No routine or schedule found for the user's level and equipment.
   noRoutine,
 
   /// A workout was started and not finished (kept on the phone).
@@ -14,17 +14,18 @@ enum PlanState {
   /// Today's workout is done (one per day).
   doneToday,
 
-  /// This week's workouts are done (weekly limit = rest-day rule).
+  /// Today is a rest day in the weekly schedule.
   restDay,
 
-  /// The next routine can be started.
+  /// Today's routine can be started.
   ready,
 }
 
 class TodayPlan {
   const TodayPlan({
     required this.state,
-    this.next,
+    this.todayRoutine,
+    this.upcoming,
     this.routineCount = 0,
     this.todayLog,
     this.doneThisWeek = 0,
@@ -32,11 +33,19 @@ class TodayPlan {
   });
 
   final PlanState state;
-  final Routine? next;
+
+  /// Today's planned routine (null on a rest day).
+  final Routine? todayRoutine;
+
+  /// The next training day after today and its routine.
+  final UpcomingWorkout? upcoming;
   final int routineCount;
   final WorkoutLog? todayLog;
   final int doneThisWeek;
   final int? daysPerWeek;
+
+  /// The routine "up next": today's, else the next training day's.
+  Routine? get next => todayRoutine ?? upcoming?.routine;
 }
 
 /// This week's totals for the "Workout Overview" card.
@@ -65,10 +74,10 @@ abstract final class WorkoutRules {
   /// Reps can be set from 1 (no skipping) up to this.
   static const maxReps = 300;
 
-  /// The week's Sunday (weeks run Sunday to Saturday, like the mockup's
-  /// calendar). [day] is a Philippine calendar day.
+  /// The week's Monday (weeks run Monday to Sunday, like the weekly
+  /// schedule). [day] is a Philippine calendar day.
   static DateTime weekStart(DateTime day) =>
-      DateTime.utc(day.year, day.month, day.day - day.weekday % 7);
+      DateTime.utc(day.year, day.month, day.day - (day.weekday - 1));
 
   static bool sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -88,9 +97,9 @@ abstract final class WorkoutRules {
     return between(logs, start, start.add(const Duration(days: 6)));
   }
 
-  /// Today's plan. Rest-day rule (Allen, 2026-12-18): a weekly limit of
-  /// "days per week" workouts, Sunday to Saturday; at 7 days/week there
-  /// are no rest days. One workout per day.
+  /// Today's plan from the weekly schedule (Allen, 2026-12-18): each
+  /// weekday is a set routine or a rest day; no training on rest days; a
+  /// missed day is not made up. One workout per day.
   static TodayPlan plan({
     required WorkoutProgram? program,
     required List<WorkoutLog> logs,
@@ -100,32 +109,36 @@ abstract final class WorkoutRules {
     if (program == null || !program.ready) {
       return const TodayPlan(state: PlanState.needsProfile);
     }
-    final next = program.nextRoutine;
+    final todayRoutine = program.routineOn(today);
+    final upcoming = program.nextAfter(today);
     final week = thisWeek(logs, today);
     WorkoutLog? todayLog;
     for (final l in week) {
       if (sameDay(l.date, today)) todayLog = l;
     }
-    final days = program.daysPerWeek;
+    final rest = program.isRestDay(today);
     final PlanState state;
-    if (next == null) {
+    if (!program.hasSchedule ||
+        (!rest && todayRoutine == null) ||
+        (rest && upcoming == null)) {
       state = PlanState.noRoutine;
     } else if (hasSession) {
       state = PlanState.inProgress;
     } else if (todayLog != null) {
       state = PlanState.doneToday;
-    } else if (days != null && week.length >= days) {
+    } else if (rest) {
       state = PlanState.restDay;
     } else {
       state = PlanState.ready;
     }
     return TodayPlan(
       state: state,
-      next: next,
+      todayRoutine: todayRoutine,
+      upcoming: upcoming,
       routineCount: program.routines.length,
       todayLog: todayLog,
       doneThisWeek: week.length,
-      daysPerWeek: days,
+      daysPerWeek: program.daysPerWeek,
     );
   }
 

@@ -256,7 +256,7 @@ void main() {
       expect(find.text('Edit Profile Sections'), findsOneWidget);
     });
 
-    testWidgets('Changing fitness level warns about Routine 1 first', (
+    testWidgets('Changing fitness level asks first', (
       tester,
     ) async {
       final repo = await openHome(tester);

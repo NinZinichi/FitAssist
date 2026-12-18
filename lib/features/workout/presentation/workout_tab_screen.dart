@@ -144,7 +144,7 @@ class _Loading extends StatelessWidget {
   }
 }
 
-/// "2 of 4 this week" (the weekly limit).
+/// "2 of 4 this week" (workouts done this week, Monday to Sunday).
 class _WeekCountPill extends StatelessWidget {
   const _WeekCountPill({required this.plan});
   final TodayPlan plan;
@@ -174,7 +174,8 @@ class _WeekCountPill extends StatelessWidget {
   }
 }
 
-/// Sunday to Saturday with a check mark on days with a workout.
+/// Monday to Sunday: each day's plan (R1, R2, Rest) and a check mark on
+/// days with a workout.
 class _ThisWeekCard extends StatelessWidget {
   const _ThisWeekCard({required this.controller});
   final WorkoutController controller;
@@ -225,6 +226,9 @@ class _ThisWeekCard extends StatelessWidget {
                     day: start.add(Duration(days: i)),
                     today: today,
                     log: _logOn(start.add(Duration(days: i))),
+                    plan: controller.program?.plannedDay(
+                      start.add(Duration(days: i)),
+                    ),
                     onTap: (log) =>
                         showWorkoutDetails(context, controller, log),
                   ),
@@ -249,18 +253,24 @@ class _DayCell extends StatelessWidget {
     required this.day,
     required this.today,
     required this.log,
+    required this.plan,
     required this.onTap,
   });
 
   final DateTime day;
   final DateTime today;
   final WorkoutLog? log;
+
+  /// That weekday's planned routine day (null = rest day).
+  final int? plan;
   final void Function(WorkoutLog log) onTap;
 
   @override
   Widget build(BuildContext context) {
     final isToday = WorkoutRules.sameDay(day, today);
     final done = log != null;
+    // A done day shows the routine really done; others show the plan.
+    final label = planLabel(done ? log!.dayNumber : plan);
     return InkWell(
       key: Key('week-day-${day.day}'),
       borderRadius: BorderRadius.circular(14),
@@ -291,6 +301,16 @@ class _DayCell extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             CheckCircle(done: done, size: 30),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              key: Key('week-plan-${day.day}'),
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: label == 'Rest' ? AppColors.textFaint : AppColors.text,
+              ),
+            ),
           ],
         ),
       ),
@@ -332,7 +352,16 @@ class _MyProgramCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final program = controller.program!;
-    final next = plan.next;
+    // Today's routine while it can still be done today; otherwise the next
+    // training day's.
+    final forToday =
+        plan.state == PlanState.ready || plan.state == PlanState.inProgress;
+    final next = forToday ? plan.todayRoutine : plan.upcoming?.routine;
+    final when = forToday
+        ? 'Today'
+        : plan.upcoming == null
+        ? 'Up next'
+        : 'Next: ${dayName(plan.upcoming!.date, controller.today)}';
     final days = program.daysPerWeek;
     return InfoCard(
       key: const Key('my-program'),
@@ -362,9 +391,13 @@ class _MyProgramCard extends StatelessWidget {
               style: TextStyle(color: AppColors.textMuted),
             )
           else ...[
-            const Text(
-              'Up next',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+            Text(
+              when,
+              key: const Key('program-when'),
+              style: const TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 12.5,
+              ),
             ),
             Text(
               routineOf(next, plan.routineCount),
@@ -426,13 +459,9 @@ class _PlanLine extends StatelessWidget {
         'You have a workout in progress.',
         AppColors.accent,
       ),
-      PlanState.doneToday => (
-        'Workout done today ✓  Next one tomorrow.',
-        AppColors.success,
-      ),
+      PlanState.doneToday => ('Workout done today ✓', AppColors.success),
       PlanState.restDay => (
-        'Rest day: this week\'s ${plan.daysPerWeek} workouts are done. '
-            'Next workout: Sunday.',
+        'Today is a rest day in your schedule.',
         AppColors.textMuted,
       ),
       _ => ('Ready to start today.', AppColors.textMuted),

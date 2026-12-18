@@ -36,8 +36,8 @@ abstract class ProfileRepository {
 
   Future<void> saveActivity(double factor);
 
-  /// Fitness Level & Schedule. Changing the level restarts the program at
-  /// Routine 1 (the database does it); equipment keeps the place.
+  /// Fitness Level & Schedule. A new level or days per week changes the
+  /// weekly schedule from today on; past workouts stay as they were.
   Future<void> saveFitness({
     required String level,
     required String equipment,

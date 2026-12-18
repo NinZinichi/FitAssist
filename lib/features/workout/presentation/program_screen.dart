@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
@@ -8,11 +9,12 @@ import '../../../core/widgets/back_pill.dart';
 import '../../../core/widgets/gradient_text.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
 import '../data/workout_providers.dart';
+import '../domain/workout_rules.dart';
 import 'widgets/workout_cards.dart';
 
-/// My Program: every routine of the user's level and equipment. Any can
-/// be looked at; only the one up next can be started (routines repeat in
-/// order, no weekday schedule).
+/// My Program: the weekly schedule (Monday to Sunday) and every routine of
+/// the user's level and equipment. Any routine can be looked at; only
+/// today's can be started (Allen's schedule table, 2026-12-18).
 class ProgramScreen extends ConsumerWidget {
   const ProgramScreen({super.key});
 
@@ -24,7 +26,9 @@ class ProgramScreen extends ConsumerWidget {
       builder: (context, _) {
         final program = controller.program;
         final routines = program?.routines ?? const [];
-        final nextDay = program?.nextRoutine?.dayNumber;
+        final today = controller.today;
+        final nextDay = program?.plannedDay(today);
+        final weekStart = WorkoutRules.weekStart(today);
         return Scaffold(
           body: SafeArea(
             child: ListView(
@@ -46,19 +50,49 @@ class ProgramScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  [
-                    programLabel(program?.level, program?.equipment),
-                    if (routines.length > 1)
-                      'Routines repeat in order: '
-                          '${[for (final r in routines) r.dayNumber].join(' → ')} → '
-                          '${routines.first.dayNumber}',
-                  ].join('\n'),
+                  programLabel(program?.level, program?.equipment),
                   style: const TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 12.5,
                     height: 1.4,
                   ),
                 ),
+                if (program != null && program.hasSchedule) ...[
+                  const SizedBox(height: 14),
+                  InfoCard(
+                    key: const Key('program-week'),
+                    padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(left: 6, bottom: 8),
+                          child: Text(
+                            'Your week (repeats every Monday)',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            for (var i = 0; i < 7; i++)
+                              Expanded(
+                                child: _WeekDay(
+                                  day: weekStart.add(Duration(days: i)),
+                                  plan: program.plannedDay(
+                                    weekStart.add(Duration(days: i)),
+                                  ),
+                                  isToday: i == today.weekday - 1,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 for (final r in routines)
                   Padding(
@@ -108,7 +142,7 @@ class ProgramScreen extends ConsumerWidget {
                                       ),
                                     ),
                                     if (r.dayNumber == nextDay)
-                                      const LevelBadge('Up Next'),
+                                      const LevelBadge('Today'),
                                   ],
                                 ),
                                 if (r.title != null)
@@ -140,6 +174,57 @@ class ProgramScreen extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// One day of "Your week": "Mon", then "R1" or "Rest"; today is filled.
+class _WeekDay extends StatelessWidget {
+  const _WeekDay({
+    required this.day,
+    required this.plan,
+    required this.isToday,
+  });
+  final DateTime day;
+  final int? plan;
+  final bool isToday;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = planLabel(plan);
+    return Container(
+      key: Key('program-day-${day.weekday}'),
+      margin: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        color: isToday ? AppColors.text : AppColors.buttonFill,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Text(
+            DateFormat('E').format(day),
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: isToday ? AppColors.background : AppColors.textMuted,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              color: isToday
+                  ? AppColors.background
+                  : label == 'Rest'
+                  ? AppColors.textFaint
+                  : AppColors.text,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

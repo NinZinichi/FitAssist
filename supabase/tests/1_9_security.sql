@@ -102,7 +102,8 @@ begin
        '{"first_name":"TEST","last_name":"ADMIN"}', now(), now());
   update public.user_roles set role = 'admin' where user_id = adm;
   update public.profiles set sex = 'male', birthdate = (today - interval '30 years')::date, height_cm = 170,
-    activity_factor = 1.2, goal = 'general_fitness', fitness_level = 'beginner', equipment = 'bodyweight' where id = ua;
+    activity_factor = 1.2, goal = 'general_fitness', fitness_level = 'beginner', equipment = 'bodyweight',
+    days_per_week = 7 where id = ua;   -- 7 days: every day is a training day (weekly schedule, 2.6)
 
   -- TEST A fills one row in every kind of personal data (as TEST A)
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);

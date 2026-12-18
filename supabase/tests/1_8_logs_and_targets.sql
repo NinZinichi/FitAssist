@@ -1,4 +1,4 @@
--- Step 1.8 checks: food logs, workout logs and sets, routine position, daily targets.
+-- Step 1.8 checks: food logs, workout logs and sets, daily targets. (The routine position counter was removed in 2.6: the weekly schedule decides the routine, see 2_6_workouts.sql.)
 -- Creates pretend users (and one TEST food), checks while acting as them, then deletes them.
 -- Everything runs in one go: if anything breaks, nothing is kept.
 -- Run: supabase db query --remote --yes -o table -f supabase/tests/1_8_logs_and_targets.sql
@@ -228,8 +228,9 @@ begin
     n || ' seen; logs unchanged');
 
   -- ================= WORKOUTS =================
-  select next_routine_day into n from public.profiles where id = ua;
-  insert into test_results(test, pass, note) values ('A new user starts at Routine 1', n = 1, 'next day ' || n);
+  -- 7 days/week, so every day is a training day in the weekly schedule (2.6) and these checks
+  -- work on any weekday. TEST A (beginner) always does Routine 1.
+  update public.profiles set days_per_week = 7 where id in (ua, ub);
 
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
@@ -289,43 +290,23 @@ begin
   execute 'reset role';
   insert into test_results(test, pass, note) values ('User cannot type MET or calories burned', ok, msg);
 
-  -- TEST B: 10 hours open → only 3 hours counted (decided 2026-12-17)
+  -- TEST B: 10 hours open → only 3 hours counted (decided 2026-12-17).
+  -- Fixed times two days ago (08:00 to 18:00 Manila), with that weekday's routine from the schedule.
+  insert into public.body_weights (user_id, weight_kg, recorded_on) values (ub, 60, today - 10);
+  select r.id into rad1 from public.routines r
+  join public.workout_schedule s on s.fitness_level = r.fitness_level and s.day_number = r.day_number
+  where r.fitness_level = 'advanced' and r.equipment = 'dumbbells' and s.days_per_week = 7
+    and s.weekday = extract(isodow from today - 2)::int;
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   insert into public.workout_logs (routine_id, started_at, completed_at)
-  values (rad1, now() - interval '10 hours', now()) returning id into wb;
+  values (rad1, (today - 2 + time '08:00') at time zone 'Asia/Manila', (today - 2 + time '18:00') at time zone 'Asia/Manila')
+  returning id into wb;
   select * into t from public.workout_logs where id = wb;
   execute 'reset role';
   insert into test_results(test, pass, note) values ('10 hours open: calories use 3 hours max (3.5 × 60 × 3 = 630); real times kept',
     t.hours_counted = 3 and t.calories_burned = 630 and t.completed_at - t.started_at = interval '10 hours',
     t.hours_counted || ' h counted, ' || t.calories_burned || ' kcal, real ' || (t.completed_at - t.started_at));
-
-  select next_routine_day into n from public.profiles where id = ub;
-  insert into test_results(test, pass, note) values ('After Advanced Day 1 the next routine is Day 2', n = 2, 'next day ' || n);
-
-  perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
-  execute 'set local role authenticated';
-  update public.profiles set equipment = 'bodyweight' where id = ub;
-  execute 'reset role';
-  select next_routine_day into n from public.profiles where id = ub;
-  insert into test_results(test, pass, note) values ('Changing equipment keeps the position (still Day 2)', n = 2, 'next day ' || n);
-
-  perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
-  execute 'set local role authenticated';
-  update public.profiles set fitness_level = 'intermediate' where id = ub;
-  execute 'reset role';
-  select next_routine_day into n from public.profiles where id = ub;
-  insert into test_results(test, pass, note) values ('Changing fitness level restarts at Routine 1', n = 1, 'next day ' || n);
-
-  perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
-  execute 'set local role authenticated';
-  begin
-    update public.profiles set next_routine_day = 3 where id = ub;
-    ok := false; msg := 'was accepted';
-  exception when others then ok := true; msg := sqlerrm;
-  end;
-  execute 'reset role';
-  insert into test_results(test, pass, note) values ('User cannot set the routine position directly', ok, msg);
 
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';

@@ -70,7 +70,7 @@ class ProfileEditor extends ChangeNotifier implements StepHost {
   @override
   void goBack(BuildContext context) => Navigator.of(context).maybePop();
 
-  /// Changing fitness level restarts the program (SPEC section 3).
+  /// Changing fitness level switches the weekly schedule (SPEC section 3).
   @override
   Future<bool> confirmMain(BuildContext context) async {
     if (changed &&
@@ -81,7 +81,7 @@ class ProfileEditor extends ChangeNotifier implements StepHost {
         context,
         title: 'Change fitness level?',
         message:
-            'Your program will restart at Routine 1 of the new level. '
+            'Your weekly schedule switches to the new level from today. '
             'Your past workouts stay saved.',
         confirmLabel: 'Change Level',
       );

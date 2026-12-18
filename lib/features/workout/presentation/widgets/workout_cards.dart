@@ -29,6 +29,27 @@ String programLabel(String? level, String? equipment) => [
 String routineOf(Routine r, int count) =>
     count > 1 ? '${r.name} of $count' : r.name;
 
+/// "Tomorrow" or the weekday name ("Monday") of a coming day.
+String dayName(DateTime day, DateTime today) {
+  final tomorrow = DateTime.utc(today.year, today.month, today.day + 1);
+  if (day.year == tomorrow.year &&
+      day.month == tomorrow.month &&
+      day.day == tomorrow.day) {
+    return 'Tomorrow';
+  }
+  return DateFormat('EEEE').format(day);
+}
+
+/// "Next: Monday, Routine 2" (null when there is no coming training day).
+String? nextText(TodayPlan plan, DateTime today) {
+  final u = plan.upcoming;
+  if (u == null) return null;
+  return 'Next: ${dayName(u.date, today)}, ${u.routine.name}';
+}
+
+/// Short label of a weekday's plan: "R1" or "Rest".
+String planLabel(int? dayNumber) => dayNumber == null ? 'Rest' : 'R$dayNumber';
+
 /// Small rounded chip, no outline (e.g. "13 exercises").
 class InfoChip extends StatelessWidget {
   const InfoChip(this.text, {super.key, this.icon});
@@ -101,13 +122,11 @@ class TodayPlanCard extends StatelessWidget {
         subtitle =
             '${minutesText(log.duration)} • '
             '${kcalText(log.caloriesBurned)} kcal burned';
-        meta = next == null ? null : 'Up next: ${next.name}';
+        meta = nextText(plan, controller.today);
       case PlanState.restDay:
         title = 'Rest day';
-        subtitle =
-            "You've done ${plan.doneThisWeek} of ${plan.daysPerWeek} "
-            'workouts this week. Your next workout can be on Sunday.';
-        meta = next == null ? null : 'Up next: ${next.name}';
+        subtitle = 'No workout today in your weekly schedule.';
+        meta = nextText(plan, controller.today);
       case PlanState.ready:
         title = routineOf(next!, plan.routineCount);
         subtitle = next.title;
@@ -194,7 +213,7 @@ class WorkoutOverviewCard extends StatelessWidget {
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
           ),
           const Text(
-            'This week (Sunday to Saturday)',
+            'This week (Monday to Sunday)',
             style: TextStyle(color: AppColors.textFaint, fontSize: 11.5),
           ),
           const SizedBox(height: 12),

@@ -16,6 +16,9 @@ class FakeClock {
 /// Wednesday 2026-12-16, 10:00 in the Philippines (02:00 world time).
 DateTime wednesdayMorning() => DateTime.utc(2026, 12, 16, 2);
 
+/// Thursday 2026-12-17, 10:00 in the Philippines.
+DateTime thursdayMorning() => DateTime.utc(2026, 12, 17, 2);
+
 /// Made-up TEST routines (not the coach's): small, so tests stay short.
 abstract final class TestRoutines {
   static const squat = RoutineLine(
@@ -93,29 +96,58 @@ abstract final class TestRoutines {
     lines: [lunge],
   );
 
-  static WorkoutProgram beginnerProgram({int days = 4}) => WorkoutProgram(
+  /// Allen's weekly schedule table (2026-12-18), the same rows as
+  /// supabase/seed/workout_schedule.sql: Monday ... Sunday, 0 = rest day.
+  static const _table = <String, List<int>>{
+    'advanced 3': [1, 0, 2, 0, 3, 0, 0],
+    'advanced 4': [1, 2, 0, 3, 1, 0, 0],
+    'advanced 5': [1, 2, 3, 0, 1, 2, 0],
+    'advanced 6': [1, 2, 3, 1, 2, 3, 0],
+    'advanced 7': [1, 2, 3, 1, 2, 3, 1],
+    'intermediate 3': [1, 0, 2, 0, 1, 0, 0],
+    'intermediate 4': [1, 2, 0, 1, 2, 0, 0],
+    'intermediate 5': [1, 2, 0, 1, 2, 1, 0],
+    'intermediate 6': [1, 2, 1, 2, 1, 2, 0],
+    'intermediate 7': [1, 2, 1, 2, 1, 2, 1],
+    'beginner 3': [1, 0, 1, 0, 1, 0, 0],
+    'beginner 4': [1, 1, 0, 1, 1, 0, 0],
+    'beginner 5': [1, 1, 1, 1, 1, 0, 0],
+    'beginner 6': [1, 1, 1, 1, 1, 1, 0],
+    'beginner 7': [1, 1, 1, 1, 1, 1, 1],
+  };
+
+  /// Weekday (1 = Monday) -> routine day, null = rest day.
+  static Map<int, int?> schedule(String level, int days) {
+    final row = _table['$level $days']!;
+    return {for (var i = 0; i < 7; i++) i + 1: row[i] == 0 ? null : row[i]};
+  }
+
+  /// Beginner, 3 days/week: Mon, Wed, Fri (Wednesday is a training day).
+  static WorkoutProgram beginnerProgram({int days = 3}) => WorkoutProgram(
     onboardingCompleted: true,
     level: 'beginner',
     equipment: 'bodyweight',
     daysPerWeek: days,
+    schedule: schedule('beginner', days),
     routines: const [beginner],
   );
 
-  static WorkoutProgram dumbbellProgram({int next = 1, int days = 7}) =>
-      WorkoutProgram(
-        onboardingCompleted: true,
-        level: 'intermediate',
-        equipment: 'dumbbells',
-        daysPerWeek: days,
-        nextRoutineDay: next,
-        dumbbells: const [5, 10],
-        routines: const [intermediate1, intermediate2],
-      );
+  /// Intermediate dumbbells, 7 days/week: Wednesday = Routine 1,
+  /// Thursday = Routine 2.
+  static WorkoutProgram dumbbellProgram({int days = 7}) => WorkoutProgram(
+    onboardingCompleted: true,
+    level: 'intermediate',
+    equipment: 'dumbbells',
+    daysPerWeek: days,
+    schedule: schedule('intermediate', days),
+    dumbbells: const [5, 10],
+    routines: const [intermediate1, intermediate2],
+  );
 }
 
 /// Pretend workout server. Saving follows the same rules as the database:
-/// formula 7 (MET × kg × hours, at most 3 hours), Philippine date of
-/// Workout Complete, one per day, weekly limit, routine position.
+/// formula 7 (MET × kg × hours, at most 3 hours), the Philippine date the
+/// workout was started, one per day, and the weekly schedule.
 class FakeWorkoutRepository implements WorkoutRepository {
   FakeWorkoutRepository({WorkoutProgram? program, this.weightKg = 70})
     : program = program ?? TestRoutines.beginnerProgram();
@@ -155,7 +187,7 @@ class FakeWorkoutRepository implements WorkoutRepository {
     final hours = end.difference(start).inSeconds / 3600;
     return WorkoutLog(
       id: logs.length + 1,
-      date: PhDate.today(end),
+      date: PhDate.today(start),
       dayNumber: dayNumber,
       level: program.level ?? 'beginner',
       equipment: equipment,
@@ -218,16 +250,16 @@ class FakeWorkoutRepository implements WorkoutRepository {
   }) async {
     _check();
     final routine = program.routines.firstWhere((r) => r.id == routineId);
-    if (routine.dayNumber != program.nextRoutineDay) {
-      throw const AuthFailure(WorkoutMessages.notNext);
+    // The day the workout was started decides (Allen, 2026-12-18).
+    final day = PhDate.today(startedAt);
+    if (program.isRestDay(day)) {
+      throw const AuthFailure(WorkoutMessages.restDay);
     }
-    final day = PhDate.today(completedAt);
+    if (program.plannedDay(day) != routine.dayNumber) {
+      throw const AuthFailure(WorkoutMessages.notToday);
+    }
     if (logs.any((l) => WorkoutRules.sameDay(l.date, day))) {
       throw const AuthFailure(WorkoutMessages.doneToday);
-    }
-    final days = program.daysPerWeek;
-    if (days != null && WorkoutRules.thisWeek(logs, day).length >= days) {
-      throw const AuthFailure(WorkoutMessages.weekDone);
     }
     for (final s in sets) {
       if ((s['actual_value'] as int) < 1) {
@@ -243,15 +275,6 @@ class FakeWorkoutRepository implements WorkoutRepository {
     logs.add(log);
     savedSets[log.id] = sets;
     saves++;
-    program = WorkoutProgram(
-      onboardingCompleted: program.onboardingCompleted,
-      level: program.level,
-      equipment: program.equipment,
-      daysPerWeek: program.daysPerWeek,
-      nextRoutineDay: routine.dayNumber % program.routines.length + 1,
-      dumbbells: program.dumbbells,
-      routines: program.routines,
-    );
     return log;
   }
 }

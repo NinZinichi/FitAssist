@@ -134,14 +134,15 @@ class Routine {
   );
 }
 
-/// What the Workout tab needs from the profile, plus the user's routines.
+/// What the Workout tab needs from the profile, plus the user's routines
+/// and weekly schedule.
 class WorkoutProgram {
   const WorkoutProgram({
     required this.onboardingCompleted,
     this.level,
     this.equipment,
     this.daysPerWeek,
-    this.nextRoutineDay = 1,
+    this.schedule = const {},
     this.dumbbells = const [],
     this.routines = const [],
   });
@@ -150,7 +151,11 @@ class WorkoutProgram {
   final String? level;
   final String? equipment;
   final int? daysPerWeek;
-  final int nextRoutineDay;
+
+  /// The weekly plan for the user's level and days per week (Allen's
+  /// table, 2026-12-18): weekday (1 = Monday ... 7 = Sunday) to routine
+  /// day number; null = rest day. Empty when not found.
+  final Map<int, int?> schedule;
 
   /// The user's own dumbbells (kg), lightest first.
   final List<double> dumbbells;
@@ -158,14 +163,49 @@ class WorkoutProgram {
   /// The routines of the user's level and equipment, by day number.
   final List<Routine> routines;
 
-  bool get ready => onboardingCompleted && level != null && equipment != null;
+  bool get ready =>
+      onboardingCompleted &&
+      level != null &&
+      equipment != null &&
+      daysPerWeek != null;
 
-  Routine? get nextRoutine {
+  /// All 7 weekdays are in the schedule.
+  bool get hasSchedule => schedule.length == 7;
+
+  /// The routine day planned for [day] (null = rest day or no schedule).
+  int? plannedDay(DateTime day) => schedule[day.weekday];
+
+  /// [day] is a rest day in the schedule.
+  bool isRestDay(DateTime day) =>
+      schedule.containsKey(day.weekday) && schedule[day.weekday] == null;
+
+  Routine? routineByDay(int? dayNumber) {
+    if (dayNumber == null) return null;
     for (final r in routines) {
-      if (r.dayNumber == nextRoutineDay) return r;
+      if (r.dayNumber == dayNumber) return r;
     }
-    return routines.isEmpty ? null : routines.first;
+    return null;
   }
+
+  /// The routine planned for [day] (null on a rest day).
+  Routine? routineOn(DateTime day) => routineByDay(plannedDay(day));
+
+  /// The first training day after [day] (within the next 7 days).
+  UpcomingWorkout? nextAfter(DateTime day) {
+    for (var i = 1; i <= 7; i++) {
+      final d = DateTime.utc(day.year, day.month, day.day + i);
+      final r = routineOn(d);
+      if (r != null) return UpcomingWorkout(d, r);
+    }
+    return null;
+  }
+}
+
+/// A coming training day and its routine.
+class UpcomingWorkout {
+  const UpcomingWorkout(this.date, this.routine);
+  final DateTime date;
+  final Routine routine;
 }
 
 /// A finished workout as saved by the database (values as of that day).
@@ -186,7 +226,7 @@ class WorkoutLog {
 
   final int id;
 
-  /// Philippine date of Workout Complete.
+  /// Philippine date the workout was started (Allen, 2026-12-18).
   final DateTime date;
   final int dayNumber;
   final String level;

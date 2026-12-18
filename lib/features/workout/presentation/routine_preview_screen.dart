@@ -77,19 +77,27 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
         _order ??= [for (var i = 0; i < r.lines.length; i++) i];
         final order = _order!;
         final plan = controller.plan;
-        final isNext = plan.next?.dayNumber == r.dayNumber;
+        // Only today's routine in the weekly schedule can be started.
+        final isNext = plan.todayRoutine?.dayNumber == r.dayNumber;
+        final inSession =
+            plan.state == PlanState.inProgress &&
+            controller.session?.routine.dayNumber == r.dayNumber;
         final canStart = isNext && plan.state == PlanState.ready;
-        final String? why = !isNext
-            ? 'Routines go in order. ${plan.next?.name ?? 'Routine 1'} is up next.'
-            : switch (plan.state) {
-                PlanState.doneToday =>
-                  'Workout done today ✓  Come back tomorrow.',
-                PlanState.restDay =>
-                  "Rest day: this week's ${plan.daysPerWeek} workouts are "
-                      'done. Next workout: Sunday.',
-                PlanState.inProgress => 'You have a workout in progress.',
-                _ => null,
-              };
+        final next = nextText(plan, controller.today);
+        final String? why = switch (plan.state) {
+          PlanState.inProgress =>
+            inSession
+                ? 'You have a workout in progress.'
+                : 'Finish or end the workout in progress first.',
+          PlanState.doneToday =>
+            'Workout done today ✓  ${next ?? 'Come back tomorrow.'}',
+          PlanState.restDay =>
+            'Today is a rest day in your schedule.'
+                '${next == null ? '' : '  $next.'}',
+          PlanState.ready when !isNext =>
+            "Today's routine is ${plan.todayRoutine?.name}.",
+          _ => null,
+        };
 
         return Scaffold(
           body: SafeArea(
@@ -106,7 +114,7 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                               children: [
                                 BackPill(onPressed: () => context.pop()),
                                 const Spacer(),
-                                if (isNext) const InfoChip('Up next'),
+                                if (isNext) const InfoChip('Today'),
                               ],
                             ),
                             const SizedBox(height: 16),
@@ -260,7 +268,7 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                             ),
                           ),
                         ),
-                      if (plan.state == PlanState.inProgress && isNext)
+                      if (inSession)
                         GradientButton(
                           label: 'Continue workout',
                           onPressed: () =>

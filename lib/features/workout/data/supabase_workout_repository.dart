@@ -23,7 +23,7 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
     final p = await _client
         .from('profiles')
         .select(
-          'fitness_level, equipment, days_per_week, next_routine_day, '
+          'fitness_level, equipment, days_per_week, '
           'dumbbell_weights_kg, onboarding_completed',
         )
         .eq('id', _uid)
@@ -49,12 +49,27 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
           );
       routines = [for (final r in rows) _routine(r)];
     }
+    // The weekly plan (Allen's table): weekday 1-7 -> routine day, null = rest.
+    final days = (p['days_per_week'] as num?)?.toInt();
+    final schedule = <int, int?>{};
+    if (level != null && days != null) {
+      final rows = await _client
+          .from('workout_schedule')
+          .select('weekday, day_number')
+          .eq('fitness_level', level)
+          .eq('days_per_week', days)
+          .order('weekday', ascending: true);
+      for (final s in rows) {
+        schedule[(s['weekday'] as num).toInt()] = (s['day_number'] as num?)
+            ?.toInt();
+      }
+    }
     return WorkoutProgram(
       onboardingCompleted: p['onboarding_completed'] == true,
       level: level,
       equipment: equipment,
       daysPerWeek: (p['days_per_week'] as num?)?.toInt(),
-      nextRoutineDay: (p['next_routine_day'] as num?)?.toInt() ?? 1,
+      schedule: schedule,
       dumbbells: [
         for (final w in (p['dumbbell_weights_kg'] as List? ?? const []))
           (w as num).toDouble(),
@@ -208,8 +223,12 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
 abstract final class WorkoutMessages {
   static const doneToday =
       'You already finished a workout today. Come back tomorrow.';
-  static const weekDone =
-      "You've done this week's workouts. Rest until Sunday.";
+  static const restDay =
+      'The day this workout was started is now a rest day in your '
+      'schedule (your plan changed), so it cannot be saved.';
+  static const notToday =
+      'Your schedule changed: this is not the routine for the day this '
+      'workout was started. End this workout and start the right one.';
   static const notNext =
       'Your program changed (new level or equipment). '
       'End this workout and start your new routine.';
@@ -217,8 +236,9 @@ abstract final class WorkoutMessages {
 
   static String fromServer(String? code, String message) {
     if (code == '23505') return doneToday;
-    if (message.contains('Weekly workout limit')) return weekDone;
-    if (message.contains('not your next routine') ||
+    if (message.contains('rest day')) return restDay;
+    if (message.contains('not the routine for this day')) return notToday;
+    if (message.contains('not in your program') ||
         message.contains('not part of this routine')) {
       return notNext;
     }
