@@ -65,13 +65,6 @@ abstract final class AppColors {
     stops: [0, 0.55, 1],
   );
 
-  /// Danger buttons such as Log Out (Allen, 2026-12-18): solid red fill.
-  static const dangerGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFFDC2626), Color(0xFFB91C1C)],
-  );
-
   /// Small filled chips and badges (mockup solid accent fills in Aurora).
   static const fillGradient = LinearGradient(
     begin: Alignment.topLeft,

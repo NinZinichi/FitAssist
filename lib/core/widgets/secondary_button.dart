@@ -21,8 +21,8 @@ class SecondaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     const shape = StadiumBorder();
     return DecoratedBox(
-      decoration: ShapeDecoration(
-        gradient: danger ? AppColors.dangerGradient : AppColors.cardGradient,
+      decoration: const ShapeDecoration(
+        gradient: AppColors.cardGradient,
         shape: shape,
       ),
       child: Material(
@@ -37,8 +37,8 @@ class SecondaryButton extends StatelessWidget {
             child: Center(
               child: Text(
                 label,
-                style: const TextStyle(
-                  color: AppColors.text,
+                style: TextStyle(
+                  color: danger ? AppColors.error : AppColors.text,
                   fontWeight: FontWeight.w800,
                   fontSize: 15,
                 ),
