@@ -4,7 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 
 /// Mockup card choice (activity level, fitness level, goal): title, optional
-/// description and a round check on the right. Chosen = mint line + check.
+/// description and a round check on the right. Chosen = brighter fill + check.
 class SelectCard extends StatelessWidget {
   const SelectCard({
     super.key,
@@ -23,10 +23,6 @@ class SelectCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppTheme.radius),
-      side: BorderSide(
-        color: selected ? AppColors.accent : AppColors.border,
-        width: selected ? 1.5 : 1,
-      ),
     );
     return Semantics(
       selected: selected,
@@ -133,12 +129,7 @@ class PillChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shape = StadiumBorder(
-      side: BorderSide(
-        color: selected ? AppColors.accent : AppColors.border,
-        width: selected ? 1.5 : 1,
-      ),
-    );
+    const shape = StadiumBorder();
     return Semantics(
       selected: selected,
       enabled: enabled,
@@ -263,7 +254,7 @@ class SectionLabel extends StatelessWidget {
   }
 }
 
-/// Bordered dark panel (mockup "card-gradient" box).
+/// Dark panel, no outline (mockup "card-gradient" box).
 class Panel extends StatelessWidget {
   const Panel({super.key, required this.child, this.padding});
   final Widget child;
@@ -276,7 +267,6 @@ class Panel extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: AppColors.cardGradient,
         borderRadius: BorderRadius.circular(AppTheme.radius),
-        border: Border.all(color: AppColors.border),
       ),
       child: child,
     );

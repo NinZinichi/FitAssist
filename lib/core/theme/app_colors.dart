@@ -23,8 +23,13 @@ abstract final class AppColors {
   /// the line around a selected card or a field being typed in.
   static const accent = Color(0xFFB4E7DA);
 
-  /// Lines around cards and inputs (mockup: steel blue at 32%).
+  /// Lines around text inputs (mockup: steel blue at 32%). Cards, chips and
+  /// buttons have no outline (decided 2026-12-18).
   static const border = Color(0x525B92B8);
+
+  /// Plain fill for buttons that cannot use a gradient (the middle of
+  /// [cardGradient] over black).
+  static const buttonFill = Color(0xFF0D0A1E);
 
   /// Dividers between rows (mockup: steel blue at 25%).
   static const divider = Color(0x405B92B8);

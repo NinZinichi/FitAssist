@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 
-/// Second-choice button: a dark pill with a thin line and white text
+/// Second-choice button: a dark pill with white text, no outline
 /// (mockup "Log In" button on the Welcome screen).
 class SecondaryButton extends StatelessWidget {
   const SecondaryButton({
@@ -16,7 +16,7 @@ class SecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const shape = StadiumBorder(side: BorderSide(color: AppColors.border));
+    const shape = StadiumBorder();
     return DecoratedBox(
       decoration: const ShapeDecoration(
         gradient: AppColors.cardGradient,

@@ -10,7 +10,7 @@ class BackPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const shape = StadiumBorder(side: BorderSide(color: AppColors.border));
+    const shape = StadiumBorder();
     return DecoratedBox(
       decoration: const ShapeDecoration(
         gradient: AppColors.cardGradient,

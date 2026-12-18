@@ -226,7 +226,6 @@ class _Key extends StatelessWidget {
             shape: BoxShape.circle,
             color: plain ? AppColors.background : null,
             gradient: plain ? null : AppColors.cardGradient,
-            border: Border.all(color: AppColors.track),
           ),
           child: InkWell(
             customBorder: const CircleBorder(),
