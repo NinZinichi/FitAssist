@@ -19,6 +19,10 @@ import 'features/onboarding/domain/sign_up_flow.dart';
 import 'features/profile/data/profile_providers.dart';
 import 'features/profile/data/supabase_profile_repository.dart';
 import 'features/profile/domain/profile_controller.dart';
+import 'features/workout/data/supabase_workout_repository.dart';
+import 'features/workout/data/workout_device.dart';
+import 'features/workout/data/workout_providers.dart';
+import 'features/workout/domain/workout_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -55,6 +59,14 @@ Future<void> main() async {
     auth: auth,
   );
 
+  // Workouts (2.6).
+  final workout = WorkoutController(
+    repo: SupabaseWorkoutRepository(Supabase.instance.client),
+    auth: auth,
+    store: SecureWorkoutSessionStore(),
+    device: PhoneWorkoutDevice(),
+  );
+
   runApp(
     ProviderScope(
       overrides: [
@@ -63,6 +75,7 @@ Future<void> main() async {
         onboardingRepositoryProvider.overrideWithValue(onboarding),
         signUpFlowProvider.overrideWithValue(signUp),
         profileControllerProvider.overrideWithValue(profile),
+        workoutControllerProvider.overrideWithValue(workout),
       ],
       child: FitAssistApp(
         router: buildRouter(auth: auth, pin: pin, signUp: signUp),

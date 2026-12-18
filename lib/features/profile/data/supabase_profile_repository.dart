@@ -46,7 +46,7 @@ class SupabaseProfileRepository implements ProfileRepository {
         .from('user_allergies')
         .select('id, allergen, other_name')
         .eq('user_id', uid)
-        .order('id');
+        .order('id', ascending: true);
     final avoided = await _client
         .from('user_avoided_foods')
         .select('user_allergy_id, foods(id, name, alt_name)')

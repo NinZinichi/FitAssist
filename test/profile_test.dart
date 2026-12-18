@@ -83,8 +83,9 @@ void main() {
       expect(textOf(tester, const Key('macro-Protein')), '112 g');
       expect(textOf(tester, const Key('macro-Fat')), '57 g');
       expect(textOf(tester, const Key('macro-Carbs')), '272 g');
-      // No made-up workout or meal cards yet (2.6 / 2.7).
-      expect(find.text('Workout Overview'), findsNothing);
+      // 2.6: Today's plan and Workout Overview (real numbers, 0 with no
+      // workouts). No made-up meal cards yet (2.7).
+      expect(find.text('Workout Overview'), findsOneWidget);
       expect(find.text('Weekly Calories'), findsNothing);
     });
 

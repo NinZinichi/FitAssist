@@ -1,0 +1,286 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/back_pill.dart';
+import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/gradient_text.dart';
+import '../../auth/domain/auth_repository.dart';
+import '../data/workout_providers.dart';
+import '../domain/workout_models.dart';
+import '../domain/workout_rules.dart';
+import 'widgets/workout_cards.dart';
+
+/// One routine's exercises (sets × target). The routine up next can be
+/// started; drag handles change the order for this session only.
+class RoutinePreviewScreen extends ConsumerStatefulWidget {
+  const RoutinePreviewScreen({super.key, required this.dayNumber});
+  final int dayNumber;
+
+  @override
+  ConsumerState<RoutinePreviewScreen> createState() =>
+      _RoutinePreviewScreenState();
+}
+
+class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
+  List<int>? _order;
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _start(Routine routine) async {
+    final controller = ref.read(workoutControllerProvider);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await controller.start(routine, _order!);
+      if (!mounted) return;
+      context.pushReplacement(AppRoutes.workoutSession);
+    } on AuthFailure catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = ref.watch(workoutControllerProvider);
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        Routine? routine;
+        for (final r in controller.program?.routines ?? const <Routine>[]) {
+          if (r.dayNumber == widget.dayNumber) routine = r;
+        }
+        if (routine == null) {
+          return Scaffold(
+            body: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BackPill(onPressed: () => context.pop()),
+                    const SizedBox(height: 24),
+                    const Text('This routine is not part of your program.'),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        final r = routine;
+        _order ??= [for (var i = 0; i < r.lines.length; i++) i];
+        final order = _order!;
+        final plan = controller.plan;
+        final isNext = plan.next?.dayNumber == r.dayNumber;
+        final canStart = isNext && plan.state == PlanState.ready;
+        final String? why = !isNext
+            ? 'Routines go in order. ${plan.next?.name ?? 'Routine 1'} is up next.'
+            : switch (plan.state) {
+                PlanState.doneToday =>
+                  'Workout done today ✓  Come back tomorrow.',
+                PlanState.restDay =>
+                  "Rest day: this week's ${plan.daysPerWeek} workouts are "
+                      'done. Next workout: Sunday.',
+                PlanState.inProgress => 'You have a workout in progress.',
+                _ => null,
+              };
+
+        return Scaffold(
+          body: SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                        sliver: SliverList.list(
+                          children: [
+                            Row(
+                              children: [
+                                BackPill(onPressed: () => context.pop()),
+                                const Spacer(),
+                                if (isNext) const InfoChip('Up next'),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              programLabel(r.level, r.equipment),
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                            GradientText(
+                              routineOf(r, controller.program!.routines.length),
+                              style: const TextStyle(
+                                fontSize: 30,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            if (r.title != null)
+                              Text(
+                                r.title!,
+                                style: const TextStyle(fontSize: 14),
+                              ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                InfoChip('${r.lines.length} exercises'),
+                                InfoChip('${r.totalSets} sets'),
+                                const InfoChip('30 s rest'),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            if (canStart)
+                              const Text(
+                                'Drag ≡ to change the order for today only.',
+                                style: TextStyle(
+                                  color: AppColors.textFaint,
+                                  fontSize: 12,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        sliver: SliverReorderableList(
+                          itemCount: order.length,
+                          onReorderItem: (from, to) => setState(() {
+                            order.insert(to, order.removeAt(from));
+                          }),
+                          itemBuilder: (context, i) {
+                            final line = r.lines[order[i]];
+                            return Material(
+                              key: ValueKey(line.id),
+                              color: AppColors.background,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 4,
+                                ),
+                                child: Row(
+                                  children: [
+                                    if (canStart)
+                                      ReorderableDragStartListener(
+                                        index: i,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(8),
+                                          child: Icon(
+                                            Icons.drag_handle,
+                                            key: Key('drag-${line.id}'),
+                                            color: AppColors.textMuted,
+                                            semanticLabel: 'Drag to reorder',
+                                          ),
+                                        ),
+                                      )
+                                    else
+                                      const SizedBox(width: 12),
+                                    Container(
+                                      width: 34,
+                                      height: 34,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.buttonFill,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Text(
+                                        '${i + 1}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            line.name,
+                                            key: Key('preview-line-$i'),
+                                            style: const TextStyle(
+                                              fontSize: 14.5,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${line.planLabel} • '
+                                            '${line.muscleGroup}',
+                                            style: const TextStyle(
+                                              color: AppColors.textMuted,
+                                              fontSize: 12.5,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Text(
+                            _error!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: AppColors.error),
+                          ),
+                        ),
+                      if (why != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Text(
+                            why,
+                            key: const Key('preview-why'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                      if (plan.state == PlanState.inProgress && isNext)
+                        GradientButton(
+                          label: 'Continue workout',
+                          onPressed: () =>
+                              context.pushReplacement(AppRoutes.workoutSession),
+                        )
+                      else
+                        GradientButton(
+                          key: const Key('preview-start'),
+                          label: 'Start Workout',
+                          busy: _busy,
+                          onPressed: canStart ? () => _start(r) : null,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

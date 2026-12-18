@@ -1,0 +1,46 @@
+import 'workout_models.dart';
+
+/// Talking to the server about workouts. Screens use only this, so tests
+/// can use a pretend version. Every method throws an AuthFailure with
+/// plain words when it fails.
+abstract class WorkoutRepository {
+  /// The profile's workout settings and the routines of its level and
+  /// equipment.
+  Future<WorkoutProgram> loadProgram();
+
+  /// Workouts from [from] to [to] (Philippine dates, both included).
+  Future<List<WorkoutLog>> logsBetween(DateTime from, DateTime to);
+
+  /// The saved sets of one workout, in order.
+  Future<List<WorkoutSetRecord>> setsOf(int logId);
+
+  /// The dumbbell (kg) used last time for each of these exercises.
+  Future<Map<int, double>> lastDumbbells(List<int> exerciseIds);
+
+  /// Saves a finished workout with its sets, all or nothing
+  /// (`save_workout()`). The database works out the date, weight, MET and
+  /// calories burned.
+  Future<WorkoutLog> saveWorkout({
+    required int routineId,
+    required DateTime startedAt,
+    required DateTime completedAt,
+    required List<Map<String, Object?>> sets,
+  });
+}
+
+/// Keeps a workout in progress on the phone, one per account.
+abstract class WorkoutSessionStore {
+  Future<String?> read(String userId);
+  Future<void> write(String userId, String json);
+  Future<void> clear(String userId);
+}
+
+/// Phone features used during a workout.
+abstract class WorkoutDevice {
+  /// Plays the phone's notification sound (quiet when the phone is on
+  /// silent): when a rest timer or a hold countdown ends.
+  Future<void> ring();
+
+  /// Keeps the screen on during a workout.
+  Future<void> keepAwake(bool on);
+}

@@ -1,0 +1,281 @@
+import 'package:fitassist/core/utils/ph_date.dart';
+import 'package:fitassist/features/auth/domain/auth_repository.dart';
+import 'package:fitassist/features/workout/data/supabase_workout_repository.dart';
+import 'package:fitassist/features/workout/domain/workout_models.dart';
+import 'package:fitassist/features/workout/domain/workout_repository.dart';
+import 'package:fitassist/features/workout/domain/workout_rules.dart';
+
+/// A pretend clock that tests move by hand.
+class FakeClock {
+  FakeClock([DateTime? start]) : now = start ?? DateTime.now().toUtc();
+  DateTime now;
+  void advance(Duration d) => now = now.add(d);
+  DateTime call() => now;
+}
+
+/// Wednesday 2026-12-16, 10:00 in the Philippines (02:00 world time).
+DateTime wednesdayMorning() => DateTime.utc(2026, 12, 16, 2);
+
+/// Made-up TEST routines (not the coach's): small, so tests stay short.
+abstract final class TestRoutines {
+  static const squat = RoutineLine(
+    id: 101,
+    position: 1,
+    exerciseId: 1,
+    name: 'TEST Squat',
+    usesDumbbell: false,
+    muscleGroup: 'Legs',
+    sets: 2,
+    targetMin: 8,
+    targetMax: 10,
+    unit: 'reps',
+  );
+  static const lunge = RoutineLine(
+    id: 102,
+    position: 2,
+    exerciseId: 2,
+    name: 'TEST Lunge',
+    usesDumbbell: false,
+    muscleGroup: 'Legs',
+    sets: 1,
+    targetMin: 12,
+    targetMax: 12,
+    unit: 'reps',
+    perSide: 'leg',
+  );
+  static const plank = RoutineLine(
+    id: 103,
+    position: 3,
+    exerciseId: 3,
+    name: 'TEST Plank',
+    usesDumbbell: false,
+    muscleGroup: 'Abs',
+    sets: 1,
+    targetMin: 30,
+    targetMax: 45,
+    unit: 'seconds',
+  );
+  static const curl = RoutineLine(
+    id: 201,
+    position: 1,
+    exerciseId: 20,
+    name: 'TEST Curl',
+    usesDumbbell: true,
+    muscleGroup: 'Biceps',
+    sets: 2,
+    targetMin: 10,
+    targetMax: 12,
+    unit: 'reps',
+  );
+
+  static const beginner = Routine(
+    id: 11,
+    level: 'beginner',
+    equipment: 'bodyweight',
+    dayNumber: 1,
+    lines: [squat, lunge, plank],
+  );
+
+  static const intermediate1 = Routine(
+    id: 21,
+    level: 'intermediate',
+    equipment: 'dumbbells',
+    dayNumber: 1,
+    title: 'TEST Arms Day',
+    lines: [curl, squat],
+  );
+  static const intermediate2 = Routine(
+    id: 22,
+    level: 'intermediate',
+    equipment: 'dumbbells',
+    dayNumber: 2,
+    title: 'TEST Legs Day',
+    lines: [lunge],
+  );
+
+  static WorkoutProgram beginnerProgram({int days = 4}) => WorkoutProgram(
+    onboardingCompleted: true,
+    level: 'beginner',
+    equipment: 'bodyweight',
+    daysPerWeek: days,
+    routines: const [beginner],
+  );
+
+  static WorkoutProgram dumbbellProgram({int next = 1, int days = 7}) =>
+      WorkoutProgram(
+        onboardingCompleted: true,
+        level: 'intermediate',
+        equipment: 'dumbbells',
+        daysPerWeek: days,
+        nextRoutineDay: next,
+        dumbbells: const [5, 10],
+        routines: const [intermediate1, intermediate2],
+      );
+}
+
+/// Pretend workout server. Saving follows the same rules as the database:
+/// formula 7 (MET × kg × hours, at most 3 hours), Philippine date of
+/// Workout Complete, one per day, weekly limit, routine position.
+class FakeWorkoutRepository implements WorkoutRepository {
+  FakeWorkoutRepository({WorkoutProgram? program, this.weightKg = 70})
+    : program = program ?? TestRoutines.beginnerProgram();
+
+  WorkoutProgram program;
+  final double weightKg;
+  final logs = <WorkoutLog>[];
+  final savedSets = <int, List<Map<String, Object?>>>{};
+  final lastKg = <int, double>{};
+  bool offline = false;
+  int saves = 0;
+
+  void _check() {
+    if (offline) throw const AuthFailure(AuthMessages.noInternet);
+  }
+
+  /// A finished workout on [day] (Philippine date), [minutes] long.
+  WorkoutLog addLog(DateTime day, {int minutes = 30, int dayNumber = 1}) {
+    final start = DateTime.utc(day.year, day.month, day.day, 1);
+    final log = _makeLog(
+      start,
+      start.add(Duration(minutes: minutes)),
+      dayNumber,
+      program.equipment ?? 'bodyweight',
+    );
+    logs.add(log);
+    return log;
+  }
+
+  WorkoutLog _makeLog(
+    DateTime start,
+    DateTime end,
+    int dayNumber,
+    String equipment,
+  ) {
+    final met = equipment == 'dumbbells' ? 3.5 : 3.0;
+    final hours = end.difference(start).inSeconds / 3600;
+    return WorkoutLog(
+      id: logs.length + 1,
+      date: PhDate.today(end),
+      dayNumber: dayNumber,
+      level: program.level ?? 'beginner',
+      equipment: equipment,
+      startedAt: start,
+      completedAt: end,
+      weightKg: weightKg,
+      met: met,
+      caloriesBurned: met * weightKg * (hours > 3 ? 3 : hours),
+    );
+  }
+
+  @override
+  Future<WorkoutProgram> loadProgram() async {
+    _check();
+    return program;
+  }
+
+  @override
+  Future<List<WorkoutLog>> logsBetween(DateTime from, DateTime to) async {
+    _check();
+    return WorkoutRules.between(logs, from, to);
+  }
+
+  @override
+  Future<List<WorkoutSetRecord>> setsOf(int logId) async {
+    _check();
+    final routineLines = {
+      for (final r in program.routines)
+        for (final l in r.lines) l.id: l,
+    };
+    return [
+      for (final s in savedSets[logId] ?? const <Map<String, Object?>>[])
+        WorkoutSetRecord(
+          position: s['position'] as int,
+          setNumber: s['set_number'] as int,
+          exerciseName: routineLines[s['routine_exercise_id']]!.name,
+          unit: routineLines[s['routine_exercise_id']]!.unit,
+          value: s['actual_value'] as int,
+          dumbbellKg: s['dumbbell_kg'] as double?,
+          perSide: routineLines[s['routine_exercise_id']]!.perSide,
+        ),
+    ];
+  }
+
+  @override
+  Future<Map<int, double>> lastDumbbells(List<int> exerciseIds) async {
+    _check();
+    return {
+      for (final id in exerciseIds)
+        if (lastKg[id] != null) id: lastKg[id]!,
+    };
+  }
+
+  @override
+  Future<WorkoutLog> saveWorkout({
+    required int routineId,
+    required DateTime startedAt,
+    required DateTime completedAt,
+    required List<Map<String, Object?>> sets,
+  }) async {
+    _check();
+    final routine = program.routines.firstWhere((r) => r.id == routineId);
+    if (routine.dayNumber != program.nextRoutineDay) {
+      throw const AuthFailure(WorkoutMessages.notNext);
+    }
+    final day = PhDate.today(completedAt);
+    if (logs.any((l) => WorkoutRules.sameDay(l.date, day))) {
+      throw const AuthFailure(WorkoutMessages.doneToday);
+    }
+    final days = program.daysPerWeek;
+    if (days != null && WorkoutRules.thisWeek(logs, day).length >= days) {
+      throw const AuthFailure(WorkoutMessages.weekDone);
+    }
+    for (final s in sets) {
+      if ((s['actual_value'] as int) < 1) {
+        throw const AuthFailure(AuthMessages.somethingWrong);
+      }
+    }
+    final log = _makeLog(
+      startedAt,
+      completedAt,
+      routine.dayNumber,
+      routine.equipment,
+    );
+    logs.add(log);
+    savedSets[log.id] = sets;
+    saves++;
+    program = WorkoutProgram(
+      onboardingCompleted: program.onboardingCompleted,
+      level: program.level,
+      equipment: program.equipment,
+      daysPerWeek: program.daysPerWeek,
+      nextRoutineDay: routine.dayNumber % program.routines.length + 1,
+      dumbbells: program.dumbbells,
+      routines: program.routines,
+    );
+    return log;
+  }
+}
+
+class MemoryWorkoutStore implements WorkoutSessionStore {
+  final data = <String, String>{};
+
+  @override
+  Future<String?> read(String userId) async => data[userId];
+
+  @override
+  Future<void> write(String userId, String json) async => data[userId] = json;
+
+  @override
+  Future<void> clear(String userId) async => data.remove(userId);
+}
+
+class FakeWorkoutDevice implements WorkoutDevice {
+  int rings = 0;
+  bool awake = false;
+
+  @override
+  Future<void> ring() async => rings++;
+
+  @override
+  Future<void> keepAwake(bool on) async => awake = on;
+}

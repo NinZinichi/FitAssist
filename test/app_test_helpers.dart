@@ -9,12 +9,15 @@ import 'package:fitassist/features/onboarding/domain/sign_up_flow.dart';
 import 'package:fitassist/features/profile/data/profile_providers.dart';
 import 'package:fitassist/features/profile/domain/profile_controller.dart';
 import 'package:fitassist/features/profile/presentation/profile_settings_screen.dart';
+import 'package:fitassist/features/workout/data/workout_providers.dart';
+import 'package:fitassist/features/workout/domain/workout_controller.dart';
 import 'package:fitassist/main.dart';
 
 import 'fake_auth_repository.dart';
 import 'fake_onboarding.dart';
 import 'fake_pin.dart';
 import 'fake_profile.dart';
+import 'fake_workout.dart';
 
 /// Starts the app with the pretend sign-in, on a phone-sized screen.
 Future<FakeAuthRepository> startApp(
@@ -27,6 +30,11 @@ Future<FakeAuthRepository> startApp(
   FakeOnboardingRepository? onboarding,
   FakeProfileRepository? profile,
   PhotoPicker? photoPicker,
+  FakeWorkoutRepository? workout,
+  MemoryWorkoutStore? workoutStore,
+  FakeWorkoutDevice? device,
+  FakeClock? workoutClock,
+  bool settle = true,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.75;
@@ -62,6 +70,15 @@ Future<FakeAuthRepository> startApp(
             auth: fake,
           ),
         ),
+        workoutControllerProvider.overrideWithValue(
+          WorkoutController(
+            repo: workout ?? FakeWorkoutRepository(),
+            auth: fake,
+            store: workoutStore ?? MemoryWorkoutStore(),
+            device: device ?? FakeWorkoutDevice(),
+            now: workoutClock?.call,
+          ),
+        ),
       ],
       child: FitAssistApp(
         router: buildRouter(auth: fake, pin: pin, signUp: flow, isWeb: isWeb),
@@ -69,7 +86,12 @@ Future<FakeAuthRepository> startApp(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+  }
   return fake;
 }
 

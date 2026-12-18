@@ -12,6 +12,8 @@ import '../../../core/widgets/secondary_button.dart';
 import '../../auth/data/auth_providers.dart';
 import '../../onboarding/domain/body_math.dart';
 import '../../onboarding/domain/onboarding_options.dart';
+import '../../workout/data/workout_providers.dart';
+import '../../workout/presentation/widgets/workout_cards.dart';
 import '../data/profile_providers.dart';
 import '../domain/profile_controller.dart';
 import '../domain/user_profile.dart';
@@ -20,9 +22,10 @@ import 'widgets/profile_widgets.dart';
 
 final _whole = NumberFormat('#,##0');
 
-/// Home (mockup 08), part 2.5: greeting with the profile picture, the
-/// "Set up your PIN" card, the Fitness Profile card and today's calories.
-/// Workout and meal cards come with 2.6 / 2.7 (no made-up numbers).
+/// Home (mockup 08): greeting with the profile picture, the
+/// "Set up your PIN" card, the Fitness Profile card, Today's plan and
+/// Workout Overview (2.6) and today's calories.
+/// Meal and weekly calories cards come with 2.7 (no made-up numbers).
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -37,13 +40,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void initState() {
     super.initState();
     final controller = ref.read(profileControllerProvider);
-    WidgetsBinding.instance.addPostFrameCallback((_) => controller.refresh());
+    final workout = ref.read(workoutControllerProvider);
+    Future<void> reload() async {
+      await Future.wait([controller.refresh(), workout.refresh()]);
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => reload());
     // Back in the app (maybe a new day): load again.
-    _lifecycle = AppLifecycleListener(onResume: controller.refresh);
+    _lifecycle = AppLifecycleListener(onResume: reload);
+    // A profile save (e.g. new fitness level or days per week) changes the
+    // workout plan too.
+    _lastProfile = controller.profile;
+    _profileListener = () {
+      final p = controller.profile;
+      if (p != null && _lastProfile != null && !identical(p, _lastProfile)) {
+        workout.refresh();
+      }
+      if (p != null) _lastProfile = p;
+    };
+    _profileController = controller..addListener(_profileListener);
   }
+
+  Object? _lastProfile;
+  late final VoidCallback _profileListener;
+  late final ProfileController _profileController;
 
   @override
   void dispose() {
+    _profileController.removeListener(_profileListener);
     _lifecycle.dispose();
     super.dispose();
   }
@@ -52,15 +76,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final controller = ref.watch(profileControllerProvider);
     final pin = ref.watch(pinLockProvider);
+    final workout = ref.watch(workoutControllerProvider);
 
     return ListenableBuilder(
-      listenable: Listenable.merge([controller, pin]),
+      listenable: Listenable.merge([controller, pin, workout]),
       builder: (context, _) {
         final p = controller.profile;
         return Scaffold(
           body: SafeArea(
             child: RefreshIndicator(
-              onRefresh: controller.refresh,
+              onRefresh: () =>
+                  Future.wait([controller.refresh(), workout.refresh()]),
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -80,6 +106,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ] else ...[
                       _FitnessProfileCard(controller: controller, profile: p),
                       const SizedBox(height: 14),
+                      // Mockup 08: Today's plan, then Workout Overview.
+                      if (workout.program != null) ...[
+                        TodayPlanCard(controller: workout),
+                        const SizedBox(height: 14),
+                        WorkoutOverviewCard(overview: workout.overview),
+                        const SizedBox(height: 14),
+                      ],
                       _CaloriesCard(controller: controller),
                     ],
                   ],

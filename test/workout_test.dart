@@ -1,0 +1,918 @@
+import 'dart:convert';
+
+import 'package:fitassist/core/widgets/gradient_button.dart';
+import 'package:fitassist/features/onboarding/presentation/widgets/choice_widgets.dart';
+import 'package:fitassist/features/workout/data/supabase_workout_repository.dart';
+import 'package:fitassist/features/workout/domain/workout_controller.dart';
+import 'package:fitassist/features/workout/domain/workout_models.dart';
+import 'package:fitassist/features/workout/domain/workout_rules.dart';
+import 'package:fitassist/features/workout/domain/workout_session.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'app_test_helpers.dart';
+import 'fake_auth_repository.dart';
+import 'fake_workout.dart';
+
+/// Step 2.6: Workouts (SPEC section 4, decisions 2026-12-18).
+/// All routines and numbers here are made-up TEST data.
+void main() {
+  final wed = DateTime.utc(2026, 12, 16); // a Wednesday
+  final sun = DateTime.utc(2026, 12, 13);
+
+  WorkoutLog log(DateTime day, {int minutes = 30, double kcal = 105}) =>
+      WorkoutLog(
+        id: day.day,
+        date: day,
+        dayNumber: 1,
+        level: 'beginner',
+        equipment: 'bodyweight',
+        startedAt: DateTime.utc(day.year, day.month, day.day, 1),
+        completedAt: DateTime.utc(
+          day.year,
+          day.month,
+          day.day,
+          1,
+        ).add(Duration(minutes: minutes)),
+        weightKg: 70,
+        met: 3,
+        caloriesBurned: kcal,
+      );
+
+  WorkoutSession session({Routine routine = TestRoutines.beginner}) =>
+      WorkoutSession(
+        routine: routine,
+        order: [for (var i = 0; i < routine.lines.length; i++) i],
+        startedAt: wednesdayMorning(),
+        dumbbells: const [5, 10],
+      );
+
+  group('Targets', () {
+    test('Labels for ranges, per side and holds', () {
+      expect(TestRoutines.squat.targetLabel, '8–10 reps');
+      expect(TestRoutines.lunge.targetLabel, '12 reps each leg');
+      expect(TestRoutines.plank.targetLabel, '30–45 s');
+      expect(TestRoutines.squat.planLabel, '2 × 8–10 reps');
+      expect(TestRoutines.beginner.sizeLabel, '3 exercises • 4 sets');
+    });
+
+    test('Pre-filled reps = top of the range (8–10 -> 10)', () {
+      expect(TestRoutines.squat.prefill, 10);
+      expect(TestRoutines.plank.prefill, 45);
+    });
+  });
+
+  group('Rest-day rule (weekly limit, Sunday to Saturday)', () {
+    test('The week starts on Sunday', () {
+      expect(WorkoutRules.weekStart(wed), sun);
+      expect(WorkoutRules.weekStart(sun), sun);
+      expect(WorkoutRules.weekStart(DateTime.utc(2026, 12, 19)), sun);
+      expect(
+        WorkoutRules.weekStart(DateTime.utc(2026, 12, 20)),
+        DateTime.utc(2026, 12, 20),
+      );
+    });
+
+    test('Ready with nothing done', () {
+      final p = WorkoutRules.plan(
+        program: TestRoutines.beginnerProgram(),
+        logs: const [],
+        today: wed,
+      );
+      expect(p.state, PlanState.ready);
+      expect(p.next!.dayNumber, 1);
+    });
+
+    test('One workout per day: done today', () {
+      final p = WorkoutRules.plan(
+        program: TestRoutines.beginnerProgram(),
+        logs: [log(wed)],
+        today: wed,
+      );
+      expect(p.state, PlanState.doneToday);
+      expect(p.doneThisWeek, 1);
+    });
+
+    test('3 days/week: Sun, Mon, Tue done -> Wednesday is a rest day', () {
+      final p = WorkoutRules.plan(
+        program: TestRoutines.beginnerProgram(days: 3),
+        logs: [
+          log(sun),
+          log(sun.add(const Duration(days: 1))),
+          log(sun.add(const Duration(days: 2))),
+        ],
+        today: wed,
+      );
+      expect(p.state, PlanState.restDay);
+      expect(p.doneThisWeek, 3);
+    });
+
+    test("Last week's workouts don't count (a new week starts at 0)", () {
+      final lastWeek = [
+        for (var i = 1; i <= 4; i++) log(sun.subtract(Duration(days: i))),
+      ];
+      final p = WorkoutRules.plan(
+        program: TestRoutines.beginnerProgram(days: 3),
+        logs: lastWeek,
+        today: sun,
+      );
+      expect(p.state, PlanState.ready);
+      expect(p.doneThisWeek, 0);
+    });
+
+    test('7 days/week: never a rest day', () {
+      final sat = DateTime.utc(2026, 12, 19);
+      final p = WorkoutRules.plan(
+        program: TestRoutines.beginnerProgram(days: 7),
+        logs: [for (var i = 0; i < 6; i++) log(sun.add(Duration(days: i)))],
+        today: sat,
+      );
+      expect(p.state, PlanState.ready);
+    });
+
+    test(
+      'No profile answers -> needs profile; workout started -> in progress',
+      () {
+        expect(
+          WorkoutRules.plan(
+            program: const WorkoutProgram(onboardingCompleted: false),
+            logs: const [],
+            today: wed,
+          ).state,
+          PlanState.needsProfile,
+        );
+        expect(
+          WorkoutRules.plan(
+            program: TestRoutines.beginnerProgram(),
+            logs: const [],
+            today: wed,
+            hasSession: true,
+          ).state,
+          PlanState.inProgress,
+        );
+      },
+    );
+  });
+
+  group('Workout Overview (this week, real data)', () {
+    test('Nothing done -> 0, 0, 0', () {
+      final o = WorkoutRules.overview(const [], wed);
+      expect([o.workouts, o.calories, o.minutes], [0, 0, 0]);
+    });
+
+    test('Sums this week only; minutes are real time', () {
+      final o = WorkoutRules.overview([
+        log(sun, minutes: 30, kcal: 105),
+        log(wed, minutes: 240, kcal: 630), // 4 h open: kcal capped, time real
+        log(sun.subtract(const Duration(days: 1)), minutes: 50, kcal: 175),
+      ], wed);
+      expect(o.workouts, 2);
+      expect(o.calories, 735);
+      expect(o.minutes, 270);
+    });
+  });
+
+  group('Dumbbell pre-selected', () {
+    test('Last time\'s weight when still owned, else the lightest', () {
+      expect(WorkoutRules.defaultDumbbell([5, 10], 10), 10);
+      expect(WorkoutRules.defaultDumbbell([5, 10], 7.5), 5);
+      expect(WorkoutRules.defaultDumbbell([10, 5], null), 5);
+      expect(WorkoutRules.defaultDumbbell([], 5), isNull);
+    });
+
+    test('Later sets keep the weight chosen on the set before', () {
+      final s = WorkoutSession(
+        routine: TestRoutines.intermediate1,
+        order: const [0, 1],
+        startedAt: wednesdayMorning(),
+        dumbbells: const [5, 10],
+        lastUsedKg: const {20: 10},
+      );
+      expect(s.kgFor(s.step), 10);
+      s.setKg(5);
+      s.setKg(7); // not owned: ignored
+      s.next(wednesdayMorning());
+      s.skipRest();
+      expect(s.kgFor(s.step), 5);
+      // A bodyweight exercise has no dumbbell.
+      s.next(wednesdayMorning());
+      s.skipRest();
+      expect(s.kgFor(s.step), isNull);
+    });
+  });
+
+  group('One set per screen', () {
+    test('Steps follow the (reordered) exercise order and sets', () {
+      final s = WorkoutSession(
+        routine: TestRoutines.beginner,
+        order: const [2, 0, 1],
+        startedAt: wednesdayMorning(),
+      );
+      expect(
+        [for (final st in s.steps) st.key],
+        ['103:1', '101:1', '101:2', '102:1'],
+      );
+      expect(s.steps[1].order, 2);
+    });
+
+    test('Next -> 30 s rest; +10 s; the rest ends by itself', () {
+      final t = wednesdayMorning();
+      final s = session();
+      expect(s.repsFor(s.step), 10);
+      expect(s.next(t), isFalse);
+      expect(s.phase, SessionPhase.rest);
+      expect(s.restRemaining(t), 30);
+      s.addRest();
+      expect(s.restRemaining(t), 40);
+      expect(s.restRemaining(t.add(const Duration(seconds: 15))), 25);
+      expect(s.tick(t.add(const Duration(seconds: 39))), TickEvent.none);
+      expect(s.tick(t.add(const Duration(seconds: 40))), TickEvent.restEnded);
+      expect(s.phase, SessionPhase.set);
+      expect(s.step.setNumber, 2);
+    });
+
+    test('Skip ends the rest at once', () {
+      final s = session()..next(wednesdayMorning());
+      s.skipRest();
+      expect(s.phase, SessionPhase.set);
+    });
+
+    test('Reps: at least 1 (no skipping), at most 300', () {
+      final s = session();
+      s.setReps(0);
+      expect(s.repsFor(s.step), 1);
+      s.setReps(-5);
+      expect(s.repsFor(s.step), 1);
+      s.setReps(999);
+      expect(s.repsFor(s.step), WorkoutRules.maxReps);
+    });
+
+    test('Previous set: change it, then Next skips the rest already done', () {
+      final t = wednesdayMorning();
+      final s = session()..setReps(8);
+      s.next(t);
+      s.skipRest();
+      s.previous();
+      expect(s.step.key, '101:1');
+      expect(s.repsFor(s.step), 8);
+      s.setReps(9);
+      s.next(t);
+      expect(s.phase, SessionPhase.rest); // set 2 not done yet -> rest
+    });
+
+    test('Previous then Next over a done set: no second rest', () {
+      final t = wednesdayMorning();
+      final s = session();
+      s.next(t);
+      s.skipRest();
+      s.next(t); // set 2 done -> rest before the lunge
+      s.skipRest();
+      s.previous(); // back to set 2
+      s.next(t); // lunge not done -> rest
+      expect(s.phase, SessionPhase.rest);
+      s.skipRest();
+      s.previous();
+      s.previous(); // back to set 1
+      s.next(t); // set 2 already done -> straight to it
+      expect(s.phase, SessionPhase.set);
+      expect(s.step.key, '101:2');
+    });
+
+    test('Hold: Next only after holding; Stop saves the seconds held', () {
+      final t = wednesdayMorning();
+      final s = WorkoutSession(
+        routine: TestRoutines.beginner,
+        order: const [2, 0, 1],
+        startedAt: t,
+      );
+      expect(s.canGoNext, isFalse);
+      s.startHold(t);
+      expect(s.holdRemaining(t), 45);
+      expect(s.canGoNext, isFalse);
+      s.stopHold(t.add(const Duration(seconds: 32)));
+      expect(s.heldFor(s.step), 32);
+      expect(s.canGoNext, isTrue);
+      s.clearHold();
+      expect(s.heldFor(s.step), isNull);
+    });
+
+    test('Hold: at 0 the full time is saved; Stop at once saves 1 s', () {
+      final t = wednesdayMorning();
+      final s = WorkoutSession(
+        routine: TestRoutines.beginner,
+        order: const [2, 0, 1],
+        startedAt: t,
+      );
+      s.startHold(t);
+      expect(s.tick(t.add(const Duration(seconds: 45))), TickEvent.holdEnded);
+      expect(s.heldFor(s.step), 45);
+      s.startHold(t);
+      s.stopHold(t);
+      expect(s.heldFor(s.step), 1);
+    });
+
+    test(
+      'Last set -> Workout Complete; sets saved in this session\'s order',
+      () {
+        final t = wednesdayMorning();
+        final s = WorkoutSession(
+          routine: TestRoutines.beginner,
+          order: const [1, 0, 2],
+          startedAt: t,
+        );
+        s.next(t); // lunge 12
+        s.skipRest();
+        s.setReps(9);
+        s.next(t); // squat set 1: 9
+        s.skipRest();
+        s.next(t); // squat set 2: 10
+        s.skipRest();
+        s.startHold(t);
+        s.stopHold(t.add(const Duration(seconds: 20)));
+        final end = t.add(const Duration(minutes: 20));
+        expect(s.next(end), isTrue);
+        expect(s.completedAt, end);
+        expect(s.setsForSaving(), [
+          {
+            'position': 1,
+            'set_number': 1,
+            'routine_exercise_id': 102,
+            'actual_value': 12,
+            'dumbbell_kg': null,
+          },
+          {
+            'position': 2,
+            'set_number': 1,
+            'routine_exercise_id': 101,
+            'actual_value': 9,
+            'dumbbell_kg': null,
+          },
+          {
+            'position': 2,
+            'set_number': 2,
+            'routine_exercise_id': 101,
+            'actual_value': 10,
+            'dumbbell_kg': null,
+          },
+          {
+            'position': 3,
+            'set_number': 1,
+            'routine_exercise_id': 103,
+            'actual_value': 20,
+            'dumbbell_kg': null,
+          },
+        ]);
+      },
+    );
+
+    test('Kept on the phone: the same workout comes back after a restart', () {
+      final t = wednesdayMorning();
+      final s = WorkoutSession(
+        routine: TestRoutines.intermediate1,
+        order: const [1, 0],
+        startedAt: t,
+        dumbbells: const [5, 10],
+        lastUsedKg: const {20: 10},
+      );
+      s.setReps(7);
+      s.next(t);
+      s.addRest();
+      final back = WorkoutSession.fromJson(
+        (jsonDecode(jsonEncode(s.toJson())) as Map).cast<String, Object?>(),
+      );
+      expect(back.stepIndex, s.stepIndex);
+      expect(back.phase, SessionPhase.rest);
+      expect(back.restEndsAt, s.restEndsAt);
+      expect(back.values, {'101:1': 7});
+      expect(back.done, {'101:1'});
+      expect(back.order, [1, 0]);
+      expect(back.lastUsedKg, {20: 10});
+      expect(back.startedAt, t);
+      expect(back.routine.lines.first.name, 'TEST Curl');
+    });
+  });
+
+  group('Controller', () {
+    late FakeClock clock;
+    late FakeWorkoutRepository repo;
+    late MemoryWorkoutStore store;
+    late FakeWorkoutDevice device;
+    late FakeAuthRepository auth;
+
+    WorkoutController make() => WorkoutController(
+      repo: repo,
+      auth: auth,
+      store: store,
+      device: device,
+      now: clock.call,
+    );
+
+    setUp(() {
+      clock = FakeClock(wednesdayMorning());
+      repo = FakeWorkoutRepository();
+      store = MemoryWorkoutStore();
+      device = FakeWorkoutDevice();
+      auth = FakeAuthRepository()..signedIn = true;
+    });
+
+    test('Rings once when the rest ends; not after a long time away', () async {
+      final c = make();
+      await c.refresh();
+      await c.start(TestRoutines.beginner, const [0, 1, 2]);
+      await c.update((s) => s.next(clock.now));
+      clock.advance(const Duration(seconds: 30));
+      await c.tick();
+      expect(device.rings, 1);
+      await c.tick();
+      expect(device.rings, 1);
+      await c.update((s) => s.next(clock.now));
+      clock.advance(const Duration(minutes: 10)); // phone in a pocket
+      await c.tick();
+      expect(c.session!.phase, SessionPhase.set);
+      expect(device.rings, 1);
+    });
+
+    test('A started workout survives closing the app', () async {
+      final c = make();
+      await c.refresh();
+      await c.start(TestRoutines.beginner, const [2, 0, 1]);
+      final again = make();
+      await again.refresh();
+      expect(again.session, isNotNull);
+      expect(again.session!.order, [2, 0, 1]);
+      expect(again.plan.state, PlanState.inProgress);
+    });
+
+    test(
+      'Finish saves with the database rules; the phone copy is removed',
+      () async {
+        final c = make();
+        await c.refresh();
+        await c.start(TestRoutines.beginner, const [0, 1, 2]);
+        final t0 = clock.now;
+        await c.update((s) {
+          while (!s.isLastStep) {
+            s.next(t0);
+            s.skipRest();
+          }
+          s.startHold(t0);
+          s.stopHold(t0.add(const Duration(seconds: 30)));
+        });
+        clock.advance(const Duration(minutes: 24));
+        await c.update((s) => s.next(clock.now));
+        final saved = await c.finish();
+        // Formula 7: 3.0 × 70 kg × 0.4 h = 84 kcal.
+        expect(saved.caloriesBurned, closeTo(84, 0.0001));
+        expect(saved.date, wed);
+        expect(c.session, isNull);
+        expect(store.data, isEmpty);
+        expect(c.plan.state, PlanState.doneToday);
+        expect(repo.savedSets[saved.id]!.length, 4);
+      },
+    );
+
+    test('A failed save keeps the workout to try again', () async {
+      final c = make();
+      await c.refresh();
+      await c.start(TestRoutines.intermediate2, const [0]);
+      repo.offline = true;
+      await c.update((s) => s.next(clock.now));
+      await expectLater(c.finish(), throwsA(anything));
+      expect(c.session, isNotNull);
+      expect(store.data, isNotEmpty);
+    });
+
+    test('Quit: nothing saved, phone copy removed', () async {
+      final c = make();
+      await c.refresh();
+      await c.start(TestRoutines.beginner, const [0, 1, 2]);
+      await c.quit();
+      expect(c.session, isNull);
+      expect(store.data, isEmpty);
+      expect(repo.saves, 0);
+    });
+
+    test('Another account signing in forgets everything', () async {
+      final c = make();
+      await c.refresh();
+      await c.start(TestRoutines.beginner, const [0, 1, 2]);
+      await auth.signOut();
+      expect(c.program, isNull);
+      expect(c.session, isNull);
+    });
+  });
+
+  group('Server refusals in plain words', () {
+    test('One per day, weekly limit, program changed', () {
+      expect(
+        WorkoutMessages.fromServer('23505', 'duplicate key'),
+        WorkoutMessages.doneToday,
+      );
+      expect(
+        WorkoutMessages.fromServer('23514', 'Weekly workout limit reached'),
+        WorkoutMessages.weekDone,
+      );
+      expect(
+        WorkoutMessages.fromServer('23514', 'This is not your next routine'),
+        WorkoutMessages.notNext,
+      );
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // Screens
+  // ------------------------------------------------------------------
+
+  Future<void> pumpShort(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
+  /// Taps without waiting for everything to stop moving (timers run on
+  /// the workout screens).
+  Future<void> tapNow(WidgetTester tester, Key key) async {
+    await tester.tap(find.byKey(key));
+    await pumpShort(tester);
+  }
+
+  String textOf(WidgetTester tester, Key key) {
+    final w = tester.widget(find.byKey(key));
+    if (w is Text) return w.data ?? '';
+    return (tester.widget(
+      find.descendant(of: find.byKey(key), matching: find.byType(Text)).first,
+    ) as Text).data!;
+  }
+
+  group('Tab bar', () {
+    testWidgets('Five tabs; unfinished ones say when they come', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository()..signedIn = true;
+      await startApp(tester, auth: auth);
+      for (final t in ['home', 'workout', 'meals', 'coach', 'reports']) {
+        expect(find.byKey(Key('tab-$t')), findsOneWidget);
+      }
+      await tapKey(tester, const Key('tab-meals'));
+      expect(find.text('Coming in step 2.7'), findsOneWidget);
+      await tapKey(tester, const Key('tab-coach'));
+      expect(find.text('Coming in step 2.9'), findsOneWidget);
+      await tapKey(tester, const Key('tab-reports'));
+      expect(find.text('Coming in step 2.8'), findsOneWidget);
+      await tapKey(tester, const Key('tab-workout'));
+      expect(find.byKey(const Key('workout-tab')), findsOneWidget);
+      // Back on another tab goes to Home.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Hey, Juan!'), findsOneWidget);
+    });
+  });
+
+  group('Home workout cards', () {
+    testWidgets("Today's plan shows the real next routine; overview 0s", (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository()..signedIn = true;
+      await startApp(
+        tester,
+        auth: auth,
+        workoutClock: FakeClock(wednesdayMorning()),
+      );
+      expect(textOf(tester, const Key('plan-title')), 'Routine 1');
+      expect(textOf(tester, const Key('plan-meta')), '3 exercises • 4 sets');
+      expect(find.byKey(const Key('start-workout')), findsOneWidget);
+      expect(textOf(tester, const Key('overview-workouts')), '0');
+      expect(textOf(tester, const Key('overview-kcal')), '0');
+      expect(textOf(tester, const Key('overview-minutes')), '0');
+      // No made-up minutes or calories before the workout.
+      expect(find.textContaining('Calories Burned'), findsNothing);
+    });
+
+    testWidgets('Rest day after this week\'s workouts (3 days/week)', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository()..signedIn = true;
+      final repo = FakeWorkoutRepository(
+        program: TestRoutines.beginnerProgram(days: 3),
+      );
+      for (var i = 0; i < 3; i++) {
+        repo.addLog(sun.add(Duration(days: i)), minutes: 20);
+      }
+      await startApp(
+        tester,
+        auth: auth,
+        workout: repo,
+        workoutClock: FakeClock(wednesdayMorning()),
+      );
+      expect(textOf(tester, const Key('plan-title')), 'Rest day');
+      expect(find.byKey(const Key('start-workout')), findsNothing);
+      expect(textOf(tester, const Key('overview-workouts')), '3');
+      expect(textOf(tester, const Key('overview-minutes')), '60');
+      // 3 × (3.0 × 70 × 1/3 h) = 210 kcal
+      expect(textOf(tester, const Key('overview-kcal')), '210');
+      // The routine can be looked at but not started.
+      await tapKey(tester, const Key('tab-workout'));
+      expect(textOf(tester, const Key('week-count')), '3 of 3 this week');
+      await tapKey(tester, const Key('view-program'));
+      await tapKey(tester, const Key('routine-card-1'));
+      final start = tester.widget<GradientButton>(
+        find.byKey(const Key('preview-start')),
+      );
+      expect(start.onPressed, isNull);
+      expect(find.textContaining('Rest day'), findsOneWidget);
+    });
+  });
+
+  group('Doing a workout', () {
+    testWidgets(
+      'Start -> sets, rest timer, hold -> Workout Complete -> Home updated',
+      (tester) async {
+        final auth = FakeAuthRepository()..signedIn = true;
+        final clock = FakeClock(wednesdayMorning());
+        final repo = FakeWorkoutRepository();
+        final device = FakeWorkoutDevice();
+        await startApp(
+          tester,
+          auth: auth,
+          workout: repo,
+          device: device,
+          workoutClock: clock,
+        );
+        await tapKey(tester, const Key('start-workout'));
+        expect(find.text('TEST Squat'), findsOneWidget);
+        expect(find.text('2 × 8–10 reps • Legs'), findsOneWidget);
+        await tapKey(tester, const Key('preview-start'));
+
+        // Set 1 of the squat, pre-filled with the top of the range.
+        expect(device.awake, isTrue);
+        expect(textOf(tester, const Key('exercise-name')), 'TEST Squat');
+        expect(textOf(tester, const Key('set-label')), 'Set 1 of 2  •  Legs');
+        expect(textOf(tester, const Key('reps-value')), '10');
+        expect(find.byKey(const Key('previous-set')), findsNothing);
+        await tapNow(tester, const Key('reps-minus'));
+        expect(textOf(tester, const Key('reps-value')), '9');
+        await tapNow(tester, const Key('next-set'));
+
+        // 30 s rest with +10 s and Skip.
+        expect(find.byKey(const Key('rest-view')), findsOneWidget);
+        expect(textOf(tester, const Key('countdown')), '30');
+        expect(textOf(tester, const Key('up-next')), 'TEST Squat');
+        await tapNow(tester, const Key('rest-plus'));
+        expect(textOf(tester, const Key('countdown')), '40');
+        await tapNow(tester, const Key('rest-skip'));
+        expect(textOf(tester, const Key('set-label')), 'Set 2 of 2  •  Legs');
+        await tapNow(tester, const Key('next-set'));
+
+        // The rest ends by itself and rings.
+        clock.advance(const Duration(seconds: 30));
+        await pumpShort(tester);
+        expect(device.rings, 1);
+        expect(textOf(tester, const Key('exercise-name')), 'TEST Lunge');
+        expect(find.text('reps each leg'), findsOneWidget);
+        await tapNow(tester, const Key('next-set'));
+        await tapNow(tester, const Key('rest-skip'));
+
+        // The plank: a countdown from 45 s; Next only after holding.
+        expect(textOf(tester, const Key('exercise-name')), 'TEST Plank');
+        expect(find.text('Finish Workout'), findsOneWidget);
+        await tapNow(tester, const Key('hold-start'));
+        clock.advance(const Duration(seconds: 20));
+        await pumpShort(tester);
+        expect(textOf(tester, const Key('countdown')), '25');
+        await tapNow(tester, const Key('hold-stop'));
+        expect(find.text('Held 20 s ✓'), findsOneWidget);
+
+        // 24 minutes in all: 3.0 × 70 kg × 0.4 h = 84 kcal (formula 7).
+        clock.now = wednesdayMorning().add(const Duration(minutes: 24));
+        await tapNow(tester, const Key('next-set'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('workout-complete')), findsOneWidget);
+        expect(textOf(tester, const Key('complete-kcal')), '84');
+        expect(find.text('24 min'), findsOneWidget);
+        final sets = repo.savedSets.values.single;
+        expect([for (final s in sets) s['actual_value']], [9, 10, 12, 20]);
+
+        await tapKey(tester, const Key('complete-done'));
+        expect(device.awake, isFalse);
+        expect(textOf(tester, const Key('plan-title')), 'Workout done today ✓');
+        expect(
+          textOf(tester, const Key('plan-subtitle')),
+          '24 min • 84 kcal burned',
+        );
+        expect(textOf(tester, const Key('overview-workouts')), '1');
+        expect(textOf(tester, const Key('overview-kcal')), '84');
+        expect(textOf(tester, const Key('overview-minutes')), '24');
+      },
+    );
+
+    testWidgets('Previous set goes back to change a number', (tester) async {
+      final auth = FakeAuthRepository()..signedIn = true;
+      await startApp(
+        tester,
+        auth: auth,
+        workoutClock: FakeClock(wednesdayMorning()),
+      );
+      await tapKey(tester, const Key('start-workout'));
+      await tapKey(tester, const Key('preview-start'));
+      await tapNow(tester, const Key('next-set'));
+      await tapNow(tester, const Key('rest-skip'));
+      await tapNow(tester, const Key('previous-set'));
+      expect(textOf(tester, const Key('set-label')), 'Set 1 of 2  •  Legs');
+      await tapNow(tester, const Key('reps-plus'));
+      expect(textOf(tester, const Key('reps-value')), '11');
+      await tapNow(tester, const Key('next-set'));
+      // Set 2 had not been done: rest first.
+      expect(find.byKey(const Key('rest-view')), findsOneWidget);
+    });
+
+    testWidgets('End workout asks first; nothing is saved', (tester) async {
+      final auth = FakeAuthRepository()..signedIn = true;
+      final repo = FakeWorkoutRepository();
+      final store = MemoryWorkoutStore();
+      await startApp(
+        tester,
+        auth: auth,
+        workout: repo,
+        workoutStore: store,
+        workoutClock: FakeClock(wednesdayMorning()),
+      );
+      await tapKey(tester, const Key('start-workout'));
+      await tapKey(tester, const Key('preview-start'));
+      expect(store.data, isNotEmpty);
+      await tapKey(tester, const Key('end-workout'));
+      expect(find.text('End workout?'), findsOneWidget);
+      await tapKey(tester, const Key('keep-going'));
+      expect(find.byKey(const Key('set-view')), findsOneWidget);
+      // The phone's Back key asks too.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('End workout?'), findsOneWidget);
+      await tapKey(tester, const Key('confirm-end'));
+      expect(find.byKey(const Key('start-workout')), findsOneWidget);
+      expect(store.data, isEmpty);
+      expect(repo.saves, 0);
+    });
+
+    testWidgets('Closing the app mid-workout: Continue on the same set', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository()..signedIn = true;
+      final store = MemoryWorkoutStore();
+      final clock = FakeClock(wednesdayMorning());
+      await startApp(
+        tester,
+        auth: auth,
+        workoutStore: store,
+        workoutClock: clock,
+      );
+      await tapKey(tester, const Key('start-workout'));
+      await tapKey(tester, const Key('preview-start'));
+      await tapNow(tester, const Key('next-set'));
+      await tapNow(tester, const Key('rest-skip'));
+
+      // The app is closed and opened again.
+      await tester.pumpWidget(const SizedBox());
+      await startApp(
+        tester,
+        auth: auth,
+        workoutStore: store,
+        workoutClock: clock,
+      );
+      expect(textOf(tester, const Key('plan-title')), 'Routine 1');
+      expect(
+        textOf(tester, const Key('plan-meta')),
+        'Exercise 1 of 3 • Set 2 of 2',
+      );
+      await tapKey(tester, const Key('continue-workout'));
+      expect(textOf(tester, const Key('set-label')), 'Set 2 of 2  •  Legs');
+    });
+
+    testWidgets('No internet when saving: Try Again works', (tester) async {
+      final auth = FakeAuthRepository()..signedIn = true;
+      final repo = FakeWorkoutRepository(
+        program: TestRoutines.dumbbellProgram(next: 2),
+      );
+      await startApp(
+        tester,
+        auth: auth,
+        workout: repo,
+        workoutClock: FakeClock(wednesdayMorning()),
+      );
+      await tapKey(tester, const Key('start-workout'));
+      await tapKey(tester, const Key('preview-start'));
+      repo.offline = true;
+      await tapNow(tester, const Key('next-set'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('save-error')), findsOneWidget);
+      repo.offline = false;
+      await tapKey(tester, const Key('save-retry'));
+      expect(find.byKey(const Key('workout-complete')), findsOneWidget);
+      expect(repo.saves, 1);
+    });
+
+    testWidgets('Dumbbells: own weights only, last time\'s pre-selected', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository()..signedIn = true;
+      final repo = FakeWorkoutRepository(
+        program: TestRoutines.dumbbellProgram(),
+      )..lastKg[20] = 10;
+      await startApp(
+        tester,
+        auth: auth,
+        workout: repo,
+        workoutClock: FakeClock(wednesdayMorning()),
+      );
+      expect(textOf(tester, const Key('plan-title')), 'Routine 1 of 2');
+      expect(textOf(tester, const Key('plan-subtitle')), 'TEST Arms Day');
+      await tapKey(tester, const Key('start-workout'));
+      await tapKey(tester, const Key('preview-start'));
+      expect(find.byKey(const Key('kg-5')), findsOneWidget);
+      expect(find.byKey(const Key('kg-10')), findsOneWidget);
+      expect(find.byKey(const Key('kg-7.5')), findsNothing);
+      bool selected(String kg) =>
+          tester.widget<PillChoice>(find.byKey(Key('kg-$kg'))).selected;
+      expect(selected('10'), isTrue);
+      await tapNow(tester, const Key('kg-5'));
+      expect(selected('5'), isTrue);
+    });
+  });
+
+  group('Workout tab and calendar', () {
+    testWidgets('This week strip, calendar with check marks, details', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository()..signedIn = true;
+      final repo = FakeWorkoutRepository();
+      final monday = DateTime.utc(2026, 12, 14);
+      final logged = repo.addLog(monday, minutes: 30);
+      repo.savedSets[logged.id] = [
+        {
+          'position': 1,
+          'set_number': 1,
+          'routine_exercise_id': 101,
+          'actual_value': 10,
+          'dumbbell_kg': null,
+        },
+        {
+          'position': 1,
+          'set_number': 2,
+          'routine_exercise_id': 101,
+          'actual_value': 9,
+          'dumbbell_kg': null,
+        },
+      ];
+      await startApp(
+        tester,
+        auth: auth,
+        workout: repo,
+        workoutClock: FakeClock(wednesdayMorning()),
+      );
+      await tapKey(tester, const Key('tab-workout'));
+      expect(textOf(tester, const Key('week-count')), '1 of 4 this week');
+      expect(textOf(tester, const Key('program-next')), 'Routine 1');
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('week-day-14')),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('week-day-15')),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsNothing,
+      );
+
+      await tapKey(tester, const Key('open-calendar'));
+      expect(textOf(tester, const Key('month-title')), 'December 2026');
+      expect(
+        textOf(tester, const Key('month-count')),
+        '1 workout completed this month',
+      );
+      await tapKey(tester, const Key('cal-day-14'));
+      expect(find.byKey(const Key('workout-details')), findsOneWidget);
+      expect(find.text('TEST Squat'), findsOneWidget);
+      expect(find.text('10, 9 reps'), findsOneWidget);
+      expect(find.text('105 kcal'), findsOneWidget);
+      // No delete (Allen, 2026-12-18).
+      expect(find.textContaining('Delete'), findsNothing);
+    });
+
+    testWidgets('Fitness profile not filled in: asks for it first', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository()..signedIn = true;
+      await startApp(
+        tester,
+        auth: auth,
+        workout: FakeWorkoutRepository(
+          program: const WorkoutProgram(onboardingCompleted: false),
+        ),
+      );
+      await tapKey(tester, const Key('tab-workout'));
+      expect(find.byKey(const Key('workout-needs-profile')), findsOneWidget);
+    });
+  });
+}

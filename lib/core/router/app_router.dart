@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:material_ui/material_ui.dart';
+
 import '../../admin/admin_start_screen.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/domain/pin_lock.dart';
@@ -20,6 +22,12 @@ import '../../features/profile/presentation/edit_section_screen.dart';
 import '../../features/profile/presentation/home_screen.dart';
 import '../../features/profile/presentation/profile_settings_screen.dart';
 import '../../features/profile/presentation/security_screens.dart';
+import '../../features/workout/presentation/calendar_screen.dart';
+import '../../features/workout/presentation/program_screen.dart';
+import '../../features/workout/presentation/routine_preview_screen.dart';
+import '../../features/workout/presentation/workout_session_screen.dart';
+import '../../features/workout/presentation/workout_tab_screen.dart';
+import '../widgets/app_shell.dart';
 import 'app_routes.dart';
 
 export 'app_routes.dart';
@@ -125,9 +133,85 @@ GoRouter buildRouter({
         path: AppRoutes.newPassword,
         builder: (context, state) => const NewPasswordScreen(),
       ),
+      // The bottom tabs (2.6). Each tab keeps its own place.
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.workout,
+                builder: (context, state) => const WorkoutTabScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.meals,
+                builder: (context, state) => const ComingSoonScreen(
+                  title: 'Meals',
+                  icon: Icons.restaurant,
+                  step: '2.7',
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.coach,
+                builder: (context, state) => const ComingSoonScreen(
+                  title: 'Coach',
+                  icon: Icons.smart_toy,
+                  step: '2.9',
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.reports,
+                builder: (context, state) => const ComingSoonScreen(
+                  title: 'Reports',
+                  icon: Icons.bar_chart,
+                  step: '2.8',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
-        path: AppRoutes.home,
-        builder: (context, state) => const HomeScreen(),
+        path: AppRoutes.workoutProgram,
+        builder: (context, state) => const ProgramScreen(),
+      ),
+      GoRoute(
+        path: '/workout-routine/:day',
+        redirect: (context, state) =>
+            int.tryParse(state.pathParameters['day'] ?? '') == null
+            ? AppRoutes.workout
+            : null,
+        builder: (context, state) => RoutinePreviewScreen(
+          dayNumber: int.parse(state.pathParameters['day']!),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.workoutSession,
+        builder: (context, state) => const WorkoutSessionScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.workoutCalendar,
+        builder: (context, state) => const CalendarScreen(),
       ),
       GoRoute(
         path: AppRoutes.saving,

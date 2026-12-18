@@ -1,6 +1,6 @@
 # FitAssist — System Specification
 
-Source of truth for features. Last updated: 2026-12-18 (step 2.5: Home, Profile & Settings, change email / password / PIN, photo).
+Source of truth for features. Last updated: 2026-12-18 (step 2.6: Workouts, bottom tab bar, Home workout cards).
 Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later · **[OPEN]** question not yet answered.
 
 ---
@@ -78,7 +78,9 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 - An account **without sign-up answers** (SPEC section 2) sees "Finish your fitness profile" on Home; it and sections 2–6 open the same 5 question steps, then every answer is saved at once (`save_onboarding()`).
 - Log Out asks first.
 
-**Home** (step 2.5; mockup 08): "Hey, [first name]!" with the profile photo (or initials) top-right, which opens Profile & Settings; the "Set up your PIN" card; the **Fitness Profile** card (height, latest weight, BMI + group, days/week, equipment, age, level badge; tap = Physical Characteristics) with a quick **Log Weight** button; **Calories Today**: eaten today (food log) out of today's target from the database (formulas 2–5), plus protein, carbs and fat targets. No workout or meal cards and no bottom tab bar yet (Allen, 2026-12-18): they come with 2.6 / 2.7 so no made-up numbers are shown.
+**Home** (step 2.5; mockup 08): "Hey, [first name]!" with the profile photo (or initials) top-right, which opens Profile & Settings; the "Set up your PIN" card; the **Fitness Profile** card (height, latest weight, BMI + group, days/week, equipment, age, level badge; tap = Physical Characteristics) with a quick **Log Weight** button; **Calories Today**: eaten today (food log) out of today's target from the database (formulas 2–5), plus protein, carbs and fat targets. Since 2.6, below the Fitness Profile card (placed like mockup 08): **Today's plan** (the real next routine, "Routine 2 of 3 • 11 exercises • 33 sets", Start workout; "Workout in progress" with Continue workout; "Workout done today ✓" with real minutes and kcal; "Rest day"; accounts without answers see "Finish your fitness profile") and **Workout Overview** (this week, Sunday to Saturday: workouts, kcal burned, minutes; 0 when empty). **No estimated minutes or calories before a workout** (Allen, 2026-12-18): the mockup's "16 mins • 165 Calories Burned" would be guesses; calories appear only after Workout Complete, from the database. Meal cards and the weekly calories card come with 2.7.
+
+**Bottom tab bar** (since 2.6, like the mockup): Home, Workout, Meals, Coach, Reports; the chosen tab is a white pill; no line on top (no thin outlines). Tabs whose part is not built yet show a plain "Coming in step 2.x" page. Back on another tab goes to Home.
 
 ## 4. Workouts
 - Coach's programs: **Beginner (1 routine), Intermediate (2), Advanced (3)**, each in a bodyweight and a dumbbell version → **12 routines**. Source: `Workout-Alternatives-FitAssist.pdf`.
@@ -89,16 +91,27 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
   - Targets come as ranges ("8–10"), per side ("12 each leg/side/arm") or holds ("30–45 seconds"). Stored as min, max, unit (reps or seconds) and a per-side flag.
   - **Superman Hold** values (12/15/20) are **seconds**.
   - Beginner dumbbell Bicycle Crunch: the PDF says "12" while bodyweight says "12 each side"; decided **12 each side** (Allen, 2026-12-17), matching every other level.
-  - [OPEN] Pre-filled reps for a range: proposed = top of the range.
+  - **Pre-filled value for a range = the top of the range** (decided 2026-12-18, Allen): "8–10" shows 10; a hold "30–45 s" counts down from 45.
 - **No assessment**; the user picks the level. Goal does not change the routine.
 - **No weekday scheduling**: routines repeat in sequence; a missed session is simply next. No rest-day cards at 7 days/week. No training on rest days.
-  - [LATER] Exact rest-day rule (depends on days/week).
+  - **Rest-day rule = a weekly limit** (decided 2026-12-18, Allen): a week is **Sunday to Saturday** (Philippine dates). The user may train on any day until they have done "days per week" workouts that week; after that the rest of the week is rest days ("Rest day" on Home and the Workout tab, Start blocked). At 7 days/week there are no rest days. Checked by the app and by the database (`save_workout()`).
 - **Pain rules**: per exercise and pain area → **allow / replace / remove**. Written by our team (not the coach) and managed by the admin. If a replacement is itself blocked by another of the user's pain areas → **remove** it. [PENDING] the rules themselves.
+  - **Not in 2.6** (Allen, 2026-12-18): every exercise is allowed until the rules and the replacements list arrive (the same as what users get while the rules table is empty). To do then: one step between "load the routine" and "show the exercises", likely with the Web Admin pain-rules page. Still open: how many reps a rep exercise gets when it replaces a hold.
 - **Workout screen**: one set per screen → Next → **30 s rest timer** (+10 s, Skip) → … → Workout Complete. Reps pre-filled with the target and adjustable; holds get a countdown. A drag handle reorders exercises **for that session only**; no swap button.
-- **One completed workout per day.** Calendar with check marks.
+  - Decided for 2.6 (Allen, 2026-12-18):
+    - **Only the next routine can be started**; the others can be looked at (Workout tab → My Program).
+    - **Holds**: tap Start; the countdown starts at the top of the range. At 0 the phone **rings** (its own notification sound; quiet when the phone is on silent; **no vibration**) and the full time is saved. "Stop" early saves the seconds really held (at least 1 s). The rest timer rings the same way when it ends; there is no rest after the last set.
+    - **No skips**: reps go down to 1, not 0; there is no skip-exercise button.
+    - **"‹ Previous set"** goes back to change a number.
+    - **Dumbbells**: only the user's own dumbbells (from onboarding) can be picked; the weight used last time for that exercise is chosen first, else the lightest.
+    - **✕ / Back** asks "End workout? Nothing will be saved." Until then the workout is kept on the phone (closing the app and opening it again continues it, "Continue workout"); timers use real time.
+    - The screen stays on during a workout.
+    - **Workout Complete** shows kcal burned (worked out by the database), minutes, body weight and MET.
+- **One completed workout per day.** Calendar with check marks (this week's strip on the Workout tab, and a month calendar; tapping a checked day shows that workout's sets).
+  - **Workout Overview** (Home and Workout tab) counts **this week** (Sunday to Saturday): workouts, kcal, minutes (real minutes, not capped).
 - **Calories burned** = MET × body weight (kg) × hours. MET 3.0 bodyweight, 3.5 dumbbell. Weight and MET saved on the log.
   - Hours = real time from the first set to Workout Complete (decided 2026-12-17). For calories, at most **3 hours** are counted (decided 2026-12-17), so an app left open doesn't give huge numbers; the real start and end times are still saved.
-  - The workout's date is the Philippine date of Workout Complete. Weight = latest weight on or before that day. A workout log can be deleted, not edited.
+  - The workout's date is the Philippine date of Workout Complete. Weight = latest weight on or before that day. A workout log **cannot be deleted or edited** (Allen, 2026-12-18: no delete feature; the database does not allow it either, so "one per day" and the weekly limit cannot be got around). Deleting the account still removes all workouts.
   - Routine position (`next_routine_day` on the profile) moves 1 → 2 → 3 → 1 after each workout; changing fitness level resets it to 1; changing equipment keeps it.
 
 ## 5. Meals
@@ -196,6 +209,6 @@ Notes: age = full years from birthdate on the Philippine date. Weight = latest w
 
 ## 13. Decided later
 - Supabase project creation (guided during setup step 1.2)
-- Rest-day rule
+- ~~Rest-day rule~~ decided 2026-12-18 (weekly limit, section 4)
 - Admin creation / sign-up page
 - RAG knowledge documents and loading

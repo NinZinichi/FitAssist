@@ -12,8 +12,20 @@ abstract final class AppRoutes {
   // Right after a correct reset code
   static const newPassword = '/new-password';
 
-  // Signed in
+  // Signed in: the bottom tabs (2.6)
   static const home = '/home';
+  static const workout = '/workout';
+  static const meals = '/meals';
+  static const coach = '/coach';
+  static const reports = '/reports';
+
+  // Workouts (2.6), shown above the tab bar
+  static const workoutProgram = '/workout-program';
+  static const workoutSession = '/workout-session';
+  static const workoutCalendar = '/workout-calendar';
+
+  /// One routine's exercises: /workout-routine/2.
+  static String workoutRoutine(int day) => '/workout-routine/$day';
 
   /// Right after the sign-up code: saving the onboarding answers.
   static const saving = '/saving';

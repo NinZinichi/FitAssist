@@ -1,5 +1,7 @@
 package com.fitassist.fitassist
 
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.SystemClock
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
@@ -25,6 +27,29 @@ class MainActivity : FlutterActivity() {
                             "bootCount" to bootCount,
                         )
                     )
+                } else {
+                    result.notImplemented()
+                }
+            }
+
+        // Workout timers (step 2.6): when a rest timer or a hold countdown
+        // ends, play the phone's own notification sound. It is a
+        // notification sound, so it stays quiet when the phone is on silent.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "fitassist/sound")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "ring") {
+                    try {
+                        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                        val ringtone = RingtoneManager.getRingtone(applicationContext, uri)
+                        ringtone?.audioAttributes = AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                        ringtone?.play()
+                        result.success(ringtone != null)
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
                 } else {
                     result.notImplemented()
                 }

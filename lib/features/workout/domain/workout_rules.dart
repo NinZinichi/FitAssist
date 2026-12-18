@@ -1,0 +1,149 @@
+import 'workout_models.dart';
+
+/// What today's plan card shows.
+enum PlanState {
+  /// The fitness profile is not filled in yet.
+  needsProfile,
+
+  /// No routine found for the user's level and equipment.
+  noRoutine,
+
+  /// A workout was started and not finished (kept on the phone).
+  inProgress,
+
+  /// Today's workout is done (one per day).
+  doneToday,
+
+  /// This week's workouts are done (weekly limit = rest-day rule).
+  restDay,
+
+  /// The next routine can be started.
+  ready,
+}
+
+class TodayPlan {
+  const TodayPlan({
+    required this.state,
+    this.next,
+    this.routineCount = 0,
+    this.todayLog,
+    this.doneThisWeek = 0,
+    this.daysPerWeek,
+  });
+
+  final PlanState state;
+  final Routine? next;
+  final int routineCount;
+  final WorkoutLog? todayLog;
+  final int doneThisWeek;
+  final int? daysPerWeek;
+}
+
+/// This week's totals for the "Workout Overview" card.
+class WeekOverview {
+  const WeekOverview({
+    required this.workouts,
+    required this.calories,
+    required this.minutes,
+  });
+
+  final int workouts;
+  final double calories;
+
+  /// Whole minutes of real time spent.
+  final int minutes;
+}
+
+/// The workout rules (SPEC section 4, decisions 2026-12-18).
+abstract final class WorkoutRules {
+  /// Rest timer between sets.
+  static const rest = Duration(seconds: 30);
+
+  /// "+10 s" on the rest timer.
+  static const restExtra = Duration(seconds: 10);
+
+  /// Reps can be set from 1 (no skipping) up to this.
+  static const maxReps = 300;
+
+  /// The week's Sunday (weeks run Sunday to Saturday, like the mockup's
+  /// calendar). [day] is a Philippine calendar day.
+  static DateTime weekStart(DateTime day) =>
+      DateTime.utc(day.year, day.month, day.day - day.weekday % 7);
+
+  static bool sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// Logs from [from] to [to], both days included.
+  static List<WorkoutLog> between(
+    List<WorkoutLog> logs,
+    DateTime from,
+    DateTime to,
+  ) => [
+    for (final l in logs)
+      if (!l.date.isBefore(from) && !l.date.isAfter(to)) l,
+  ];
+
+  static List<WorkoutLog> thisWeek(List<WorkoutLog> logs, DateTime today) {
+    final start = weekStart(today);
+    return between(logs, start, start.add(const Duration(days: 6)));
+  }
+
+  /// Today's plan. Rest-day rule (Allen, 2026-12-18): a weekly limit of
+  /// "days per week" workouts, Sunday to Saturday; at 7 days/week there
+  /// are no rest days. One workout per day.
+  static TodayPlan plan({
+    required WorkoutProgram? program,
+    required List<WorkoutLog> logs,
+    required DateTime today,
+    bool hasSession = false,
+  }) {
+    if (program == null || !program.ready) {
+      return const TodayPlan(state: PlanState.needsProfile);
+    }
+    final next = program.nextRoutine;
+    final week = thisWeek(logs, today);
+    WorkoutLog? todayLog;
+    for (final l in week) {
+      if (sameDay(l.date, today)) todayLog = l;
+    }
+    final days = program.daysPerWeek;
+    final PlanState state;
+    if (next == null) {
+      state = PlanState.noRoutine;
+    } else if (hasSession) {
+      state = PlanState.inProgress;
+    } else if (todayLog != null) {
+      state = PlanState.doneToday;
+    } else if (days != null && week.length >= days) {
+      state = PlanState.restDay;
+    } else {
+      state = PlanState.ready;
+    }
+    return TodayPlan(
+      state: state,
+      next: next,
+      routineCount: program.routines.length,
+      todayLog: todayLog,
+      doneThisWeek: week.length,
+      daysPerWeek: days,
+    );
+  }
+
+  static WeekOverview overview(List<WorkoutLog> logs, DateTime today) {
+    final week = thisWeek(logs, today);
+    final seconds = week.fold<int>(0, (s, l) => s + l.duration.inSeconds);
+    return WeekOverview(
+      workouts: week.length,
+      calories: week.fold(0.0, (s, l) => s + l.caloriesBurned),
+      minutes: seconds ~/ 60,
+    );
+  }
+
+  /// Weight pre-selected on a dumbbell set: the one used last time for
+  /// this exercise when the user still owns it, else the lightest.
+  static double? defaultDumbbell(List<double> owned, double? lastUsed) {
+    if (owned.isEmpty) return null;
+    if (lastUsed != null && owned.contains(lastUsed)) return lastUsed;
+    return owned.reduce((a, b) => a < b ? a : b);
+  }
+}
