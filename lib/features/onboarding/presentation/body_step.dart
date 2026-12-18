@@ -122,93 +122,116 @@ class _BodyStepState extends State<BodyStep> {
           ],
         ),
         const SizedBox(height: 18),
-        const SectionLabel('Birthdate'),
-        const SizedBox(height: 6),
-        _BirthdateBox(
-          birthdate: d.birthdate,
-          age: d.birthdate == null ? null : PhDate.ageOn(d.birthdate!, today),
-          error: birthdateError,
-          onTap: _pickBirthdate,
-        ),
-        const SizedBox(height: 16),
+        // Mockup 03: Age | Height | Weight in one row (Birthdate replaces Age).
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SectionLabel('Height'),
-            const Spacer(),
-            _UnitSwitch(unit: d.heightUnit, onChanged: _setUnit),
+            Expanded(
+              child: _FieldColumn(
+                label: 'Birthdate',
+                child: _BirthdateBox(
+                  birthdate: d.birthdate,
+                  age: d.birthdate == null
+                      ? null
+                      : PhDate.ageOn(d.birthdate!, today),
+                  error: birthdateError,
+                  onTap: _pickBirthdate,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _FieldColumn(
+                label: 'Height',
+                child: d.heightUnit == 'cm'
+                    ? _NumberBox(
+                        fieldKey: const Key('height-cm'),
+                        controller: _cm,
+                        hint: 'e.g. 165',
+                        suffix: 'cm',
+                        decimal: true,
+                        error: heightError,
+                        onChanged: (v) {
+                          _touched.add('height');
+                          flow.edit((d) => d.heightCmText = v);
+                        },
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _NumberBox(
+                              fieldKey: const Key('height-ft'),
+                              controller: _ft,
+                              hint: '5',
+                              suffix: 'ft',
+                              compact: true,
+                              maxLength: 1,
+                              error: heightError,
+                              onChanged: (v) {
+                                _touched.add('height');
+                                flow.edit((d) => d.feetText = v);
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: _NumberBox(
+                              fieldKey: const Key('height-in'),
+                              controller: _in,
+                              hint: '7',
+                              suffix: 'in',
+                              compact: true,
+                              maxLength: 2,
+                              error: heightError == null ? null : '',
+                              onChanged: (v) {
+                                _touched.add('height');
+                                flow.edit((d) => d.inchesText = v);
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _FieldColumn(
+                label: 'Weight',
+                child: _NumberBox(
+                  fieldKey: const Key('weight'),
+                  controller: _kg,
+                  hint: 'e.g. 60',
+                  suffix: 'kg',
+                  decimal: true,
+                  compact: true,
+                  error: weightError,
+                  onChanged: (v) {
+                    _touched.add('weight');
+                    flow.edit((d) => d.weightText = v);
+                  },
+                ),
+              ),
+            ),
           ],
         ),
-        const SizedBox(height: 6),
-        if (d.heightUnit == 'cm')
-          _NumberBox(
-            fieldKey: const Key('height-cm'),
-            controller: _cm,
-            hint: 'e.g. 165',
-            suffix: 'cm',
-            decimal: true,
-            error: heightError,
-            onChanged: (v) {
-              _touched.add('height');
-              flow.edit((d) => d.heightCmText = v);
-            },
-          )
-        else
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _NumberBox(
-                  fieldKey: const Key('height-ft'),
-                  controller: _ft,
-                  hint: 'e.g. 5',
-                  suffix: 'ft',
-                  maxLength: 1,
-                  error: heightError,
-                  onChanged: (v) {
-                    _touched.add('height');
-                    flow.edit((d) => d.feetText = v);
-                  },
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _NumberBox(
-                  fieldKey: const Key('height-in'),
-                  controller: _in,
-                  hint: 'e.g. 5',
-                  suffix: 'in',
-                  maxLength: 2,
-                  error: heightError == null ? null : '',
-                  onChanged: (v) {
-                    _touched.add('height');
-                    flow.edit((d) => d.inchesText = v);
-                  },
-                ),
-              ),
-            ],
-          ),
-        if (d.heightUnit == 'ft' && d.heightProblem == null) ...[
-          const SizedBox(height: 6),
-          Text(
-            'Saved as ${BodyMath.trim1(d.heightCm!)} cm',
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-          ),
-        ],
-        const SizedBox(height: 16),
-        const SectionLabel('Weight'),
-        const SizedBox(height: 6),
-        _NumberBox(
-          fieldKey: const Key('weight'),
-          controller: _kg,
-          hint: 'e.g. 60',
-          suffix: 'kg',
-          decimal: true,
-          error: weightError,
-          onChanged: (v) {
-            _touched.add('weight');
-            flow.edit((d) => d.weightText = v);
-          },
+        const SizedBox(height: 8),
+        Center(
+          child: _UnitSwitch(unit: d.heightUnit, onChanged: _setUnit),
         ),
+        if (d.heightUnit == 'ft' && d.heightProblem == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Center(
+              child: Text(
+                'Saved as ${BodyMath.trim1(d.heightCm!)} cm',
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ),
         const SizedBox(height: 20),
         BmiCard(bmi: d.bmi),
       ],
@@ -232,8 +255,8 @@ class _BirthdateBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = birthdate == null
-        ? 'Choose your birthdate'
-        : '${DateFormat('MMMM d, y').format(birthdate!)}  ·  $age years old';
+        ? "Choose your birthdate"
+        : "${DateFormat('MMM d, y').format(birthdate!)}\n$age years old";
     return InkWell(
       key: const Key('birthdate'),
       onTap: onTap,
@@ -255,8 +278,9 @@ class _BirthdateBox extends StatelessWidget {
         ),
         child: Text(
           text,
+          maxLines: 2,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
             color: birthdate == null ? AppColors.textFaint : AppColors.text,
           ),
@@ -320,6 +344,7 @@ class _NumberBox extends StatelessWidget {
     this.decimal = false,
     this.maxLength = 5,
     this.error,
+    this.compact = false,
   });
 
   final Key fieldKey;
@@ -330,6 +355,9 @@ class _NumberBox extends StatelessWidget {
   final bool decimal;
   final int maxLength;
   final String? error;
+
+  /// Smaller side padding, for boxes in a narrow column.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -352,8 +380,8 @@ class _NumberBox extends StatelessWidget {
         isDense: true,
         suffixText: suffix,
         suffixStyle: const TextStyle(color: AppColors.textMuted),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: compact ? 10 : 14,
           vertical: 14,
         ),
       ),
@@ -475,5 +503,19 @@ class _Tick extends StatelessWidget {
         style: const TextStyle(color: AppColors.textFaint, fontSize: 10),
       ),
     ),
+  );
+}
+
+/// A label above one box in the Birthdate | Height | Weight row.
+class _FieldColumn extends StatelessWidget {
+  const _FieldColumn({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [SectionLabel(label), const SizedBox(height: 6), child],
   );
 }
