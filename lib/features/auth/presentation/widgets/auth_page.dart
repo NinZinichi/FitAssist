@@ -15,6 +15,7 @@ class AuthPage extends StatelessWidget {
     this.stepLabel,
     this.belowTitle,
     this.subtitle,
+    this.bottom,
   });
 
   final String title;
@@ -26,60 +27,91 @@ class AuthPage extends StatelessWidget {
   final Widget? belowTitle;
   final String? subtitle;
 
+  /// Kept at the bottom of the screen (e.g. the Next button), so it stays
+  /// in the same place on every step. When the page is longer than the
+  /// screen it simply follows the content.
+  final List<Widget>? bottom;
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final top = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (onBack != null || stepLabel != null)
+          Row(
             children: [
-              if (onBack != null || stepLabel != null)
-                Row(
-                  children: [
-                    if (onBack != null) BackPill(onPressed: onBack!),
-                    const Spacer(),
-                    if (stepLabel != null)
-                      Text(
-                        stepLabel!,
-                        style: const TextStyle(
-                          color: AppColors.accent,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                  ],
-                ),
-              if (belowTitle != null) ...[
-                const SizedBox(height: 14),
-                belowTitle!,
-              ],
-              const SizedBox(height: 18),
-              GradientText(
-                title,
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 8),
+              if (onBack != null) BackPill(onPressed: onBack!),
+              const Spacer(),
+              if (stepLabel != null)
                 Text(
-                  subtitle!,
+                  stepLabel!,
                   style: const TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 14,
-                    height: 1.4,
+                    color: AppColors.accent,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-              ],
-              const SizedBox(height: 20),
-              ...children,
             ],
           ),
+        if (belowTitle != null) ...[const SizedBox(height: 14), belowTitle!],
+        const SizedBox(height: 18),
+        GradientText(
+          title,
+          style: const TextStyle(
+            fontSize: 26,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+          ),
         ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            subtitle!,
+            style: const TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 14,
+              height: 1.4,
+            ),
+          ),
+        ],
+        const SizedBox(height: 20),
+        ...children,
+      ],
+    );
+    final b = bottom;
+    return Scaffold(
+      body: SafeArea(
+        child: b == null
+            ? SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                child: top,
+              )
+            // At least one screen tall: the form at the top, the bottom part
+            // pushed to the bottom edge (or right after a long form).
+            : LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: (box.maxHeight - 40).clamp(0, double.infinity),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        top,
+                        Padding(
+                          padding: const EdgeInsets.only(top: 24),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: b,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
       ),
     );
   }

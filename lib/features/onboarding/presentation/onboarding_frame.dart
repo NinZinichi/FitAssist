@@ -65,9 +65,7 @@ class _OnboardingFrameState extends State<OnboardingFrame> {
           ? 'Step $step of ${SignUpDraft.lastStep}'
           : null,
       belowTitle: flow.showsProgress ? StepProgress(step: step) : null,
-      children: [
-        ...widget.children,
-        const SizedBox(height: 24),
+      bottom: [
         MissingHint(missing),
         if (_error != null) ...[
           FormMessage(_error!),
@@ -80,6 +78,7 @@ class _OnboardingFrameState extends State<OnboardingFrame> {
           onPressed: missing == null ? _main : null,
         ),
       ],
+      children: widget.children,
     );
   }
 }

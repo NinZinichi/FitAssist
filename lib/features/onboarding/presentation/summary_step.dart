@@ -70,6 +70,31 @@ class _SummaryStepState extends State<SummaryStep> {
       onBack: flow.back,
       stepLabel: 'Step ${SignUpDraft.lastStep} of ${SignUpDraft.lastStep}',
       belowTitle: const StepProgress(step: SignUpDraft.lastStep),
+      bottom: [
+        if (_error != null) ...[
+          FormMessage(_error!),
+          const SizedBox(height: 12),
+          if (emailTaken) ...[
+            SecondaryButton(
+              label: 'Change email',
+              onPressed: () => flow.goToStep(1),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ],
+        GradientButton(
+          key: const Key('finish'),
+          label: 'Finish',
+          busy: _busy,
+          onPressed: _finish,
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'We will email you a 6-digit code to confirm your email.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+        ),
+      ],
       children: [
         Panel(
           child: Column(
@@ -156,30 +181,6 @@ class _SummaryStepState extends State<SummaryStep> {
               _Line('Food Allergies', _allergyText(d)),
             ],
           ),
-        ),
-        const SizedBox(height: 24),
-        if (_error != null) ...[
-          FormMessage(_error!),
-          const SizedBox(height: 12),
-          if (emailTaken) ...[
-            SecondaryButton(
-              label: 'Change email',
-              onPressed: () => flow.goToStep(1),
-            ),
-            const SizedBox(height: 12),
-          ],
-        ],
-        GradientButton(
-          key: const Key('finish'),
-          label: 'Finish',
-          busy: _busy,
-          onPressed: _finish,
-        ),
-        const SizedBox(height: 10),
-        const Text(
-          'We will email you a 6-digit code to confirm your email.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.textFaint, fontSize: 12),
         ),
       ],
     );

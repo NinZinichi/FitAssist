@@ -180,6 +180,35 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       onBack: _leave,
       stepLabel: 'Step 1 of 7',
       belowTitle: const StepProgress(step: 1),
+      bottom: [
+        if (_serverError != null) ...[
+          FormMessage(_serverError!),
+          const SizedBox(height: 14),
+          if (_serverError == AuthMessages.emailTaken) ...[
+            SecondaryButton(label: 'Log In', onPressed: _toLogIn),
+            const SizedBox(height: 14),
+          ],
+        ],
+        GradientButton(label: 'Continue', busy: _busy, onPressed: _submit),
+        const SizedBox(height: 14),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const Text(
+              'Already have an account?',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+            ),
+            TextButton(
+              onPressed: _toLogIn,
+              child: const Text(
+                'Log In',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+      ],
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,34 +299,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           error: _show(_confirmError),
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => _submit(),
-        ),
-        const SizedBox(height: 20),
-        if (_serverError != null) ...[
-          FormMessage(_serverError!),
-          const SizedBox(height: 14),
-          if (_serverError == AuthMessages.emailTaken) ...[
-            SecondaryButton(label: 'Log In', onPressed: _toLogIn),
-            const SizedBox(height: 14),
-          ],
-        ],
-        GradientButton(label: 'Continue', busy: _busy, onPressed: _submit),
-        const SizedBox(height: 14),
-        Wrap(
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const Text(
-              'Already have an account?',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-            ),
-            TextButton(
-              onPressed: _toLogIn,
-              child: const Text(
-                'Log In',
-                style: TextStyle(fontWeight: FontWeight.w800),
-              ),
-            ),
-          ],
         ),
       ],
     );
