@@ -122,6 +122,11 @@ class _BodyStepState extends State<BodyStep> {
           ],
         ),
         const SizedBox(height: 18),
+        // Height unit at the top, centred over the Height column.
+        Center(
+          child: _UnitSwitch(unit: d.heightUnit, onChanged: _setUnit),
+        ),
+        const SizedBox(height: 10),
         // Mockup 03: Age | Height | Weight in one row (Birthdate replaces Age).
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,10 +220,6 @@ class _BodyStepState extends State<BodyStep> {
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        Center(
-          child: _UnitSwitch(unit: d.heightUnit, onChanged: _setUnit),
-        ),
         if (d.heightUnit == 'ft' && d.heightProblem == null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -254,9 +255,7 @@ class _BirthdateBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = birthdate == null
-        ? "Choose your birthdate"
-        : "${DateFormat('MMM d, y').format(birthdate!)}\n$age years old";
+    final b = birthdate;
     return InkWell(
       key: const Key('birthdate'),
       onTap: onTap,
@@ -266,25 +265,46 @@ class _BirthdateBox extends StatelessWidget {
         decoration: InputDecoration(
           isDense: true,
           errorText: error,
+          errorMaxLines: 3,
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: 14,
+            horizontal: 10,
             vertical: 14,
           ),
-          suffixIcon: const Icon(
-            Icons.calendar_today_outlined,
-            size: 18,
-            color: AppColors.textMuted,
-          ),
         ),
-        child: Text(
-          text,
-          maxLines: 2,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: birthdate == null ? AppColors.textFaint : AppColors.text,
-          ),
-        ),
+        // Narrow box: the date on one line (shrinks to fit), age below.
+        child: b == null
+            ? const Text(
+                'Choose',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textFaint,
+                ),
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      DateFormat('MMM d, y').format(b),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '$age yrs old',
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }

@@ -167,7 +167,7 @@ void main() {
         expect(find.text('Choose your birthdate'), findsWidgets);
         await pickBirthdate(tester, '06/15/2001');
         expect(find.textContaining('Jun 15, 2001'), findsOneWidget);
-        expect(find.textContaining('years old'), findsOneWidget);
+        expect(find.textContaining('yrs old'), findsOneWidget);
 
         await type(tester, 'height-cm', '170');
         await type(tester, 'weight', '70');
