@@ -9,9 +9,11 @@ import '../../features/auth/presentation/enter_pin_screen.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/log_in_screen.dart';
 import '../../features/auth/presentation/new_password_screen.dart';
-import '../../features/auth/presentation/sign_up_screen.dart';
 import '../../features/auth/presentation/verify_code_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
+import '../../features/onboarding/domain/sign_up_flow.dart';
+import '../../features/onboarding/presentation/saving_screen.dart';
+import '../../features/onboarding/presentation/sign_up_flow_screen.dart';
 import '../widgets/temporary_home_screen.dart';
 import 'app_routes.dart';
 
@@ -23,19 +25,31 @@ export 'app_routes.dart';
 /// right after a reset code -> New Password; signed in -> Home.
 /// PIN (SPEC section 2): when this phone has the account's PIN and it was
 /// not entered yet -> Enter PIN (or its code screen, or Set a New PIN).
+/// Sign-up (2.4): answers left on the phone -> the app opens at the step
+/// the user stopped at (or at the code screen after Finish); right after
+/// the sign-up code -> Saving, then Home.
 GoRouter buildRouter({
   required AuthRepository auth,
   required PinLock pin,
+  required SignUpFlow signUp,
   bool isWeb = kIsWeb,
 }) {
   // The code screen's details (email, sign-up or reset). The screen map can
   // drop them when it rebuilds, so the last ones are kept here.
-  VerifyCodeArgs? codeArgs;
+  VerifyCodeArgs? codeArgs = signUp.codeSent
+      ? VerifyCodeArgs(email: signUp.email, purpose: CodePurpose.signUp)
+      : null;
   VerifyCodeArgs? pinCodeArgs;
 
   return GoRouter(
-    initialLocation: isWeb ? AppRoutes.admin : AppRoutes.welcome,
-    refreshListenable: Listenable.merge([auth, pin]),
+    initialLocation: isWeb
+        ? AppRoutes.admin
+        : signUp.codeSent
+        ? AppRoutes.verifyCode
+        : signUp.hasDraft
+        ? AppRoutes.signUp
+        : AppRoutes.welcome,
+    refreshListenable: Listenable.merge([auth, pin, signUp]),
     redirect: (context, state) {
       final at = state.matchedLocation;
       if (isWeb) return at == AppRoutes.admin ? null : AppRoutes.admin;
@@ -54,9 +68,13 @@ GoRouter buildRouter({
             ? null
             : AppRoutes.pinEnter;
       }
+      if (signUp.needsSaveFor(auth.currentEmail)) {
+        return at == AppRoutes.saving ? null : AppRoutes.saving;
+      }
       if (AppRoutes.signedOut.contains(at) ||
           at == AppRoutes.newPassword ||
           at == AppRoutes.admin ||
+          at == AppRoutes.saving ||
           at == AppRoutes.pinEnter ||
           at == AppRoutes.pinCode ||
           at == AppRoutes.pinNew) {
@@ -71,7 +89,7 @@ GoRouter buildRouter({
       ),
       GoRoute(
         path: AppRoutes.signUp,
-        builder: (context, state) => const SignUpScreen(),
+        builder: (context, state) => const SignUpFlowScreen(),
       ),
       GoRoute(
         path: AppRoutes.logIn,
@@ -105,6 +123,10 @@ GoRouter buildRouter({
       GoRoute(
         path: AppRoutes.home,
         builder: (context, state) => const TemporaryHomeScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.saving,
+        builder: (context, state) => const SavingScreen(),
       ),
       GoRoute(
         path: AppRoutes.pinCreate,

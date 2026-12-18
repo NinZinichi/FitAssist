@@ -72,6 +72,16 @@ class SupabaseAuthRepository extends AuthRepository {
   }
 
   @override
+  Future<bool> isEmailTaken(String email) => _run(
+    () async =>
+        (await _client.rpc<dynamic>(
+          'email_is_taken',
+          params: {'p_email': email.trim()},
+        )) ==
+        true,
+  );
+
+  @override
   Future<void> signUp(SignUpDetails d) => _run(() async {
     final res = await _auth.signUp(
       email: d.email.trim(),

@@ -47,8 +47,9 @@ if ($found -or $riskyNames) {
 Write-Host ''
 Write-Host '== 3) Supabase security advisor ==' -ForegroundColor Cyan
 # Known and intended (see docs/PROGRESS.md): signed-in users may call is_admin() and ensure_daily_target();
-# both only act for the person calling them.
-$intended = @('is_admin', 'ensure_daily_target')
+# both only act for the person calling them. Step 2.4: anyone may call email_is_taken() (yes/no only)
+# and search_foods_public() (public FNRI food names only), Allen's decisions 2026-12-18.
+$intended = @('is_admin', 'ensure_daily_target', 'email_is_taken', 'search_foods_public')
 $json = (& supabase db advisors --remote --type security 2>$null) | Out-String
 $start = $json.IndexOf('{')
 if ($start -lt 0) {

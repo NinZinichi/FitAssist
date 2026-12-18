@@ -10,7 +10,7 @@ import 'gradient_text.dart';
 import 'secondary_button.dart';
 
 /// Temporary screen after signing in (step 2.2).
-/// Onboarding (2.4) and the real Home (2.5) replace it.
+/// The real Home (2.5) replaces it.
 class TemporaryHomeScreen extends ConsumerWidget {
   const TemporaryHomeScreen({super.key});
 
@@ -52,7 +52,7 @@ class TemporaryHomeScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        'Onboarding and Home come in steps 2.4 and 2.5',
+                        'The real Home comes in step 2.5',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: AppColors.textFaint,

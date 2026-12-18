@@ -1,6 +1,6 @@
 # FitAssist — System Specification
 
-Source of truth for features. Last updated: 2026-12-17 (mockup file changed to fitassist_mobile_app_updated.html).
+Source of truth for features. Last updated: 2026-12-18 (step 2.4: sign-up order, 3 goals, "None" grays out, email check).
 Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later · **[OPEN]** question not yet answered.
 
 ---
@@ -31,6 +31,8 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 - **Admin accounts on Android** (decided 2026-12-17): blocked. The phone app signs an admin out with "Admin accounts use the Web Admin, not the phone app." (also when a saved sign-in turns out to be an admin).
 - [LATER] How the admin account is created (SQL vs. sign-up page).
 - **Sign up** (decided 2026-12-17): first name, middle name (optional), last name, contact number, email, password + confirm. Contact number is **required**: Philippine mobile, 11 digits starting with 09, shown as 09XX-XXX-XXXX, saved as the 11 digits. Users stay signed in after closing the app until they log out.
+- **Sign-up order** (decided 2026-12-18): Create Account (Step 1) â onboarding questions (Steps 2â6) â summary "Your Fitness Profile" (Step 7) â **Finish** â 6-digit email code â answers saved â Home. The account is made only when Finish is tapped (the code email is sent then); after the right code, every answer is saved in one go (`save_onboarding()`). Back works on every step (Step 2 â Create Account, still filled in; the code screen â the summary). The answers wait in the phone's locked storage (flutter_secure_storage) until saved, so closing the app halfway continues where the user stopped (or at the code screen after Finish); they are removed once saved, or when the user leaves sign-up (Back on Create Account asks first, or Log In instead). No other fallback (Allen's decision 2026-12-18): if the code is entered on a different phone than the answers, that account has no onboarding answers and the user fills them in later in Profile & Settings.
+- **Email already used** (decided 2026-12-18): checked on Create Account when Continue is tapped ("An account with this email already exists. Log in instead." + Log In button), using `email_is_taken()`, a yes/no question anyone may ask before signing in. Only confirmed accounts count. **Privacy note (accepted by Allen):** anyone can learn whether an email has a FitAssist account, but nothing else about it. Checked again at Finish in case the email was taken meanwhile ("Change email" goes back to Step 1, answers kept).
 
 ## 3. Onboarding and profile
 **Onboarding inputs**: sex, birthdate (18+), height, weight, activity level, fitness level, equipment (with dumbbell weights), days per week (3–7), pain areas, allergies, goal. Profile also has **first name, middle name (optional), last name** (decided 2026-12-17, matches the mockup) and contact number. Full name = first + middle + last, used e.g. for "Generated for [Full Name]". `onboarding_completed` marks a finished onboarding.
@@ -56,9 +58,11 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
   1. a weight picker on dumbbell sets, limited to their dumbbells, last-used weight pre-selected;
   2. saving the weight used per set (for progress/reports).
   Not used for suggested weights or calories.
-- **Goal**: fat loss, muscle gain, endurance, general fitness. Goal changes nutrition targets only, not the routine.
-- **Pain areas**: knee, lower back, shoulder, wrist/elbow, neck/upper back, ankle/foot, hip, or none.
-- **Allergies**: seafood, eggs, dairy, peanuts, soy/gluten, none, or **Others** — the user types the allergy name, then can search the food list and select foods to avoid (no warning; selecting foods is not required).
+- **Goal** (changed 2026-12-18, Endurance removed): general fitness, muscle gain, fat loss (shown in that order). Goal changes nutrition targets only, not the routine.
+- **Pain areas**: knee, lower back, shoulder, wrist/elbow, neck/upper back, ankle/foot, hip, or none. Picking **None** grays out the others so they can't be tapped; tapping None again turns them back on (decided 2026-12-18).
+- **Allergies**: seafood, eggs, dairy, peanuts, soy/gluten, none, or **Others** — the user types the allergy name, then can search the food list and select foods to avoid (no warning; selecting foods is not required). Picking **None** grays out every other allergy choice, Others included (decided 2026-12-18). Because the account doesn't exist yet on Step 5, the food search works before signing in through `search_foods_public()` (food id, English and Filipino name only, max 30 results; Allen's decision 2026-12-18).
+- **Summary (Step 7)** shows name, sex, age, height, weight, fitness level, BMI, activity, schedule, equipment (and dumbbells), goal, pain areas and allergies. **No daily calories** there (decided 2026-12-18): only the database works them out, after the account exists; they appear on Home (2.5).
+- **Onboarding limits** (same as the database): height 100â250 cm (ft/in: 3 ft 4 in to 8 ft 2 in), weight 25â300 kg, one decimal; dumbbell weights 0.5â100 kg each, no repeats, at most 20, at least 1 with "Bodyweight + Dumbbells" (quick picks 1, 2, 3, 5, 8, 10, 12, 15, 20 kg, or type another). Nothing is pre-chosen; Next works only when the step is answered.
 - **Weight history** is kept (each weight change saved with a date); the profile shows the latest.
 
 **Profile & Settings** (top-right avatar):
@@ -110,7 +114,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 - **Deleting a food**: food logs keep their snapshot (their food link becomes empty). Deleting a food used in a dish is blocked until it is removed from the dish.
 
 ## 6. Daily targets  [PENDING nutritionist-dietitian approval]
-- Calories = **Mifflin-St Jeor BMR × activity factor**, then by goal: fat loss **−500**, muscle gain **+250**, endurance / general **0**.
+- Calories = **Mifflin-St Jeor BMR × activity factor**, then by goal: fat loss **−500**, muscle gain **+250**, general fitness **0**.
   - No deficit if **BMI < 18.5**. Never below **BMR**.
   - When saved (decided 2026-12-17): the first time the user opens the app that day (`ensure_daily_target`). If weight or profile changes that same day, today's target is worked out again. Past days never change. A day the app wasn't opened has no saved target. The database does the math; users can't type targets.
   - Mifflin-St Jeor: men 10·kg + 6.25·cm − 5·age + 5; women 10·kg + 6.25·cm − 5·age − 161.
@@ -120,7 +124,6 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
   |---|---|
   | Fat loss | 1.6 |
   | Muscle gain | 1.6 |
-  | Endurance | 1.4 |
   | General fitness | 1.2 |
 
   Basis for the dietitian: adult RDA 0.8 g/kg for inactive people; ACSM / Academy of Nutrition and Dietetics / Dietitians of Canada joint position (Thomas et al., 2016): 1.2–2.0 g/kg for people who exercise regularly; ISSN position stand (Jäger et al., 2017): 1.4–2.0 g/kg, higher end for strength training and calorie deficits.
@@ -136,8 +139,8 @@ All app math must use exactly these. Change them only by updating this section.
 | 1 | **BMI** = kg ÷ m² | Body Mass Index; categories <18.5 / 18.5–22.9 / 23–24.9 / 25+ | WHO Asia-Pacific cutoffs |
 | 2 | **BMR (Mifflin-St Jeor)**: men 10·kg + 6.25·cm − 5·age + 5; women … − 161 | Calories the body uses at rest | Mifflin-St Jeor equation |
 | 3 | **TDEE** = BMR × activity factor (1.2 / 1.375 / 1.55 / 1.725) | Calories used per day | Activity multipliers |
-| 4 | **Target calories** = TDEE − 500 (fat loss) / + 250 (muscle gain) / + 0 (endurance, general) | Daily calorie target | Team decision; no deficit if BMI < 18.5; never below BMR. (The source list also says "disabled for teens 13–17"; FitAssist is 18+ only, so this never applies.) |
-| 5 | **Protein** = g/kg × weight (1.6 / 1.6 / 1.4 / 1.2); **Fat** = 25% of calories ÷ 9; **Carbs** = (calories − protein·4 − fat·9) ÷ 4 | Daily macro targets in grams | AMDR / DOST-FNRI PDRI (plus sources in section 6) |
+| 4 | **Target calories** = TDEE − 500 (fat loss) / + 250 (muscle gain) / + 0 (general fitness) | Daily calorie target | Team decision; no deficit if BMI < 18.5; never below BMR. (The source list also says "disabled for teens 13–17"; FitAssist is 18+ only, so this never applies.) |
+| 5 | **Protein** = g/kg × weight (fat loss 1.6 / muscle gain 1.6 / general fitness 1.2); **Fat** = 25% of calories ÷ 9; **Carbs** = (calories − protein·4 − fat·9) ÷ 4 | Daily macro targets in grams | AMDR / DOST-FNRI PDRI (plus sources in section 6) |
 | 6 | **Food nutrients** = value per 100 g × grams eaten ÷ 100 | Nutrients of a logged food | DOST-FNRI PhilFCT (values per 100 g edible portion) |
 | 7 | **Calories burned** = MET × kg × hours (MET 3.0 bodyweight, 3.5 dumbbell) | Workout calorie burn | 2024 Adult Compendium of Physical Activities |
 | 8 | **Rice cup grams** = 200 kcal × 100 ÷ kcal per 100 g (A020: 20000 ÷ 129 = 155.04 g); **grams logged** = cups × cup grams | Grams of white rice in a cup | Team decision (Allen, 2026-12-17): 1 cup = 200 kcal; to be confirmed by the dietitian |

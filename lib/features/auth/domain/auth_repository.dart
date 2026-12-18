@@ -53,6 +53,10 @@ abstract class AuthRepository extends ChangeNotifier {
   /// True between a correct reset code and saving the new password.
   bool get isResettingPassword;
 
+  /// Yes/no: does this email already have a confirmed account?
+  /// Asked on the Create Account screen, before signing in.
+  Future<bool> isEmailTaken(String email);
+
   /// Makes the account and emails a 6-digit code.
   Future<void> signUp(SignUpDetails details);
 
@@ -91,6 +95,8 @@ abstract final class AuthMessages {
       'Admin accounts use the Web Admin, not the phone app.';
   static const noInternet = 'No internet connection. Check it and try again.';
   static const somethingWrong = 'Something went wrong. Please try again.';
+  static const emailTaken =
+      'An account with this email already exists. Log in instead.';
 
   @visibleForTesting
   static const all = [adminOnPhone, noInternet, somethingWrong];

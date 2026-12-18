@@ -74,7 +74,8 @@ class _LogInScreenState extends ConsumerState<LogInScreen> {
   Widget build(BuildContext context) {
     return AuthPage(
       title: 'Log In',
-      onBack: () => context.pop(),
+      onBack: () =>
+          context.canPop() ? context.pop() : context.go(AppRoutes.welcome),
       children: [
         LabeledField(
           label: 'Email Address',

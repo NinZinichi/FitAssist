@@ -7,32 +7,41 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/labeled_field.dart';
+import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/step_progress.dart';
+import '../../onboarding/domain/sign_up_draft.dart';
+import '../../onboarding/domain/sign_up_flow.dart';
 import '../data/auth_providers.dart';
 import '../domain/auth_repository.dart';
 import '../domain/auth_validators.dart';
 import '../domain/contact_number.dart';
 import '../domain/password_rules.dart';
-import 'verify_code_screen.dart';
 import 'widgets/auth_page.dart';
 import 'widgets/password_rules_card.dart';
 
 /// Mockup 02: Create Account (Step 1 of 7). No username (SPEC).
+/// Continue does not make the account yet (that happens on Finish, after
+/// the onboarding questions); it checks the form and asks the server
+/// whether the email is already taken (Allen 2026-12-18).
 class SignUpScreen extends ConsumerStatefulWidget {
-  const SignUpScreen({super.key});
+  const SignUpScreen({super.key, required this.flow});
+
+  final SignUpFlow flow;
 
   @override
   ConsumerState<SignUpScreen> createState() => _SignUpScreenState();
 }
 
 class _SignUpScreenState extends ConsumerState<SignUpScreen> {
-  final _first = TextEditingController();
-  final _middle = TextEditingController();
-  final _last = TextEditingController();
-  final _contact = TextEditingController();
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  final _confirm = TextEditingController();
+  late final _first = TextEditingController(text: _d.firstName);
+  late final _middle = TextEditingController(text: _d.middleName);
+  late final _last = TextEditingController(text: _d.lastName);
+  late final _contact = TextEditingController(text: _d.contact);
+  late final _email = TextEditingController(text: _d.email);
+  late final _password = TextEditingController(text: _d.password);
+  late final _confirm = TextEditingController(text: _d.confirmPassword);
+
+  SignUpDraft get _d => widget.flow.draft;
 
   /// Errors show only after the first tap on Continue.
   bool _tried = false;
@@ -86,30 +95,79 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
     setState(() => _busy = true);
     try {
-      await ref
+      final taken = await ref
           .read(authRepositoryProvider)
-          .signUp(
-            SignUpDetails(
-              firstName: _first.text,
-              middleName: _middle.text,
-              lastName: _last.text,
-              contactNumber: ContactNumber.digits(_contact.text),
-              email: _email.text,
-              password: _password.text,
-            ),
-          );
+          .isEmailTaken(_email.text);
       if (!mounted) return;
-      context.push(
-        AppRoutes.verifyCode,
-        extra: VerifyCodeArgs(
-          email: _email.text.trim(),
-          purpose: CodePurpose.signUp,
-        ),
-      );
+      if (taken) {
+        setState(() => _serverError = AuthMessages.emailTaken);
+        return;
+      }
+      _keepTyped();
+      widget.flow.next();
     } on AuthFailure catch (e) {
-      setState(() => _serverError = e.message);
+      if (mounted) setState(() => _serverError = e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Puts what was typed into the sign-up answers.
+  void _keepTyped() => widget.flow.edit((d) {
+    d.firstName = _first.text.trim();
+    d.middleName = _middle.text.trim();
+    d.lastName = _last.text.trim();
+    d.contact = _contact.text;
+    d.email = _email.text.trim();
+    d.password = _password.text;
+    d.confirmPassword = _confirm.text;
+  });
+
+  bool get _typedAnything => [
+    _first,
+    _middle,
+    _last,
+    _contact,
+    _email,
+    _password,
+    _confirm,
+  ].any((c) => c.text.trim().isNotEmpty);
+
+  /// Back: leaves sign-up. Asks first when something was typed, because
+  /// the answers are removed.
+  Future<void> _leave() async {
+    if (_typedAnything || widget.flow.draft.hasAnything) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Leave sign up?'),
+          content: const Text('What you typed will be removed.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Stay'),
+            ),
+            TextButton(
+              key: const Key('leave-sign-up'),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Leave'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    await widget.flow.leave();
+    if (mounted) context.go(AppRoutes.welcome);
+  }
+
+  Future<void> _toLogIn() async {
+    await widget.flow.leave();
+    if (!mounted) return;
+    if (context.canPop()) {
+      context.pushReplacement(AppRoutes.logIn);
+    } else {
+      context.go(AppRoutes.logIn);
     }
   }
 
@@ -117,9 +175,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AuthPage(
+    final page = AuthPage(
       title: 'Create Account',
-      onBack: () => context.pop(),
+      onBack: _leave,
       stepLabel: 'Step 1 of 7',
       belowTitle: const StepProgress(step: 1),
       children: [
@@ -217,6 +275,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         if (_serverError != null) ...[
           FormMessage(_serverError!),
           const SizedBox(height: 14),
+          if (_serverError == AuthMessages.emailTaken) ...[
+            SecondaryButton(label: 'Log In', onPressed: _toLogIn),
+            const SizedBox(height: 14),
+          ],
         ],
         GradientButton(label: 'Continue', busy: _busy, onPressed: _submit),
         const SizedBox(height: 14),
@@ -229,7 +291,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
               style: TextStyle(color: AppColors.textMuted, fontSize: 13),
             ),
             TextButton(
-              onPressed: () => context.pushReplacement(AppRoutes.logIn),
+              onPressed: _toLogIn,
               child: const Text(
                 'Log In',
                 style: TextStyle(fontWeight: FontWeight.w800),
@@ -238,6 +300,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           ],
         ),
       ],
+    );
+    // The phone's back button leaves sign-up too (asks first).
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: page,
     );
   }
 }

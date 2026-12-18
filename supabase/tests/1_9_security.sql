@@ -51,16 +51,19 @@ begin
     and coalesce(qual, '') || ' ' || coalesce(with_check, '') !~ '(auth\.uid\(\)|is_admin\(\))';
   insert into test_results(test, pass, note) values ('Every write rule is limited to the owner or the admin', bad is null, coalesce(bad, 'ok'));
 
-  select string_agg(p.proname, ', ') into bad
+  -- Step 2.4 (Allen's decisions 2026-12-18): before signing in, the Create Account screen may ask
+  -- "is this email taken?" (yes/no) and Step 5 may search food names. Nothing else.
+  select string_agg(p.proname, ', ' order by p.proname) into bad
   from pg_proc p join pg_namespace s on s.oid = p.pronamespace
   where s.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute');
-  insert into test_results(test, pass, note) values ('Someone not signed in cannot run any database function', bad is null, coalesce(bad, 'ok'));
+  insert into test_results(test, pass, note) values ('Someone not signed in can run only the email check and food name search',
+    bad = 'email_is_taken, search_foods_public', coalesce(bad, 'none'));
 
   select string_agg(p.proname, ', ' order by p.proname) into msg
   from pg_proc p join pg_namespace s on s.oid = p.pronamespace
   where s.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute');
-  insert into test_results(test, pass, note) values ('Signed-in users can run only the 5 intended functions',
-    msg = 'bmi_category, ensure_daily_target, get_body_stats, is_admin, ph_today', msg);
+  insert into test_results(test, pass, note) values ('Signed-in users can run only the 9 intended functions',
+    msg = 'bmi_category, dumbbell_weights_ok, email_is_taken, ensure_daily_target, get_body_stats, is_admin, ph_today, save_onboarding, search_foods_public', msg);
 
   select string_agg(p.proname, ', ') into bad
   from pg_proc p join pg_namespace s on s.oid = p.pronamespace

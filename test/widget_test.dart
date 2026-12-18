@@ -6,13 +6,18 @@ import 'package:fitassist/core/router/app_router.dart';
 import 'package:fitassist/core/theme/app_colors.dart';
 import 'package:fitassist/core/theme/app_theme.dart';
 import 'package:fitassist/core/widgets/gradient_button.dart';
+import 'package:fitassist/features/onboarding/presentation/widgets/choice_widgets.dart';
 import 'package:fitassist/features/auth/data/auth_providers.dart';
 import 'package:fitassist/features/auth/domain/auth_repository.dart';
 import 'package:fitassist/features/auth/domain/pin_lock.dart';
+import 'package:fitassist/features/onboarding/data/onboarding_providers.dart';
+import 'package:fitassist/features/onboarding/domain/sign_up_flow.dart';
 import 'package:fitassist/main.dart';
 
 import 'fake_auth_repository.dart';
+import 'fake_onboarding.dart';
 import 'fake_pin.dart';
+import 'sign_up_flow_test_helpers.dart';
 
 /// Starts the app with the pretend sign-in, on a phone-sized screen.
 Future<FakeAuthRepository> startApp(
@@ -21,6 +26,8 @@ Future<FakeAuthRepository> startApp(
   FakeAuthRepository? auth,
   MemoryPinStore? pinStore,
   FakeDeviceClock? clock,
+  MemoryDraftStore? draftStore,
+  FakeOnboardingRepository? onboarding,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.75;
@@ -34,14 +41,23 @@ Future<FakeAuthRepository> startApp(
     hasher: fastHasher,
   );
   await pin.load();
+  final repo = onboarding ?? FakeOnboardingRepository();
+  final flow = SignUpFlow(
+    store: draftStore ?? MemoryDraftStore(),
+    auth: fake,
+    repo: repo,
+  );
+  await flow.load();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         authRepositoryProvider.overrideWithValue(fake),
         pinLockProvider.overrideWithValue(pin),
+        onboardingRepositoryProvider.overrideWithValue(repo),
+        signUpFlowProvider.overrideWithValue(flow),
       ],
       child: FitAssistApp(
-        router: buildRouter(auth: fake, pin: pin, isWeb: isWeb),
+        router: buildRouter(auth: fake, pin: pin, signUp: flow, isWeb: isWeb),
         pin: pin,
       ),
     ),
@@ -52,6 +68,22 @@ Future<FakeAuthRepository> startApp(
 
 Future<void> tapText(WidgetTester tester, String text) async {
   final f = find.text(text).last;
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapKey(WidgetTester tester, Key key) async {
+  final f = find.byKey(key);
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapBack(WidgetTester tester) async {
+  final f = find.text('←  Back').last;
   await tester.ensureVisible(f);
   await tester.pumpAndSettle();
   await tester.tap(f);
@@ -101,7 +133,7 @@ void main() {
     });
   });
 
-  group('Sign up', () {
+  group('Sign up: Create Account (Step 1)', () {
     testWidgets('Empty form shows what is missing and sends nothing', (
       tester,
     ) async {
@@ -116,6 +148,7 @@ void main() {
       expect(find.text('Enter your mobile number'), findsOneWidget);
       expect(find.text('Enter your email'), findsOneWidget);
       expect(find.text('Enter a password'), findsOneWidget);
+      expect(auth.emailChecks, 0);
       expect(auth.lastSignUp, isNull);
     });
 
@@ -126,62 +159,500 @@ void main() {
       expect(find.text('Good'), findsOneWidget);
       await tapText(tester, 'Continue');
       expect(find.textContaining('Password must be Strong'), findsOneWidget);
-      expect(auth.lastSignUp, isNull);
+      expect(find.text('Step 1 of 7'), findsOneWidget);
+      expect(auth.emailChecks, 0);
     });
 
-    testWidgets('A Strong password shows Strong and continues', (tester) async {
-      final auth = await startApp(tester);
-      await tapText(tester, 'Sign Up with Email');
-      await fillSignUp(tester);
-      expect(find.text('Strong'), findsOneWidget);
-      await tapText(tester, 'Continue');
-      expect(auth.lastSignUp, isNotNull);
-    });
+    testWidgets(
+      'A Strong password continues to Step 2; no account is made yet',
+      (tester) async {
+        final auth = await startApp(tester);
+        await tapText(tester, 'Sign Up with Email');
+        await fillSignUp(tester);
+        expect(find.text('Strong'), findsOneWidget);
+        // The phone number gets its dashes while typing.
+        expect(find.text('0917-123-4567'), findsOneWidget);
+        await tapText(tester, 'Continue');
+        expect(find.text('Step 2 of 7'), findsOneWidget);
+        expect(find.text('Physical Characteristics'), findsOneWidget);
+        expect(auth.emailChecks, 1);
+        expect(auth.lastSignUp, isNull);
+        expect(auth.codesSent, 0);
+      },
+    );
 
     testWidgets("Passwords that don't match are refused", (tester) async {
-      final auth = await startApp(tester);
+      await startApp(tester);
       await tapText(tester, 'Sign Up with Email');
       await fillSignUp(tester);
       await type(tester, 'confirm-password', 'abcdefG2');
       await tapText(tester, 'Continue');
       expect(find.text("Passwords don't match"), findsOneWidget);
-      expect(auth.lastSignUp, isNull);
+      expect(find.text('Step 1 of 7'), findsOneWidget);
     });
 
-    testWidgets('Full flow: details -> wrong code -> right code -> Home', (
+    testWidgets('Email already used: said on Step 1, with a Log In button', (
       tester,
     ) async {
-      final auth = await startApp(tester);
-      await tapText(tester, 'Sign Up with Email');
-      await fillSignUp(tester);
-      // The phone number gets its dashes while typing.
-      expect(find.text('0917-123-4567'), findsOneWidget);
-      await tapText(tester, 'Continue');
-
-      expect(auth.lastSignUp?.contactNumber, '09171234567');
-      expect(auth.lastSignUp?.firstName, 'Juan');
-      expect(auth.lastSignUp?.middleName, '');
-      expect(find.text('Confirm Your Email'), findsOneWidget);
-      expect(find.text('Resend code in 60 s'), findsOneWidget);
-
-      await tester.enterText(find.byKey(const Key('code-field')), '111111');
-      await tester.pumpAndSettle();
-      expect(find.text('That code is wrong or has expired.'), findsOneWidget);
-      expect(auth.signedIn, isFalse);
-
-      await tester.enterText(find.byKey(const Key('code-field')), '123456');
-      await tester.pumpAndSettle();
-      expect(auth.signedIn, isTrue);
-      expect(find.text('Hi, Juan!'), findsOneWidget);
-    });
-
-    testWidgets('Email already used shows a message', (tester) async {
       await startApp(tester);
       await tapText(tester, 'Sign Up with Email');
       await fillSignUp(tester);
       await type(tester, 'email', FakeAuthRepository.email);
       await tapText(tester, 'Continue');
-      expect(find.textContaining('already exists'), findsOneWidget);
+      expect(find.text(AuthMessages.emailTaken), findsOneWidget);
+      expect(find.text('Step 1 of 7'), findsOneWidget);
+
+      await tapText(tester, 'Log In');
+      expect(find.text('Forgot your password?'), findsOneWidget);
+    });
+
+    testWidgets('No internet during the email check says so', (tester) async {
+      await startApp(tester, auth: FakeAuthRepository()..offline = true);
+      await tapText(tester, 'Sign Up with Email');
+      await fillSignUp(tester);
+      await tapText(tester, 'Continue');
+      expect(find.text(AuthMessages.noInternet), findsOneWidget);
+      expect(find.text('Step 1 of 7'), findsOneWidget);
+    });
+
+    testWidgets('Back on Step 1 asks, then removes the answers', (
+      tester,
+    ) async {
+      final store = MemoryDraftStore();
+      await startApp(tester, draftStore: store);
+      await tapText(tester, 'Sign Up with Email');
+      await fillSignUp(tester);
+      await tapText(tester, 'Continue');
+      expect(store.json, isNotNull);
+      await tapBack(tester);
+      await tapBack(tester);
+      expect(find.text('Leave sign up?'), findsOneWidget);
+      await tapText(tester, 'Leave');
+      expect(find.text('Sign Up with Email'), findsOneWidget);
+      expect(store.json, isNull);
+    });
+  });
+
+  group('Sign up: onboarding questions', () {
+    testWidgets(
+      'Step 2: Next stays off until answered; birthdate; live BMI (Asia-Pacific)',
+      (tester) async {
+        await startApp(tester);
+        await tapText(tester, 'Sign Up with Email');
+        await fillSignUp(tester);
+        await tapText(tester, 'Continue');
+
+        GradientButton next() =>
+            tester.widget<GradientButton>(find.byKey(const Key('next')));
+        expect(next().onPressed, isNull);
+        expect(find.text('Choose Male or Female'), findsOneWidget);
+        // No age box (birthdate instead), nothing chosen for the user.
+        expect(find.text('Age'), findsNothing);
+        expect(
+          find.text('Enter your height and weight to see your BMI.'),
+          findsOneWidget,
+        );
+
+        await tapText(tester, 'MALE');
+        expect(find.text('Choose your birthdate'), findsWidgets);
+        await pickBirthdate(tester, '06/15/2001');
+        expect(find.textContaining('June 15, 2001'), findsOneWidget);
+        expect(find.textContaining('years old'), findsOneWidget);
+
+        await type(tester, 'height-cm', '170');
+        await type(tester, 'weight', '70');
+        await tester.pumpAndSettle();
+        expect(find.text('24.2'), findsOneWidget);
+        expect(find.text('Overweight'), findsOneWidget); // 23+ in Asia-Pacific
+        expect(next().onPressed, isNotNull);
+
+        await type(tester, 'weight', '66');
+        await tester.pumpAndSettle();
+        expect(find.text('22.8'), findsOneWidget);
+        expect(find.text('Normal Weight'), findsOneWidget);
+
+        await type(tester, 'height-cm', '99');
+        await tester.pumpAndSettle();
+        expect(find.text('Height must be 100 to 250 cm'), findsWidgets);
+        expect(next().onPressed, isNull);
+      },
+    );
+
+    testWidgets('Height in ft/in is saved as cm', (tester) async {
+      final store = MemoryDraftStore()
+        ..json = draftJson(
+          fullDraft(step: 2)
+            ..heightCmText = ''
+            ..weightText = '70',
+        );
+      await startApp(tester, draftStore: store);
+      await tapKey(tester, const Key('unit-ft'));
+      await tester.pumpAndSettle();
+      await type(tester, 'height-ft', '5');
+      await type(tester, 'height-in', '7');
+      await tester.pumpAndSettle();
+      expect(find.text('Saved as 170.2 cm'), findsOneWidget);
+      expect(find.text('24.2'), findsOneWidget);
+    });
+
+    testWidgets('Back from Step 2 shows Create Account still filled in', (
+      tester,
+    ) async {
+      await startApp(tester);
+      await tapText(tester, 'Sign Up with Email');
+      await fillSignUp(tester);
+      await tapText(tester, 'Continue');
+      await tapBack(tester);
+      expect(find.text('Step 1 of 7'), findsOneWidget);
+      expect(find.text('Juan'), findsOneWidget);
+      expect(find.text('new@test.local'), findsOneWidget);
+    });
+
+    testWidgets('Step 3: the 4 activity levels', (tester) async {
+      await startApp(
+        tester,
+        draftStore: MemoryDraftStore()
+          ..json = draftJson(fullDraft(step: 3)..activityFactor = null),
+      );
+      expect(find.text('Step 3 of 7'), findsOneWidget);
+      for (final t in [
+        'Inactive',
+        'Somewhat active',
+        'Active',
+        'Very active',
+      ]) {
+        expect(find.text(t), findsOneWidget);
+      }
+      await tapText(tester, 'Somewhat active');
+      await tapText(tester, 'Next');
+      expect(find.text('Step 4 of 7'), findsOneWidget);
+    });
+
+    testWidgets(
+      'Step 4: dumbbells need at least one weight; own weight added',
+      (tester) async {
+        await startApp(
+          tester,
+          draftStore: MemoryDraftStore()
+            ..json = draftJson(fullDraft(step: 4)..equipment = null),
+        );
+        await tapText(tester, 'Bodyweight + Dumbbells');
+        expect(
+          find.text('Pick at least one dumbbell weight you own'),
+          findsOneWidget,
+        );
+        await tapText(tester, '5 kg');
+        await type(tester, 'dumbbell-custom', '7.5');
+        await tapKey(tester, const Key('dumbbell-add'));
+        await tester.pumpAndSettle();
+        expect(find.text('7.5 kg'), findsOneWidget);
+        await type(tester, 'dumbbell-custom', '200');
+        await tapKey(tester, const Key('dumbbell-add'));
+        await tester.pumpAndSettle();
+        expect(find.text('A dumbbell must be 0.5 to 100 kg'), findsOneWidget);
+        expect(find.byKey(const Key('missing-hint')), findsNothing);
+        await tapText(tester, '6d');
+        expect(find.text('6 Days / Week'), findsOneWidget);
+      },
+    );
+
+    testWidgets('Step 5: "None" grays out the pain areas', (tester) async {
+      await startApp(
+        tester,
+        draftStore: MemoryDraftStore()
+          ..json = draftJson(fullDraft(step: 5)..noPain = false),
+      );
+      expect(find.text('Pick your pain areas, or None'), findsOneWidget);
+      expect(find.text('Other'), findsNothing);
+      await tapText(tester, 'Knee');
+      Checkbox box(String key) => tester.widget<Checkbox>(
+        find.descendant(
+          of: find.byKey(Key(key)),
+          matching: find.byType(Checkbox),
+        ),
+      );
+      expect(box('pain-knee').value, isTrue);
+
+      await tapKey(tester, const Key('pain-none'));
+      await tester.pumpAndSettle();
+      expect(box('pain-knee').value, isFalse);
+      expect(box('pain-knee').onChanged, isNull); // grayed out
+      await tapKey(tester, const Key('pain-hip'));
+      await tester.pumpAndSettle();
+      expect(box('pain-hip').value, isFalse); // can't be clicked
+
+      await tapKey(tester, const Key('pain-none'));
+      await tester.pumpAndSettle();
+      expect(box('pain-knee').onChanged, isNotNull); // back on
+    });
+
+    testWidgets('Step 5: "None" grays out the allergies (Others too)', (
+      tester,
+    ) async {
+      await startApp(
+        tester,
+        draftStore: MemoryDraftStore()
+          ..json = draftJson(fullDraft(step: 5)..noAllergies = false),
+      );
+      PillChoice pill(String key) =>
+          tester.widget<PillChoice>(find.byKey(Key(key)));
+      await tapKey(tester, const Key('allergy-eggs'));
+      await tester.pumpAndSettle();
+      expect(pill('allergy-eggs').selected, isTrue);
+
+      await tapKey(tester, const Key('allergy-none'));
+      await tester.pumpAndSettle();
+      expect(pill('allergy-eggs').selected, isFalse);
+      for (final k in [
+        'seafood',
+        'eggs',
+        'dairy',
+        'peanuts',
+        'soy_gluten',
+        'others',
+      ]) {
+        expect(pill('allergy-$k').enabled, isFalse, reason: k);
+      }
+      await tapKey(tester, const Key('allergy-dairy'));
+      await tester.pumpAndSettle();
+      expect(pill('allergy-dairy').selected, isFalse);
+    });
+
+    testWidgets('Step 5: typed allergy with foods to avoid (search)', (
+      tester,
+    ) async {
+      await startApp(
+        tester,
+        draftStore: MemoryDraftStore()
+          ..json = draftJson(fullDraft(step: 5)..noAllergies = false),
+      );
+      await tapKey(tester, const Key('allergy-others'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Type your other allergy and tap Add, or unselect Others'),
+        findsOneWidget,
+      );
+      await type(tester, 'other-allergy', 'Sesame');
+      await tapKey(tester, const Key('other-allergy-add'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sesame'), findsOneWidget);
+      expect(find.byKey(const Key('missing-hint')), findsNothing);
+
+      await tapText(tester, 'Foods to avoid (optional)');
+      await tester.enterText(find.byKey(const Key('food-search')), 'sesa');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.text('Sesame seeds, dried (Linga)'), findsOneWidget);
+      expect(find.text('Rice, well-milled, boiled (Kanin)'), findsNothing);
+      await tapKey(tester, const Key('food-1'));
+      await tester.pumpAndSettle();
+      await tapKey(tester, const Key('foods-done'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 food to avoid · Change'), findsOneWidget);
+    });
+
+    testWidgets('Step 6: only General Fitness, Muscle Gain, Fat Loss', (
+      tester,
+    ) async {
+      await startApp(
+        tester,
+        draftStore: MemoryDraftStore()
+          ..json = draftJson(fullDraft(step: 6)..goal = null),
+      );
+      expect(find.text('General Fitness'), findsOneWidget);
+      expect(find.text('Muscle Gain'), findsOneWidget);
+      expect(find.text('Fat Loss'), findsOneWidget);
+      expect(find.text('Endurance'), findsNothing);
+      await tapText(tester, 'Muscle Gain');
+      await tapText(tester, 'Next');
+      expect(find.text('Your Fitness Profile'), findsOneWidget);
+      expect(find.text('Muscle Gain'), findsOneWidget);
+    });
+  });
+
+  group('Sign up: Finish, code, saved', () {
+    testWidgets(
+      'Full flow: Create Account -> 5 questions -> summary -> Finish -> '
+      'code -> answers saved -> Home with the PIN card',
+      (tester) async {
+        final store = MemoryDraftStore();
+        final repo = FakeOnboardingRepository();
+        final auth = await startApp(
+          tester,
+          draftStore: store,
+          onboarding: repo,
+        );
+        await tapText(tester, 'Sign Up with Email');
+        await fillSignUp(tester);
+        await tapText(tester, 'Continue');
+
+        // Step 2
+        await tapText(tester, 'FEMALE');
+        await pickBirthdate(tester, '06/15/2001');
+        await type(tester, 'height-cm', '160');
+        await type(tester, 'weight', '55');
+        await tapText(tester, 'Next');
+        // Step 3
+        await tapText(tester, 'Active');
+        await tapText(tester, 'Next');
+        // Step 4
+        await tapText(tester, 'Intermediate');
+        await tapText(tester, 'Bodyweight + Dumbbells');
+        await tapText(tester, '2 kg');
+        await tapText(tester, '5 kg');
+        await tapText(tester, '3d');
+        await tapText(tester, 'Next');
+        // Step 5
+        await tapKey(tester, const Key('pain-knee'));
+        await tester.pumpAndSettle();
+        await tapKey(tester, const Key('allergy-none'));
+        await tester.pumpAndSettle();
+        await tapText(tester, 'Next');
+        // Step 6
+        await tapText(tester, 'General Fitness');
+        await tapText(tester, 'Next');
+
+        // Step 7: summary, nothing sent yet
+        expect(find.text('Step 7 of 7'), findsOneWidget);
+        expect(find.text('Juan Dela Cruz'), findsOneWidget);
+        expect(find.textContaining('Female • '), findsOneWidget);
+        expect(find.textContaining('160 cm • 55 kg'), findsOneWidget);
+        expect(find.text('21.5'), findsOneWidget);
+        expect(find.text('Knee'), findsOneWidget);
+        expect(find.text('2, 5 kg'), findsOneWidget);
+        expect(find.text('Daily Target'), findsNothing);
+        expect(auth.lastSignUp, isNull);
+
+        await tapText(tester, 'Finish');
+        expect(auth.lastSignUp?.email, 'new@test.local');
+        expect(auth.lastSignUp?.contactNumber, '09171234567');
+        expect(auth.lastSignUp?.middleName, '');
+        expect(find.text('Verify Your Email'), findsOneWidget);
+        expect(find.text('Resend code in 60 s'), findsOneWidget);
+
+        await tester.enterText(find.byKey(const Key('code-field')), '111111');
+        await tester.pumpAndSettle();
+        expect(find.text('That code is wrong or has expired.'), findsOneWidget);
+        expect(repo.saved, isNull);
+
+        await tester.enterText(
+          find.byKey(const Key('code-field')),
+          FakeAuthRepository.goodCode,
+        );
+        await tester.pumpAndSettle();
+        expect(repo.saved?['sex'], 'female');
+        expect(repo.saved?['heightCm'], '160');
+        expect(repo.saved?['activity'], 1.55);
+        expect(repo.saved?['level'], 'intermediate');
+        expect(repo.saved?['dumbbells'], [2.0, 5.0]);
+        expect(repo.saved?['days'], 3);
+        expect(repo.saved?['pain'], ['knee']);
+        expect(repo.saved?['noAllergies'], isTrue);
+        expect(repo.saved?['goal'], 'general_fitness');
+        expect(store.json, isNull); // removed from the phone once saved
+        expect(find.text('Hi, Juan!'), findsOneWidget);
+        expect(find.byKey(const Key('pin-reminder')), findsOneWidget);
+        expect(find.text('Create Account PIN'), findsNothing);
+      },
+    );
+
+    testWidgets('Email taken while answering: said at Finish; Change email', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository()..takenEmails.add('new@test.local');
+      await startApp(
+        tester,
+        auth: auth,
+        draftStore: MemoryDraftStore()..json = draftJson(fullDraft()),
+      );
+      await tapText(tester, 'Finish');
+      expect(find.text(AuthMessages.emailTaken), findsOneWidget);
+      await tapText(tester, 'Change email');
+      expect(find.text('Step 1 of 7'), findsOneWidget);
+      expect(find.text('new@test.local'), findsOneWidget);
+      expect(find.text('Juan'), findsOneWidget);
+    });
+
+    testWidgets('App closed on Step 4: opens again at Step 4 with answers', (
+      tester,
+    ) async {
+      await startApp(
+        tester,
+        draftStore: MemoryDraftStore()..json = draftJson(fullDraft(step: 4)),
+      );
+      expect(find.text('Step 4 of 7'), findsOneWidget);
+      expect(find.text('4 Days / Week'), findsOneWidget);
+      await tapBack(tester);
+      expect(find.text('Step 3 of 7'), findsOneWidget);
+    });
+
+    testWidgets('App closed at the code screen: opens there; code -> Home', (
+      tester,
+    ) async {
+      final store = MemoryDraftStore()
+        ..json = draftJson(fullDraft(codeSent: true));
+      final repo = FakeOnboardingRepository();
+      await startApp(tester, draftStore: store, onboarding: repo);
+      expect(find.text('Verify Your Email'), findsOneWidget);
+      expect(find.textContaining('new@test.local'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('code-field')),
+        FakeAuthRepository.goodCode,
+      );
+      await tester.pumpAndSettle();
+      expect(repo.saved?['goal'], 'fat_loss');
+      expect(find.text('Hi, Juan!'), findsOneWidget);
+    });
+
+    testWidgets('Back on the code screen returns to the summary', (
+      tester,
+    ) async {
+      await startApp(
+        tester,
+        draftStore: MemoryDraftStore()
+          ..json = draftJson(fullDraft(codeSent: true)),
+      );
+      await tapBack(tester);
+      expect(find.text('Your Fitness Profile'), findsOneWidget);
+    });
+
+    testWidgets('Saving fails: says so, Try again works', (tester) async {
+      final repo = FakeOnboardingRepository()..failSave = true;
+      await startApp(
+        tester,
+        draftStore: MemoryDraftStore()
+          ..json = draftJson(fullDraft(codeSent: true)),
+        onboarding: repo,
+      );
+      await tester.enterText(
+        find.byKey(const Key('code-field')),
+        FakeAuthRepository.goodCode,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(AuthMessages.noInternet), findsOneWidget);
+      expect(find.text('Hi, Juan!'), findsNothing);
+
+      repo.failSave = false;
+      await tapText(tester, 'Try again');
+      expect(repo.saveTries, 2);
+      expect(find.text('Hi, Juan!'), findsOneWidget);
+    });
+
+    testWidgets('Logging in to another account does not use the answers', (
+      tester,
+    ) async {
+      final repo = FakeOnboardingRepository();
+      // Answers for new@test.local wait on the phone; Juan logs in instead.
+      final auth = FakeAuthRepository()..signedIn = true;
+      await startApp(
+        tester,
+        auth: auth,
+        draftStore: MemoryDraftStore()
+          ..json = draftJson(fullDraft(codeSent: true)),
+        onboarding: repo,
+      );
+      expect(find.text('Hi, Juan!'), findsOneWidget);
+      expect(repo.saveTries, 0);
     });
   });
 
@@ -217,7 +688,7 @@ void main() {
       await type(tester, 'email', FakeAuthRepository.email);
       await type(tester, 'password', FakeAuthRepository.password);
       await tapText(tester, 'Log In');
-      expect(find.text('Confirm Your Email'), findsOneWidget);
+      expect(find.text('Verify Your Email'), findsOneWidget);
       expect(find.textContaining("isn't confirmed yet"), findsOneWidget);
       expect(auth.codesSent, 1);
     });
@@ -368,10 +839,12 @@ void main() {
     });
 
     testWidgets('Sign up does not ask for a PIN', (tester) async {
-      await startApp(tester);
-      await tapText(tester, 'Sign Up with Email');
-      await fillSignUp(tester);
-      await tapText(tester, 'Continue');
+      // Answered everything and tapped Finish: now at the code screen.
+      await startApp(
+        tester,
+        draftStore: MemoryDraftStore()
+          ..json = draftJson(fullDraft(codeSent: true)),
+      );
       await tester.enterText(
         find.byKey(const Key('code-field')),
         FakeAuthRepository.goodCode,

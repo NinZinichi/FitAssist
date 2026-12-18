@@ -13,6 +13,9 @@ import 'features/auth/data/auth_providers.dart';
 import 'features/auth/data/pin_device.dart';
 import 'features/auth/data/supabase_auth_repository.dart';
 import 'features/auth/domain/pin_lock.dart';
+import 'features/onboarding/data/onboarding_providers.dart';
+import 'features/onboarding/data/supabase_onboarding_repository.dart';
+import 'features/onboarding/domain/sign_up_flow.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,14 +37,25 @@ Future<void> main() async {
   // The Web Admin's PIN comes in Step 3.
   if (!kIsWeb) await pin.load();
 
+  // Sign-up answers left on the phone (the app was closed during sign-up).
+  final onboarding = SupabaseOnboardingRepository(Supabase.instance.client);
+  final signUp = SignUpFlow(
+    store: SecureDraftStore(),
+    auth: auth,
+    repo: onboarding,
+  );
+  if (!kIsWeb) await signUp.load();
+
   runApp(
     ProviderScope(
       overrides: [
         authRepositoryProvider.overrideWithValue(auth),
         pinLockProvider.overrideWithValue(pin),
+        onboardingRepositoryProvider.overrideWithValue(onboarding),
+        signUpFlowProvider.overrideWithValue(signUp),
       ],
       child: FitAssistApp(
-        router: buildRouter(auth: auth, pin: pin),
+        router: buildRouter(auth: auth, pin: pin, signUp: signUp),
         pin: pin,
       ),
     ),

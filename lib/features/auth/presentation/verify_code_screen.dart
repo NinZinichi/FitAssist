@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/gradient_button.dart';
+import '../../onboarding/data/onboarding_providers.dart';
 import '../data/auth_providers.dart';
 import '../domain/auth_repository.dart';
 import '../domain/auth_validators.dart';
@@ -126,6 +128,22 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
     }
   }
 
+  /// Back: after sign-up Finish, to the summary (the answers are kept);
+  /// otherwise to the screen before.
+  void _back() {
+    final flow = ref.read(signUpFlowProvider);
+    if (widget.args.purpose == CodePurpose.signUp &&
+        flow.codeSent &&
+        flow.email.toLowerCase() == widget.args.email.trim().toLowerCase()) {
+      flow.backFromCode();
+      context.go(AppRoutes.signUp);
+    } else if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.welcome);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final email = widget.args.email;
@@ -138,50 +156,56 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
             'It can take a minute; check Spam too.',
     };
 
-    return AuthPage(
-      title: switch (widget.args.purpose) {
-        CodePurpose.signUp => 'Confirm Your Email',
-        CodePurpose.resetPassword => 'Enter Reset Code',
-        CodePurpose.forgotPin => 'Enter PIN Reset Code',
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
       },
-      subtitle: subtitle,
-      onBack: () => context.pop(),
-      children: [
-        if (widget.args.note != null) ...[
-          FormMessage(widget.args.note!, isError: false),
+      child: AuthPage(
+        title: switch (widget.args.purpose) {
+          CodePurpose.signUp => 'Verify Your Email',
+          CodePurpose.resetPassword => 'Enter Reset Code',
+          CodePurpose.forgotPin => 'Enter PIN Reset Code',
+        },
+        subtitle: subtitle,
+        onBack: _back,
+        children: [
+          if (widget.args.note != null) ...[
+            FormMessage(widget.args.note!, isError: false),
+            const SizedBox(height: 16),
+          ],
+          CodeInput(
+            controller: _code,
+            hasError: _error != null,
+            onCompleted: (_) => _submit(),
+          ),
           const SizedBox(height: 16),
-        ],
-        CodeInput(
-          controller: _code,
-          hasError: _error != null,
-          onCompleted: (_) => _submit(),
-        ),
-        const SizedBox(height: 16),
-        if (_error != null) ...[
-          FormMessage(_error!),
-          const SizedBox(height: 16),
-        ],
-        if (_info != null) ...[
-          FormMessage(_info!, isError: false),
-          const SizedBox(height: 16),
-        ],
-        GradientButton(label: 'Confirm', busy: _busy, onPressed: _submit),
-        const SizedBox(height: 10),
-        Center(
-          child: TextButton(
-            onPressed: _secondsLeft > 0 ? null : _resend,
-            child: Text(
-              _secondsLeft > 0
-                  ? 'Resend code in $_secondsLeft s'
-                  : 'Resend code',
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: _secondsLeft > 0 ? AppColors.textFaint : null,
+          if (_error != null) ...[
+            FormMessage(_error!),
+            const SizedBox(height: 16),
+          ],
+          if (_info != null) ...[
+            FormMessage(_info!, isError: false),
+            const SizedBox(height: 16),
+          ],
+          GradientButton(label: 'Confirm', busy: _busy, onPressed: _submit),
+          const SizedBox(height: 10),
+          Center(
+            child: TextButton(
+              onPressed: _secondsLeft > 0 ? null : _resend,
+              child: Text(
+                _secondsLeft > 0
+                    ? 'Resend code in $_secondsLeft s'
+                    : 'Resend code',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: _secondsLeft > 0 ? AppColors.textFaint : null,
+                ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
