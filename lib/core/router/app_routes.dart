@@ -24,8 +24,13 @@ abstract final class AppRoutes {
   static const workoutSession = '/workout-session';
   static const workoutCalendar = '/workout-calendar';
 
-  /// One routine's exercises: /workout-routine/2.
-  static String workoutRoutine(int day) => '/workout-routine/$day';
+  /// One routine's exercises: /workout-routine/2?day=3&view=1.
+  /// [workoutDay] titles it "Day 3" (My Program); [view] shows it without
+  /// Start (a day that is not up yet, or already done).
+  static String workoutRoutine(int day, {int? workoutDay, bool view = false}) {
+    final q = [if (workoutDay != null) 'day=$workoutDay', if (view) 'view=1'];
+    return '/workout-routine/$day${q.isEmpty ? '' : '?${q.join('&')}'}';
+  }
 
   /// Right after the sign-up code: saving the onboarding answers.
   static const saving = '/saving';

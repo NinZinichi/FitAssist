@@ -16,8 +16,20 @@ import 'widgets/workout_cards.dart';
 /// One routine's exercises (sets × target). The routine up next can be
 /// started; drag handles change the order for this session only.
 class RoutinePreviewScreen extends ConsumerStatefulWidget {
-  const RoutinePreviewScreen({super.key, required this.dayNumber});
+  const RoutinePreviewScreen({
+    super.key,
+    required this.dayNumber,
+    this.workoutDay,
+    this.viewOnly = false,
+  });
   final int dayNumber;
+
+  /// Shown as "Day 3" when opened from My Program.
+  final int? workoutDay;
+
+  /// Look only, no Start: a day that is not up yet or already done
+  /// (Allen, 2026-12-19).
+  final bool viewOnly;
 
   @override
   ConsumerState<RoutinePreviewScreen> createState() =>
@@ -78,26 +90,31 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
         final order = _order!;
         final plan = controller.plan;
         // Only today's routine in the program can be started.
-        final isNext = plan.todayRoutine?.dayNumber == r.dayNumber;
+        final isNext =
+            !widget.viewOnly && plan.todayRoutine?.dayNumber == r.dayNumber;
         final inSession =
+            !widget.viewOnly &&
             plan.state == PlanState.inProgress &&
             controller.session?.routine.dayNumber == r.dayNumber;
         final canStart = isNext && plan.state == PlanState.ready;
         final next = nextText(plan, controller.today);
-        final String? why = switch (plan.state) {
-          PlanState.inProgress =>
-            inSession
-                ? 'You have a workout in progress.'
-                : 'Finish or end the workout in progress first.',
-          PlanState.doneToday =>
-            'Workout done today ✓  ${next ?? 'Come back tomorrow.'}',
-          PlanState.restDay =>
-            'Today is a rest day in your program.'
-                '${next == null ? '' : '  $next.'}',
-          PlanState.ready when !isNext =>
-            "Today's routine is ${plan.todayRoutine?.name}.",
-          _ => null,
-        };
+        final String? why = widget.viewOnly
+            ? "You can look at this day. Only today's Up Next day can be "
+                  "started."
+            : switch (plan.state) {
+                PlanState.inProgress =>
+                  inSession
+                      ? 'You have a workout in progress.'
+                      : 'Finish or end the workout in progress first.',
+                PlanState.doneToday =>
+                  'Workout done today ✓  ${next ?? 'Come back tomorrow.'}',
+                PlanState.restDay =>
+                  'Today is a rest day in your program.'
+                      '${next == null ? '' : '  $next.'}',
+                PlanState.ready when !isNext =>
+                  "Today's routine is ${plan.todayRoutine?.name}.",
+                _ => null,
+              };
 
         return Scaffold(
           body: SafeArea(
@@ -126,7 +143,12 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                               ),
                             ),
                             GradientText(
-                              routineOf(r, controller.program!.routines.length),
+                              widget.workoutDay != null
+                                  ? 'Day ${widget.workoutDay}'
+                                  : routineOf(
+                                      r,
+                                      controller.program!.routines.length,
+                                    ),
                               style: const TextStyle(
                                 fontSize: 30,
                                 fontWeight: FontWeight.w800,
@@ -268,7 +290,9 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                             ),
                           ),
                         ),
-                      if (inSession)
+                      if (widget.viewOnly)
+                        const SizedBox.shrink()
+                      else if (inSession)
                         GradientButton(
                           label: 'Continue workout',
                           onPressed: () =>

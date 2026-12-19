@@ -180,6 +180,18 @@ class WorkoutProgram {
       equipment != null &&
       daysPerWeek != null;
 
+  /// Workout-day number (1 to days per week) of program day [step], as
+  /// shown on My Program and Home ("Day 2"); rest days are not counted
+  /// (Allen, 2026-12-19). Null on a rest day.
+  int? workoutNumber(int step) {
+    if (schedule[step] == null) return null;
+    var n = 0;
+    for (var s = 1; s <= step; s++) {
+      if (schedule[s] != null) n++;
+    }
+    return n;
+  }
+
   /// All 7 program days are in the schedule.
   bool get hasSchedule => schedule.length == 7;
 

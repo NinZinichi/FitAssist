@@ -26,6 +26,7 @@ class TodayPlan {
     required this.state,
     this.todayRoutine,
     this.todayStep,
+    this.todayNumber,
     this.upcoming,
     this.routineCount = 0,
     this.todayLog,
@@ -40,6 +41,9 @@ class TodayPlan {
 
   /// Today's program day (1-7) when today is a workout day.
   final int? todayStep;
+
+  /// Today's workout-day number ("Day 2" of days per week).
+  final int? todayNumber;
 
   /// The next workout day after today, its routine and program day.
   final UpcomingWorkout? upcoming;
@@ -139,6 +143,9 @@ abstract final class WorkoutRules {
       state: state,
       todayRoutine: todayRoutine,
       todayStep: todayRoutine == null ? null : program.programDay,
+      todayNumber: todayRoutine == null
+          ? null
+          : program.workoutNumber(program.programDay),
       upcoming: upcoming,
       routineCount: program.routines.length,
       todayLog: todayLog,

@@ -203,6 +203,8 @@ GoRouter buildRouter({
             : null,
         builder: (context, state) => RoutinePreviewScreen(
           dayNumber: int.parse(state.pathParameters['day']!),
+          workoutDay: int.tryParse(state.uri.queryParameters['day'] ?? ''),
+          viewOnly: state.uri.queryParameters['view'] == '1',
         ),
       ),
       GoRoute(

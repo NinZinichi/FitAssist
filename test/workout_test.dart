@@ -692,7 +692,7 @@ void main() {
       expect(textOf(tester, const Key('plan-title')), 'Routine 1');
       expect(
         textOf(tester, const Key('plan-meta')),
-        'Day 1 of 7 • 3 exercises • 4 sets',
+        'Day 1 of 3 • 3 exercises • 4 sets',
       );
       expect(find.byKey(const Key('start-workout')), findsOneWidget);
       expect(textOf(tester, const Key('overview-workouts')), '0');
@@ -762,21 +762,25 @@ void main() {
         );
         expect(find.byKey(const Key('week-day-20')), findsNothing);
         expect(textOf(tester, const Key('program-when')), 'Next: Tomorrow');
-        // My Program shows the next 7 days in program order; the routine
-        // cannot be started today.
+        // My Program (Allen's mockup): DAY 1-3 cards, gray rest strips.
+        // Day 1 and Day 2 are done; Day 3 is up next (tomorrow), so every
+        // card can only be viewed today.
         await tapKey(tester, const Key('view-program'));
-        expect(find.byKey(const Key('program-week')), findsOneWidget);
-        expect(textOf(tester, const Key('program-step-17')), 'Day 4');
-        expect(textOf(tester, const Key('program-what-17')), 'Rest');
-        expect(textOf(tester, const Key('program-step-18')), 'Day 5');
-        expect(textOf(tester, const Key('program-what-18')), 'Routine 1');
-        expect(textOf(tester, const Key('program-step-23')), 'Day 3');
-        await tapKey(tester, const Key('routine-card-1'));
-        final start = tester.widget<GradientButton>(
-          find.byKey(const Key('preview-start')),
+        for (final s in [2, 4, 6, 7]) {
+          expect(find.byKey(Key('program-rest-$s')), findsOneWidget);
+        }
+        expect(find.byKey(const Key('program-done')), findsNWidgets(2));
+        expect(find.byKey(const Key('program-up-next')), findsOneWidget);
+        expect(textOf(tester, const Key('program-when-3')), 'Tomorrow');
+        expect(find.textContaining('Start'), findsNothing);
+        expect(find.byKey(const Key('program-view-3')), findsOneWidget);
+        await tapKey(tester, const Key('program-view-3'));
+        expect(find.text('Day 3'), findsOneWidget);
+        expect(find.byKey(const Key('preview-start')), findsNothing);
+        expect(
+          textOf(tester, const Key('preview-why')),
+          startsWith('You can look at this day.'),
         );
-        expect(start.onPressed, isNull);
-        expect(find.textContaining('rest day'), findsOneWidget);
       },
     );
 
@@ -796,15 +800,23 @@ void main() {
       expect(textOf(tester, const Key('plan-title')), 'Routine 2 of 2');
       await tapKey(tester, const Key('tab-workout'));
       await tapKey(tester, const Key('view-program'));
-      await tapKey(tester, const Key('routine-card-1'));
+      // Day 1 done, Day 2 up next with Start, later days View only.
+      expect(find.byKey(const Key('program-done')), findsOneWidget);
+      expect(find.byKey(const Key('program-start-2')), findsOneWidget);
+      expect(find.byKey(const Key('program-view-3')), findsOneWidget);
+      expect(find.byKey(const Key('program-start-3')), findsNothing);
+      // Day 3 is Routine 1, but it is not up yet: no Start.
+      await tapKey(tester, const Key('program-view-3'));
+      expect(find.text('Day 3'), findsOneWidget);
+      expect(find.byKey(const Key('preview-start')), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tapKey(tester, const Key('program-start-2'));
+      expect(find.text('Day 2'), findsOneWidget);
       final start = tester.widget<GradientButton>(
         find.byKey(const Key('preview-start')),
       );
-      expect(start.onPressed, isNull);
-      expect(
-        textOf(tester, const Key('preview-why')),
-        "Today's routine is Routine 2.",
-      );
+      expect(start.onPressed, isNotNull);
     });
   });
 
