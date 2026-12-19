@@ -162,6 +162,25 @@ abstract final class NutritionRules {
   }
 
   /// Every day from [from] to [to] with the totals of [logs].
+  /// View Log's meal filter (Allen, 2026-12-19): only [meal]'s foods, with
+  /// the day totals counted again from them. null = All. Logs with no meal
+  /// (made before meals existed) show only under All.
+  static PeriodData forMeal(PeriodData data, Meal? meal) {
+    if (meal == null) return data;
+    final logs = [
+      for (final l in data.logs)
+        if (l.meal == meal) l,
+    ];
+    return PeriodData(
+      period: data.period,
+      from: data.from,
+      to: data.to,
+      days: dayTotals(logs, data.from, data.to),
+      logs: logs,
+      targets: data.targets,
+    );
+  }
+
   static List<DayTotal> dayTotals(
     List<FoodLog> logs,
     DateTime from,

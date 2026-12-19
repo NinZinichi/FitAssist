@@ -574,6 +574,96 @@ void main() {
       expect(top(ids[0]), lessThan(top(ids[2])));
     });
 
+    test('Meal filter keeps only that meal and recounts the totals', () {
+      final repo = FakeNutritionRepository(now: wednesdayMorning);
+      final b = repo.seed(TestFoods.banana, _wed, grams: 100); // lunch, 90
+      repo.seed(TestFoods.chicken, _wed, grams: 100, meal: Meal.dinner);
+      final old = repo.seed(TestFoods.banana, _wed, grams: 200, meal: null);
+      final data = PeriodData(
+        period: Period.day,
+        from: _wed,
+        to: _wed,
+        days: NutritionRules.dayTotals(repo.logs, _wed, _wed),
+        logs: repo.logs,
+      );
+      expect(NutritionRules.forMeal(data, null), same(data)); // All
+      final lunch = NutritionRules.forMeal(data, Meal.lunch);
+      expect(lunch.logs.map((l) => l.id), [b.id]);
+      expect(lunch.days.single.kcal, 90);
+      expect(NutritionRules.forMeal(data, Meal.snack).logs, isEmpty);
+      // A log with no meal is only under All.
+      for (final m in Meal.values) {
+        expect(NutritionRules.forMeal(data, m).logs, isNot(contains(old)));
+      }
+    });
+
+    testWidgets('View Log: "Filter Meals" pill shows only that meal', (
+      tester,
+    ) async {
+      late FoodLog lunch, dinner;
+      await _open(
+        tester,
+        setUp: (r) {
+          lunch = r.seed(TestFoods.banana, _wed, grams: 100); // 90 kcal
+          dinner = r.seed(
+            TestFoods.chicken,
+            _wed,
+            grams: 100,
+            meal: Meal.dinner,
+            minute: 9 * 60,
+          ); // 260 kcal
+        },
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('open-view-log')),
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('meals-screen')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tapKey(tester, const Key('open-view-log'));
+      expect(_text(tester, const Key('meal-filter-text')), 'Filter Meals: All');
+      expect(find.byKey(Key('food-log-${lunch.id}')), findsOneWidget);
+      expect(find.byKey(Key('food-log-${dinner.id}')), findsOneWidget);
+      expect(_text(tester, const Key('log-day-total')), '350 kcal');
+
+      await tapKey(tester, const Key('meal-filter'));
+      await tapKey(tester, const Key('meal-filter-dinner'));
+      expect(
+        _text(tester, const Key('meal-filter-text')),
+        'Filter Meals: Dinner',
+      );
+      expect(find.byKey(Key('food-log-${lunch.id}')), findsNothing);
+      expect(find.byKey(Key('food-log-${dinner.id}')), findsOneWidget);
+      expect(_text(tester, const Key('log-day-total')), '260 kcal');
+
+      await tapKey(tester, const Key('meal-filter'));
+      await tapKey(tester, const Key('meal-filter-breakfast'));
+      expect(
+        _text(tester, const Key('log-day-empty')),
+        'No breakfast logged on this day.',
+      );
+
+      // Week: totals count only the chosen meal.
+      await tapKey(tester, const Key('meal-filter'));
+      await tapKey(tester, const Key('meal-filter-lunch'));
+      await tapText(tester, 'Week');
+      expect(
+        _text(tester, const Key('log-period-summary')),
+        startsWith('Total 90 kcal'),
+      );
+
+      await tapKey(tester, const Key('meal-filter'));
+      await tapKey(tester, const Key('meal-filter-all'));
+      expect(
+        _text(tester, const Key('log-period-summary')),
+        startsWith('Total 350 kcal'),
+      );
+    });
+
     test('The server refuses a later time today', () async {
       final repo = FakeNutritionRepository(now: wednesdayMorning);
       await expectLater(

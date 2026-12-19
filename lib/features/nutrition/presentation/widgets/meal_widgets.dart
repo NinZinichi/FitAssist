@@ -854,3 +854,91 @@ class MealPills extends StatelessWidget {
     );
   }
 }
+
+/// View Log's "Filter Meals: All ▾" pill (Allen, 2026-12-19). Tap to pick
+/// All, Breakfast, Lunch, Dinner or Snack; null = All.
+class MealFilterPill extends StatelessWidget {
+  const MealFilterPill({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final Meal? value;
+  final ValueChanged<Meal?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    // The menu needs a value for "All", so it uses '' for it.
+    return PopupMenuButton<String>(
+      key: const Key('meal-filter'),
+      tooltip: 'Filter meals',
+      // Black menu so the dark choice pills show as pills.
+      color: AppColors.background,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      position: PopupMenuPosition.under,
+      onSelected: (code) => onChanged(Meal.fromCode(code)),
+      itemBuilder: (context) => [
+        for (final (code, label) in [
+          ('', 'All'),
+          for (final m in Meal.values) (m.code, m.label),
+        ])
+          PopupMenuItem<String>(
+            key: Key('meal-filter-${code.isEmpty ? 'all' : code}'),
+            value: code,
+            child: _MenuPill(
+              label: label,
+              selected: (value?.code ?? '') == code,
+            ),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+        decoration: const ShapeDecoration(
+          gradient: AppColors.cardGradient,
+          shape: StadiumBorder(),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Filter Meals: ${value?.label ?? 'All'}',
+              key: const Key('meal-filter-text'),
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const Icon(Icons.arrow_drop_down, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One choice in the filter menu: a pill, white outline when chosen.
+class _MenuPill extends StatelessWidget {
+  const _MenuPill({required this.label, required this.selected});
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 130,
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      alignment: Alignment.center,
+      decoration: ShapeDecoration(
+        gradient: selected ? null : AppColors.cardGradient,
+        shape: selected
+            ? const StadiumBorder(side: AppColors.pillOutline)
+            : const StadiumBorder(),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+}

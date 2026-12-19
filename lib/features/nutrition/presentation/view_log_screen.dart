@@ -11,6 +11,7 @@ import '../../profile/presentation/widgets/profile_widgets.dart';
 import '../data/nutrition_providers.dart';
 import '../domain/nutrition_controller.dart';
 import '../domain/nutrition_models.dart';
+import '../domain/nutrition_rules.dart';
 import 'widgets/meal_widgets.dart';
 
 /// View Log (SPEC section 5), with its own Day | Week | Month switch.
@@ -27,6 +28,10 @@ class ViewLogScreen extends ConsumerStatefulWidget {
 class _ViewLogScreenState extends ConsumerState<ViewLogScreen>
     with PeriodLoader {
   late final NutritionController _controller;
+
+  /// Meal filter (Allen, 2026-12-19): null = All. Starts at All each time
+  /// View Log opens.
+  Meal? _meal;
 
   @override
   NutritionController get nutrition => _controller;
@@ -63,13 +68,23 @@ class _ViewLogScreenState extends ConsumerState<ViewLogScreen>
               children: [
                 Row(children: [BackPill(onPressed: () => context.pop())]),
                 const SizedBox(height: 16),
-                const GradientText(
-                  'Food Log',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: GradientText(
+                        'Food Log',
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                    ),
+                    MealFilterPill(
+                      value: _meal,
+                      onChanged: (m) => setState(() => _meal = m),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 14),
                 PeriodToggle(
@@ -104,19 +119,21 @@ class _ViewLogScreenState extends ConsumerState<ViewLogScreen>
                         ),
                       );
                     }
-                    final d = snap.data;
-                    if (d == null || d.period != period) {
+                    final all = snap.data;
+                    if (all == null || all.period != period) {
                       return const Padding(
                         padding: EdgeInsets.all(30),
                         child: Center(child: CircularProgressIndicator()),
                       );
                     }
+                    final d = NutritionRules.forMeal(all, _meal);
                     return d.period == Period.day
-                        ? _DayList(data: d)
+                        ? _DayList(data: d, meal: _meal)
                         : _DaysList(
                             data: d,
                             today: today,
                             firstDay: nutrition.firstDay,
+                            meal: _meal,
                             onOpen: _openDay,
                           );
                   },
@@ -130,9 +147,13 @@ class _ViewLogScreenState extends ConsumerState<ViewLogScreen>
   }
 }
 
+/// "food", or "lunch" when the meal filter is on.
+String _what(Meal? meal) => meal?.label.toLowerCase() ?? 'food';
+
 class _DayList extends StatelessWidget {
-  const _DayList({required this.data});
+  const _DayList({required this.data, this.meal});
   final PeriodData data;
+  final Meal? meal;
 
   @override
   Widget build(BuildContext context) {
@@ -144,12 +165,12 @@ class _DayList extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (data.logs.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
               child: Text(
-                'No food logged on this day.',
-                key: Key('log-day-empty'),
-                style: TextStyle(color: AppColors.textMuted),
+                'No ${_what(meal)} logged on this day.',
+                key: const Key('log-day-empty'),
+                style: const TextStyle(color: AppColors.textMuted),
               ),
             )
           else ...[
@@ -201,12 +222,14 @@ class _DaysList extends StatelessWidget {
     required this.today,
     required this.firstDay,
     required this.onOpen,
+    this.meal,
   });
 
   final PeriodData data;
   final DateTime today;
   final DateTime? firstDay;
   final ValueChanged<DateTime> onOpen;
+  final Meal? meal;
 
   @override
   Widget build(BuildContext context) {
@@ -230,7 +253,7 @@ class _DaysList extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
           child: Text(
             data.loggedDays == 0
-                ? 'No food logged.'
+                ? 'No ${_what(meal)} logged.'
                 : 'Total ${whole(total)} kcal · Avg ${whole(data.averageKcal)} '
                       'kcal over ${data.loggedDays} logged '
                       '${data.loggedDays == 1 ? 'day' : 'days'}',
@@ -260,7 +283,7 @@ class _DaysList extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          d.hasLogs ? _macros(d) : 'No food logged',
+                          d.hasLogs ? _macros(d) : 'No ${_what(meal)} logged',
                           style: const TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 12,
