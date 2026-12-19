@@ -1,0 +1,155 @@
+import 'package:flutter/foundation.dart';
+
+import '../../../core/utils/ph_date.dart';
+import '../../auth/domain/auth_repository.dart';
+import 'nutrition_models.dart';
+import 'nutrition_repository.dart';
+import 'nutrition_rules.dart';
+
+/// Holds what Home's meal cards and the Meals tab show: this week's food
+/// logs (which include today's) and the sign-up day. Every add, edit or
+/// delete loads again and bumps [version], so open charts and lists know
+/// to load again too. Forgets everything when a different account (or
+/// nobody) is signed in.
+class NutritionController extends ChangeNotifier {
+  NutritionController({
+    required this.repo,
+    required this.auth,
+    DateTime Function()? now,
+  }) : now = now ?? DateTime.now {
+    auth.addListener(_authChanged);
+    _userId = auth.currentUserId;
+  }
+
+  final NutritionRepository repo;
+  final AuthRepository auth;
+
+  /// The clock (tests use a pretend one).
+  final DateTime Function() now;
+
+  String? _userId;
+  List<FoodLog> _weekLogs = const [];
+  DateTime? _firstDay;
+  bool _loaded = false;
+  bool _loading = false;
+  String? _error;
+  int _loadNo = 0;
+  int _version = 0;
+
+  DateTime get today => PhDate.today(now());
+
+  /// This week's logs (Sunday to Saturday).
+  List<FoodLog> get weekLogs => _weekLogs;
+
+  /// Sign-up day: food cannot be logged before it.
+  DateTime? get firstDay => _firstDay;
+  bool get loaded => _loaded;
+  bool get loading => _loading;
+  String? get error => _error;
+
+  /// Goes up after every change to the food log.
+  int get version => _version;
+
+  List<FoodLog> get todayLogs => [
+    for (final l in _weekLogs)
+      if (NutritionRules.sameDay(l.date, today)) l,
+  ];
+
+  DayTotal get todayTotal =>
+      NutritionRules.dayTotals(todayLogs, today, today).first;
+
+  /// This week, Sunday to Saturday (days after today have 0).
+  PeriodData get week =>
+      NutritionRules.periodData(Period.week, today, _weekLogs);
+
+  void _authChanged() {
+    final id = auth.currentUserId;
+    if (id == _userId) return;
+    _userId = id;
+    _loadNo++;
+    _weekLogs = const [];
+    _firstDay = null;
+    _loaded = false;
+    _loading = false;
+    _error = null;
+    _version++;
+    notifyListeners();
+  }
+
+  /// Loads this week's logs (and the sign-up day) again.
+  Future<void> refresh() async {
+    if (auth.currentUserId == null) return;
+    final no = ++_loadNo;
+    _loading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final (from, to) = NutritionRules.range(Period.week, today);
+      final logs = await repo.logsBetween(from, to);
+      final first = _firstDay ?? await repo.firstLogDay();
+      if (no != _loadNo) return;
+      _weekLogs = logs;
+      _firstDay = first;
+      _loaded = true;
+    } on AuthFailure catch (e) {
+      if (no == _loadNo) _error = e.message;
+    } finally {
+      if (no == _loadNo) {
+        _loading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Logs and targets of one period (charts and View Log).
+  Future<PeriodData> loadPeriod(Period period, DateTime anchor) async {
+    final (from, to) = NutritionRules.range(period, anchor);
+    final logs = await repo.logsBetween(from, to);
+    final targets = await repo.targetsBetween(from, to);
+    return NutritionRules.periodData(period, anchor, logs, targets: targets);
+  }
+
+  Future<List<Food>> search(String query) {
+    final q = query.trim();
+    if (q.length < NutritionRules.searchMinLetters) return Future.value([]);
+    final cut = q.length > NutritionRules.searchMaxLetters
+        ? q.substring(0, NutritionRules.searchMaxLetters)
+        : q;
+    return repo.searchFoods(cut);
+  }
+
+  Future<List<Food>> recent() => repo.recentFoods();
+
+  Future<FoodLog> add({
+    required Food food,
+    required DateTime date,
+    double? grams,
+    double? cups,
+  }) => _change(
+    () => repo.addLog(foodId: food.id, date: date, grams: grams, cups: cups),
+  );
+
+  Future<FoodLog> update({
+    required FoodLog log,
+    required DateTime date,
+    double? grams,
+    double? cups,
+  }) => _change(
+    () => repo.updateLog(id: log.id, date: date, grams: grams, cups: cups),
+  );
+
+  Future<void> delete(FoodLog log) => _change(() => repo.deleteLog(log.id));
+
+  Future<T> _change<T>(Future<T> Function() step) async {
+    final result = await step();
+    _version++;
+    await refresh();
+    return result;
+  }
+
+  @override
+  void dispose() {
+    auth.removeListener(_authChanged);
+    super.dispose();
+  }
+}

@@ -1,0 +1,505 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:fitassist/core/utils/ph_date.dart';
+import 'package:fitassist/features/auth/domain/auth_repository.dart';
+import 'package:fitassist/features/nutrition/domain/nutrition_controller.dart';
+import 'package:fitassist/features/nutrition/domain/nutrition_models.dart';
+import 'package:fitassist/features/nutrition/domain/nutrition_rules.dart';
+import 'package:fitassist/features/profile/domain/user_profile.dart';
+
+import 'app_test_helpers.dart';
+import 'fake_auth_repository.dart';
+import 'fake_nutrition.dart';
+import 'fake_workout.dart';
+
+/// Wednesday 2026-12-16 in the Philippines; the week is Sun 13 – Sat 19.
+final _wed = PhDate.day(2026, 12, 16);
+final _tue = PhDate.day(2026, 12, 15);
+final _sun = PhDate.day(2026, 12, 13);
+
+String _text(WidgetTester tester, Key key) {
+  final w = tester.widget(find.byKey(key));
+  if (w is Text) return w.data!;
+  return (tester.widget(
+    find.descendant(of: find.byKey(key), matching: find.byType(Text)).first,
+  ) as Text).data!;
+}
+
+Future<(FakeNutritionRepository, FakeClock)> _open(
+  WidgetTester tester, {
+  void Function(FakeNutritionRepository repo)? setUp,
+  bool meals = true,
+}) async {
+  final clock = FakeClock(wednesdayMorning());
+  final repo = FakeNutritionRepository(
+    now: clock.call,
+    firstDay: PhDate.day(2026, 12, 1),
+  );
+  setUp?.call(repo);
+  final auth = FakeAuthRepository()..signedIn = true;
+  await startApp(tester, auth: auth, workoutClock: clock, nutrition: repo);
+  if (meals) await tapKey(tester, const Key('tab-meals'));
+  return (repo, clock);
+}
+
+Future<void> _search(WidgetTester tester, String text) async {
+  await tester.enterText(find.byKey(const Key('food-search')), text);
+  await tester.pump(const Duration(milliseconds: 350));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('Meals rules', () {
+    test('Formula 6: per 100 g × grams ÷ 100; empty values stay empty', () {
+      final n = TestFoods.chicken.per100.scaled(150);
+      expect(n.kcal, 390);
+      expect(n.proteinG, 37.5);
+      expect(n.fatG, 22.5);
+      expect(n.carbsG, 9);
+      expect(n.fiberG, isNull);
+      expect(n.sugarsG, isNull);
+      expect(n.sodiumMg, 600);
+    });
+
+    test('Formula 8: 1 cup of rice = 155.04 g = 200 kcal', () {
+      final g = NutritionRules.cupsToGrams(1, 155.04);
+      expect(g, 155.04);
+      expect(TestFoods.rice.per100.scaled(g).kcal.round(), 200);
+      expect(NutritionRules.cupsToGrams(1.5, 155.04), closeTo(232.56, 1e-9));
+    });
+
+    test('Grams: 1 to 5,000, at most one decimal', () {
+      for (final bad in ['', 'abc', '0', '0.5', '5000.1', '12.34', '1.2.3']) {
+        expect(NutritionRules.gramsError(bad), isNotNull, reason: bad);
+      }
+      for (final ok in ['1', '150', '82.5', '5000']) {
+        expect(NutritionRules.gramsError(ok), isNull, reason: ok);
+      }
+      expect(NutritionRules.parseGrams(' 82.5 '), 82.5);
+    });
+
+    test('Cups: ¼ steps from ¼ to 20, shown as fractions', () {
+      expect(NutritionRules.cupsOk(0.25), isTrue);
+      expect(NutritionRules.cupsOk(20), isTrue);
+      expect(NutritionRules.cupsOk(0.3), isFalse);
+      expect(NutritionRules.cupsOk(0), isFalse);
+      expect(NutritionRules.cupsOk(20.25), isFalse);
+      expect(NutritionRules.cupsText(0.75), '¾ cup');
+      expect(NutritionRules.cupsText(1), '1 cup');
+      expect(NutritionRules.cupsText(1.5), '1½ cups');
+      expect(NutritionRules.cupsText(2.25), '2¼ cups');
+      expect(NutritionRules.amountText(155.04, 1), '1 cup (155 g)');
+      expect(NutritionRules.amountText(193.8, 1.25), '1¼ cups (193.8 g)');
+      expect(NutritionRules.amountText(1500, null), '1,500 g');
+    });
+
+    test('Dates: no future, nothing before the sign-up day', () {
+      final first = PhDate.day(2026, 12, 1);
+      expect(NutritionRules.dateOk(_wed, _wed, first), isTrue);
+      expect(NutritionRules.dateOk(first, _wed, first), isTrue);
+      expect(
+        NutritionRules.dateOk(PhDate.day(2026, 12, 17), _wed, first),
+        isFalse,
+      );
+      expect(
+        NutritionRules.dateOk(PhDate.day(2026, 11, 30), _wed, first),
+        isFalse,
+      );
+    });
+
+    test('Periods: weeks Sunday to Saturday, months, arrows', () {
+      expect(NutritionRules.range(Period.week, _wed), (
+        _sun,
+        PhDate.day(2026, 12, 19),
+      ));
+      expect(NutritionRules.range(Period.month, _wed), (
+        PhDate.day(2026, 12, 1),
+        PhDate.day(2026, 12, 31),
+      ));
+      expect(NutritionRules.range(Period.day, _wed), (_wed, _wed));
+      expect(
+        NutritionRules.move(Period.month, _wed, -1),
+        PhDate.day(2026, 11, 1),
+      );
+      expect(
+        NutritionRules.move(Period.week, _wed, -1),
+        PhDate.day(2026, 12, 9),
+      );
+      expect(NutritionRules.isLatest(Period.day, _wed, _wed), isTrue);
+      expect(NutritionRules.isLatest(Period.day, _tue, _wed), isFalse);
+      expect(NutritionRules.isLatest(Period.week, _sun, _wed), isTrue);
+    });
+
+    test('Average counts only the days with food logged', () {
+      final repo = FakeNutritionRepository();
+      final logs = [
+        repo.seed(TestFoods.chicken, _sun, grams: 100), // 260
+        repo.seed(TestFoods.chicken, _wed, grams: 200), // 520
+        repo.seed(TestFoods.banana, _wed, grams: 100), // 90
+      ];
+      final week = NutritionRules.periodData(Period.week, _wed, logs);
+      expect(week.days, hasLength(7));
+      expect(week.loggedDays, 2);
+      expect(week.averageKcal, (260 + 610) / 2);
+      expect(week.days[3].kcal, 610);
+      expect(week.days[3].count, 2);
+      final empty = NutritionRules.periodData(Period.month, _wed, const []);
+      expect(empty.days, hasLength(31));
+      expect(empty.averageKcal, 0);
+    });
+
+    test(
+      'Controller: changes bump the version and reload; failures say so',
+      () async {
+        final clock = FakeClock(wednesdayMorning());
+        final repo = FakeNutritionRepository(now: clock.call);
+        final auth = FakeAuthRepository()..signedIn = true;
+        final c = NutritionController(repo: repo, auth: auth, now: clock.call);
+        await c.refresh();
+        expect(c.todayLogs, isEmpty);
+        final v = c.version;
+        await c.add(food: TestFoods.chicken, date: _wed, grams: 150);
+        expect(c.version, v + 1);
+        expect(c.todayTotal.kcal, 390);
+        await expectLater(
+          c.add(
+            food: TestFoods.chicken,
+            date: PhDate.day(2026, 12, 17),
+            grams: 1,
+          ),
+          throwsA(isA<AuthFailure>()),
+        );
+        expect(await c.search('a'), isEmpty); // fewer than 2 letters: no call
+        expect(repo.calls.where((x) => x == 'search'), isEmpty);
+        repo.offline = true;
+        await c.refresh();
+        expect(c.error, AuthMessages.noInternet);
+      },
+    );
+  });
+
+  group('Meals tab', () {
+    testWidgets(
+      'Replaces "Coming soon": calories out of the target, empty log',
+      (tester) async {
+        await _open(tester);
+        expect(find.byKey(const Key('meals-screen')), findsOneWidget);
+        // SPEC worked example (fake profile): 2,046 kcal, P 112, C 272, F 57.
+        expect(_text(tester, const Key('consumed-kcal')), '0 / 2,046 kcal');
+        expect(_text(tester, const Key('consumed-Protein')), '0 / 112 g');
+        expect(_text(tester, const Key('consumed-Carbs')), '0 / 272 g');
+        expect(_text(tester, const Key('consumed-Fat')), '0 / 57 g');
+        expect(find.byKey(const Key('food-log-empty')), findsOneWidget);
+        expect(find.byKey(const Key('chart-card')), findsOneWidget);
+        // No dishes yet (step 1.7).
+        expect(find.textContaining('Recommended'), findsNothing);
+      },
+    );
+
+    testWidgets('Search, enter grams, see the preview, save', (tester) async {
+      final (repo, _) = await _open(tester);
+      await tapKey(tester, const Key('add-food'));
+      expect(find.text('Log Food'), findsOneWidget);
+      expect(
+        _text(tester, const Key('search-header')),
+        contains('Type at least 2 letters'),
+      );
+
+      await _search(tester, 'c'); // 1 letter: no search
+      expect(repo.calls.where((c) => c == 'search'), isEmpty);
+      await _search(tester, 'pritong'); // Filipino name
+      expect(find.text('TEST Chicken, fried'), findsOneWidget);
+      expect(find.text('260 kcal / 100 g'), findsOneWidget);
+      await _search(tester, 'zzz');
+      expect(
+        _text(tester, const Key('search-header')),
+        startsWith('No foods found'),
+      );
+
+      await _search(tester, 'chicken');
+      await tapText(tester, 'TEST Chicken, fried');
+      expect(_text(tester, const Key('log-food-name')), 'TEST Chicken, fried');
+      expect(find.byKey(const Key('weigh-hint')), findsOneWidget);
+      expect(find.byKey(const Key('unit-cups')), findsNothing); // grams only
+      expect(_text(tester, const Key('log-date-text')), 'Today, Dec 16');
+
+      // Bad grams are refused before saving.
+      await type(tester, 'grams', '0');
+      await tapKey(tester, const Key('save-food-log'));
+      expect(find.text('Grams must be 1 to 5,000.'), findsOneWidget);
+      expect(repo.calls, isNot(contains('add')));
+
+      await type(tester, 'grams', '150');
+      await tester.pumpAndSettle();
+      expect(_text(tester, const Key('preview-kcal')), '390 kcal');
+      expect(_text(tester, const Key('preview-protein')), '37.5 g');
+      // FNRI has no fiber / sugars value for this food: "no data", not 0.
+      expect(_text(tester, const Key('preview-fiber')), 'no data');
+      expect(_text(tester, const Key('preview-sugars')), 'no data');
+      expect(_text(tester, const Key('preview-sodium')), '600.0 mg');
+
+      await tapKey(tester, const Key('save-food-log'));
+      expect(repo.logs, hasLength(1));
+      expect(repo.logs.first.grams, 150);
+      expect(repo.logs.first.date, _wed);
+      // Back on the Meals tab with the new row and totals.
+      expect(find.byKey(const Key('meals-screen')), findsOneWidget);
+      expect(find.text('390 kcal'), findsWidgets);
+      expect(_text(tester, const Key('consumed-kcal')), '390 / 2,046 kcal');
+      expect(_text(tester, const Key('consumed-Protein')), '38 / 112 g');
+
+      // Home's ring and pills follow.
+      await tapKey(tester, const Key('tab-home'));
+      expect(_text(tester, const Key('calories-eaten')), '390');
+      expect(_text(tester, const Key('macro-Protein')), '38 / 112 g');
+    });
+
+    testWidgets('Rice: cups by default (1 cup = 155 g = 200 kcal)', (
+      tester,
+    ) async {
+      final (repo, _) = await _open(tester);
+      await tapKey(tester, const Key('add-food'));
+      await _search(tester, 'rice');
+      expect(find.text('129 kcal / 100 g · 200 kcal / cup'), findsOneWidget);
+      await tapText(tester, 'TEST Rice, well-milled, boiled');
+      expect(_text(tester, const Key('cups-value')), '1 cup');
+      expect(_text(tester, const Key('preview-kcal')), '200 kcal');
+      await tapKey(tester, const Key('cups-plus'));
+      expect(_text(tester, const Key('cups-value')), '1¼ cups');
+      expect(_text(tester, const Key('preview-kcal')), '250 kcal');
+      await tapKey(tester, const Key('cups-quick-0.5'));
+      expect(_text(tester, const Key('cups-value')), '½ cup');
+      await tapKey(tester, const Key('cups-minus'));
+      await tapKey(tester, const Key('cups-minus')); // stops at ¼
+      expect(_text(tester, const Key('cups-value')), '¼ cup');
+      await tapKey(tester, const Key('cups-quick-1.5'));
+      await tapKey(tester, const Key('save-food-log'));
+      expect(repo.logs.single.cups, 1.5);
+      expect(repo.logs.single.grams, closeTo(232.56, 1e-9));
+      expect(find.text('1½ cups (232.6 g)'), findsOneWidget);
+      expect(find.text('300 kcal'), findsWidgets);
+    });
+
+    testWidgets('Edit a cup log in grams: it becomes a grams log', (
+      tester,
+    ) async {
+      late FoodLog log;
+      final (repo, _) = await _open(
+        tester,
+        setUp: (r) => log = r.seed(TestFoods.rice, _wed, cups: 1),
+      );
+      await tapKey(tester, Key('food-log-${log.id}'));
+      expect(find.text('Edit Food Log'), findsOneWidget);
+      expect(_text(tester, const Key('cups-value')), '1 cup');
+      await tapKey(tester, const Key('unit-grams'));
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('grams')))
+            .controller!
+            .text,
+        '155',
+      );
+      await type(tester, 'grams', '100');
+      await tester.pumpAndSettle();
+      expect(_text(tester, const Key('preview-kcal')), '129 kcal');
+      await tapKey(tester, const Key('save-food-log'));
+      expect(repo.logs.single.cups, isNull);
+      expect(repo.logs.single.grams, 100);
+      expect(find.text('100 g'), findsOneWidget);
+    });
+
+    testWidgets('Edit grams and date; delete asks first', (tester) async {
+      late FoodLog log;
+      final (repo, _) = await _open(
+        tester,
+        setUp: (r) => log = r.seed(TestFoods.banana, _wed, grams: 100),
+      );
+      await tapKey(tester, Key('food-log-${log.id}'));
+      expect(find.text('100'), findsOneWidget); // grams box filled in
+      await type(tester, 'grams', '120');
+      await tapKey(tester, const Key('save-food-log'));
+      expect(repo.logs.single.grams, 120);
+      expect(find.text('108 kcal'), findsWidgets);
+
+      // Delete: Cancel keeps it, Delete removes it.
+      await tapKey(tester, Key('food-log-${log.id}'));
+      await tapKey(tester, const Key('delete-food-log'));
+      expect(find.text('Delete this food?'), findsOneWidget);
+      await tapText(tester, 'Cancel');
+      expect(repo.logs, hasLength(1));
+      await tapKey(tester, const Key('delete-food-log'));
+      await tapKey(tester, const Key('confirm'));
+      expect(repo.logs, isEmpty);
+      expect(find.byKey(const Key('food-log-empty')), findsOneWidget);
+    });
+
+    testWidgets('A food deleted later: the log keeps its values and works', (
+      tester,
+    ) async {
+      late FoodLog log;
+      final (repo, _) = await _open(
+        tester,
+        setUp: (r) {
+          log = r.seed(TestFoods.chicken, _wed, grams: 100);
+          r.removeFood(TestFoods.chicken.id);
+        },
+      );
+      expect(find.text('TEST Chicken, fried'), findsOneWidget);
+      await tapKey(tester, Key('food-log-${log.id}'));
+      expect(find.byKey(const Key('food-removed-note')), findsOneWidget);
+      await type(tester, 'grams', '50');
+      await tapKey(tester, const Key('save-food-log'));
+      expect(repo.logs.single.totals.kcal, 130);
+      expect(repo.logs.single.foodId, isNull);
+    });
+
+    testWidgets('Empty search box shows recent foods (not deleted ones)', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        setUp: (r) {
+          r.seed(TestFoods.banana, _tue, grams: 100);
+          r.seed(TestFoods.chicken, _tue, grams: 100);
+          r.seed(TestFoods.rice, _tue, cups: 1);
+          r.removeFood(TestFoods.rice.id);
+        },
+      );
+      await tapKey(tester, const Key('add-food'));
+      expect(_text(tester, const Key('search-header')), 'Recent foods');
+      expect(find.text('TEST Chicken, fried'), findsOneWidget);
+      expect(find.text('TEST Banana, ripe'), findsOneWidget);
+      expect(find.text('TEST Rice, well-milled, boiled'), findsNothing);
+      // Newest first.
+      expect(
+        tester.getTopLeft(find.text('TEST Chicken, fried')).dy,
+        lessThan(tester.getTopLeft(find.text('TEST Banana, ripe')).dy),
+      );
+    });
+
+    testWidgets('Saving fails without internet: says so, nothing lost', (
+      tester,
+    ) async {
+      final (repo, _) = await _open(tester);
+      await tapKey(tester, const Key('add-food'));
+      await _search(tester, 'banana');
+      await tapText(tester, 'TEST Banana, ripe');
+      await type(tester, 'grams', '100');
+      repo.offline = true;
+      await tapKey(tester, const Key('save-food-log'));
+      expect(find.text(AuthMessages.noInternet), findsOneWidget);
+      expect(find.text('Log Food'), findsOneWidget); // still on the form
+      repo.offline = false;
+      await tapKey(tester, const Key('save-food-log'));
+      expect(repo.logs, hasLength(1));
+    });
+  });
+
+  group('Chart card and View Log', () {
+    void week(FakeNutritionRepository r) {
+      r.seed(TestFoods.chicken, _sun, grams: 100); // 260
+      r.seed(TestFoods.chicken, _tue, grams: 200); // 520
+      r.seed(TestFoods.banana, _wed, grams: 100); // 90
+      r.targets[_wed] = const DailyTarget(
+        calories: 2046,
+        proteinG: 112,
+        fatG: 57,
+        carbsG: 272,
+        goal: 'fat_loss',
+      );
+    }
+
+    testWidgets('Week (default), Day and Month; no future', (tester) async {
+      await _open(tester, setUp: week);
+      expect(find.byKey(const Key('chart-view-week')), findsOneWidget);
+      expect(
+        _text(tester, const Key('chart-label')),
+        'This week · Dec 13 – 19',
+      );
+      // (260 + 520 + 90) / 3 logged days = 290.
+      expect(_text(tester, const Key('chart-average')), 'Avg 290 kcal');
+      expect(
+        tester
+            .widget<IconButton>(find.byKey(const Key('chart-next')))
+            .onPressed,
+        isNull,
+      );
+
+      await tapKey(tester, const Key('chart-day'));
+      expect(_text(tester, const Key('chart-label')), 'Today');
+      expect(_text(tester, const Key('chart-day-kcal')), '90');
+      expect(find.text('/ 2,046 kcal'), findsOneWidget);
+      await tapKey(tester, const Key('chart-back'));
+      expect(_text(tester, const Key('chart-label')), 'Yesterday');
+      expect(_text(tester, const Key('chart-day-kcal')), '520');
+      // No target was saved that day: says so, no made-up number.
+      expect(
+        find.text('No daily target was saved for this day.'),
+        findsOneWidget,
+      );
+
+      await tapKey(tester, const Key('chart-month'));
+      expect(_text(tester, const Key('chart-label')), 'December 2026');
+      expect(find.byKey(const Key('chart-view-month')), findsOneWidget);
+      expect(_text(tester, const Key('chart-average')), 'Avg 290 kcal');
+      // Sign-up day was Dec 1: no earlier month.
+      expect(
+        tester
+            .widget<IconButton>(find.byKey(const Key('chart-back')))
+            .onPressed,
+        isNull,
+      );
+    });
+
+    testWidgets('View Log: day list with total, week days, open a day', (
+      tester,
+    ) async {
+      await _open(tester, setUp: week);
+      // The button is below the cards: scroll the Meals list to it.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('open-view-log')),
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('meals-screen')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tapKey(tester, const Key('open-view-log'));
+      expect(find.byKey(const Key('log-view-day')), findsOneWidget);
+      expect(_text(tester, const Key('log-day-total')), '90 kcal');
+      await tapKey(tester, const Key('log-back'));
+      expect(_text(tester, const Key('log-day-total')), '520 kcal');
+      await tapKey(tester, const Key('log-back'));
+      expect(find.byKey(const Key('log-day-empty')), findsOneWidget);
+
+      await tapKey(tester, const Key('log-week'));
+      expect(
+        _text(tester, const Key('log-period-summary')),
+        'Total 870 kcal · Avg 290 kcal over 3 logged days',
+      );
+      // Sun 13 … Wed 16 listed (nothing after today).
+      expect(find.byKey(const Key('log-date-13')), findsOneWidget);
+      expect(find.byKey(const Key('log-date-16')), findsOneWidget);
+      expect(find.byKey(const Key('log-date-17')), findsNothing);
+      await tapKey(tester, const Key('log-date-13'));
+      expect(_text(tester, const Key('log-label')), 'Sun, Dec 13');
+      expect(_text(tester, const Key('log-day-total')), '260 kcal');
+
+      await tapKey(tester, const Key('log-month'));
+      expect(find.byKey(const Key('log-date-14')), findsNothing); // empty day
+      expect(find.byKey(const Key('log-date-15')), findsOneWidget);
+    });
+
+    testWidgets('Home: Weekly Calories card shows this week', (tester) async {
+      await _open(tester, setUp: week, meals: false);
+      expect(find.byKey(const Key('weekly-calories')), findsOneWidget);
+      expect(_text(tester, const Key('weekly-average')), 'Avg 290 kcal');
+      // "+ Log food" on Home opens the search.
+      await tapKey(tester, const Key('home-log-food'));
+      expect(find.byKey(const Key('food-search')), findsOneWidget);
+    });
+  });
+}

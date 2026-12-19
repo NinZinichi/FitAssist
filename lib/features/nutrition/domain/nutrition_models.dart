@@ -1,0 +1,193 @@
+import '../../profile/domain/user_profile.dart';
+
+/// One food from the FNRI table (values per 100 g of the part you eat).
+/// Fiber, sugars and sodium can be empty (a "-" in the FNRI files): they
+/// stay null, never 0 (SPEC section 5).
+class Food {
+  const Food({
+    required this.id,
+    this.fctId,
+    required this.name,
+    this.altName,
+    this.group,
+    required this.kcal,
+    required this.proteinG,
+    required this.fatG,
+    required this.carbsG,
+    this.fiberG,
+    this.sugarsG,
+    this.sodiumMg,
+    this.cupGrams,
+  });
+
+  final int id;
+  final String? fctId;
+  final String name;
+
+  /// Filipino name.
+  final String? altName;
+  final String? group;
+
+  // Per 100 g.
+  final double kcal;
+  final double proteinG;
+  final double fatG;
+  final double carbsG;
+  final double? fiberG;
+  final double? sugarsG;
+  final double? sodiumMg;
+
+  /// Grams in one cup; only white rice A020 has one (formula 8).
+  final double? cupGrams;
+
+  bool get usesCups => cupGrams != null;
+
+  Nutrients get per100 => Nutrients(
+    kcal: kcal,
+    proteinG: proteinG,
+    carbsG: carbsG,
+    fatG: fatG,
+    fiberG: fiberG,
+    sugarsG: sugarsG,
+    sodiumMg: sodiumMg,
+  );
+}
+
+/// Calories and nutrients, for 100 g or for an amount eaten.
+class Nutrients {
+  const Nutrients({
+    required this.kcal,
+    required this.proteinG,
+    required this.carbsG,
+    required this.fatG,
+    this.fiberG,
+    this.sugarsG,
+    this.sodiumMg,
+  });
+
+  static const zero = Nutrients(kcal: 0, proteinG: 0, carbsG: 0, fatG: 0);
+
+  final double kcal;
+  final double proteinG;
+  final double carbsG;
+  final double fatG;
+  final double? fiberG;
+  final double? sugarsG;
+  final double? sodiumMg;
+
+  /// Formula 6 (SPEC 6b): value per 100 g × grams ÷ 100. Empty stays empty.
+  Nutrients scaled(double grams) {
+    double? s(double? v) => v == null ? null : v * grams / 100;
+    return Nutrients(
+      kcal: kcal * grams / 100,
+      proteinG: proteinG * grams / 100,
+      carbsG: carbsG * grams / 100,
+      fatG: fatG * grams / 100,
+      fiberG: s(fiberG),
+      sugarsG: s(sugarsG),
+      sodiumMg: s(sodiumMg),
+    );
+  }
+}
+
+/// One saved food log. The food's name and per-100 g values are copies
+/// made by the database when it was logged (snapshot); the totals were
+/// worked out by the database (formula 6).
+class FoodLog {
+  const FoodLog({
+    required this.id,
+    required this.date,
+    required this.foodId,
+    required this.foodName,
+    this.foodAltName,
+    required this.grams,
+    this.cups,
+    this.cupGrams,
+    required this.per100,
+    required this.totals,
+  });
+
+  final int id;
+
+  /// Philippine date.
+  final DateTime date;
+
+  /// Empty when the food was deleted from the list later; the log keeps
+  /// its copies.
+  final int? foodId;
+  final String foodName;
+  final String? foodAltName;
+  final double grams;
+
+  /// Set when the log was entered in cups (rice A020).
+  final double? cups;
+
+  /// The cup weight copied when it was logged (null: grams only).
+  final double? cupGrams;
+  final Nutrients per100;
+  final Nutrients totals;
+
+  bool get foodRemoved => foodId == null;
+  bool get canUseCups => cupGrams != null;
+}
+
+/// What one day adds up to (kcal and the three macros: every food has
+/// them, so the totals are always complete).
+class DayTotal {
+  const DayTotal({
+    required this.date,
+    this.kcal = 0,
+    this.proteinG = 0,
+    this.carbsG = 0,
+    this.fatG = 0,
+    this.count = 0,
+  });
+
+  final DateTime date;
+  final double kcal;
+  final double proteinG;
+  final double carbsG;
+  final double fatG;
+
+  /// Number of foods logged that day.
+  final int count;
+
+  bool get hasLogs => count > 0;
+}
+
+/// Chart and View Log periods.
+enum Period { day, week, month }
+
+/// A period's days with their totals, and the targets saved for them.
+class PeriodData {
+  const PeriodData({
+    required this.period,
+    required this.from,
+    required this.to,
+    required this.days,
+    required this.logs,
+    this.targets = const {},
+  });
+
+  final Period period;
+  final DateTime from;
+  final DateTime to;
+
+  /// Every day from [from] to [to], in order (empty days have 0).
+  final List<DayTotal> days;
+  final List<FoodLog> logs;
+
+  /// Daily targets saved for these days (a day the app was not opened has
+  /// none). Keyed by date.
+  final Map<DateTime, DailyTarget> targets;
+
+  int get loggedDays => days.where((d) => d.hasLogs).length;
+
+  /// Average kcal over the days that have food logged (empty days do not
+  /// pull it down; Allen, 2026-12-19). 0 when nothing is logged.
+  double get averageKcal {
+    final logged = days.where((d) => d.hasLogs).toList();
+    if (logged.isEmpty) return 0;
+    return logged.fold<double>(0, (s, d) => s + d.kcal) / logged.length;
+  }
+}

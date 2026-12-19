@@ -1,0 +1,615 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/labeled_field.dart';
+import '../../../core/widgets/secondary_button.dart';
+import '../../auth/domain/auth_repository.dart';
+import '../../auth/presentation/widgets/auth_page.dart';
+import '../../onboarding/presentation/widgets/choice_widgets.dart';
+import '../../profile/presentation/profile_dialogs.dart';
+import '../data/nutrition_providers.dart';
+import '../domain/nutrition_controller.dart';
+import '../domain/nutrition_models.dart';
+import '../domain/nutrition_rules.dart';
+import 'widgets/meal_widgets.dart';
+
+/// Log a food (from search) or edit a log (from the food log).
+/// The user enters only the amount (grams; cups for rice A020) and the
+/// date (today or an earlier day back to sign-up, never the future).
+/// The preview uses formula 6 on the food's per-100 g values; the saved
+/// numbers are worked out by the database. An edit changes only the
+/// amount and the date; Delete asks first.
+class FoodLogScreen extends ConsumerStatefulWidget {
+  const FoodLogScreen({super.key, this.food, this.log})
+    : assert((food == null) != (log == null));
+
+  /// A new log of this food.
+  final Food? food;
+
+  /// Editing this log.
+  final FoodLog? log;
+
+  @override
+  ConsumerState<FoodLogScreen> createState() => _FoodLogScreenState();
+}
+
+class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
+  late final NutritionController _controller;
+  late final TextEditingController _grams;
+  late bool _useCups;
+  late double _cups;
+  late DateTime _date;
+  bool _amountTouched = false;
+  bool _busy = false;
+  String? _error;
+  String? _gramsError;
+
+  bool get _isEdit => widget.log != null;
+  // A new log uses the food; an edit uses the log's saved copies.
+  Food? get _food => widget.food;
+  String get _name => _food?.name ?? widget.log!.foodName;
+  String? get _altName =>
+      _food != null ? _food!.altName : widget.log!.foodAltName;
+  Nutrients get _per100 => _food?.per100 ?? widget.log!.per100;
+  double? get _cupGrams =>
+      _food != null ? _food!.cupGrams : widget.log!.cupGrams;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = ref.read(nutritionControllerProvider);
+    final log = widget.log;
+    _date = log?.date ?? _controller.today;
+    _useCups = _cupGrams != null && (log == null || log.cups != null);
+    _cups = log?.cups ?? 1;
+    _grams = TextEditingController(
+      text: log == null || log.cups != null ? '' : _gramsField(log.grams),
+    );
+  }
+
+  @override
+  void dispose() {
+    _grams.dispose();
+    super.dispose();
+  }
+
+  static String _gramsField(double g) {
+    final r = (g * 10).round() / 10;
+    return r == r.roundToDouble() ? r.toStringAsFixed(0) : r.toStringAsFixed(1);
+  }
+
+  /// Grams for the preview, or null when the box is not filled in right.
+  double? get _previewGrams {
+    if (_useCups) return NutritionRules.cupsToGrams(_cups, _cupGrams!);
+    final log = widget.log;
+    if (log != null && log.cups == null && !_amountTouched) return log.grams;
+    return NutritionRules.parseGrams(_grams.text);
+  }
+
+  Future<void> _pickDate() async {
+    final today = _controller.today;
+    final first = _controller.firstDay ?? DateTime.utc(today.year - 1);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(_date.year, _date.month, _date.day),
+      firstDate: DateTime(first.year, first.month, first.day),
+      lastDate: DateTime(today.year, today.month, today.day),
+      helpText: 'Which day did you eat it?',
+    );
+    if (picked != null && mounted) {
+      setState(
+        () => _date = DateTime.utc(picked.year, picked.month, picked.day),
+      );
+    }
+  }
+
+  Future<void> _save() async {
+    double? grams;
+    double? cups;
+    if (_useCups) {
+      cups = _cups;
+    } else {
+      final log = widget.log;
+      if (log != null && log.cups == null && !_amountTouched) {
+        grams = log.grams; // only the date changed
+      } else {
+        final err = NutritionRules.gramsError(_grams.text);
+        if (err != null) {
+          setState(() => _gramsError = err);
+          return;
+        }
+        grams = NutritionRules.parseGrams(_grams.text);
+      }
+    }
+    if (!NutritionRules.dateOk(
+      _date,
+      _controller.today,
+      _controller.firstDay,
+    )) {
+      setState(() => _error = 'Pick today or an earlier day.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      if (_isEdit) {
+        await _controller.update(
+          log: widget.log!,
+          date: _date,
+          grams: grams,
+          cups: cups,
+        );
+      } else {
+        await _controller.add(
+          food: widget.food!,
+          date: _date,
+          grams: grams,
+          cups: cups,
+        );
+      }
+      if (mounted) context.pop(true);
+    } on AuthFailure catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
+    }
+  }
+
+  Future<void> _delete() async {
+    final log = widget.log!;
+    final ok = await confirmDialog(
+      context,
+      title: 'Delete this food?',
+      message:
+          '${log.foodName} (${NutritionRules.amountText(log.grams, log.cups)}) '
+          'will be removed from your food log. This cannot be undone.',
+      confirmLabel: 'Delete',
+    );
+    if (!ok || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _controller.delete(log);
+      if (mounted) context.pop(true);
+    } on AuthFailure catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final grams = _previewGrams;
+    final eaten = grams == null ? null : _per100.scaled(grams);
+    final log = widget.log;
+    final bottom = <Widget>[
+      if (_error != null) ...[FormMessage(_error!), const SizedBox(height: 12)],
+      GradientButton(
+        key: const Key('save-food-log'),
+        label: _isEdit ? 'Save Changes' : 'Save Food Log',
+        busy: _busy,
+        onPressed: _busy ? null : _save,
+      ),
+      if (_isEdit) ...[
+        const SizedBox(height: 10),
+        SecondaryButton(
+          key: const Key('delete-food-log'),
+          label: 'Delete',
+          danger: true,
+          onPressed: _busy ? null : _delete,
+        ),
+      ],
+    ];
+    return AuthPage(
+      title: _isEdit ? 'Edit Food Log' : 'Log Food',
+      onBack: () => context.pop(),
+      bottom: bottom,
+      children: [
+        Text(
+          _name,
+          key: const Key('log-food-name'),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        ),
+        if (_altName != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            _altName!,
+            style: const TextStyle(
+              color: AppColors.textMuted,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        ],
+        if (log != null && log.foodRemoved) ...[
+          const SizedBox(height: 6),
+          const Text(
+            'No longer in the food list. This log keeps the values saved '
+            'when you logged it.',
+            key: Key('food-removed-note'),
+            style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+          ),
+        ],
+        const SizedBox(height: 14),
+        _Per100Panel(per100: _per100, cupGrams: _cupGrams),
+        const SizedBox(height: 18),
+        if (_cupGrams != null) ...[
+          Row(
+            children: [
+              Expanded(
+                child: PillChoice(
+                  key: const Key('unit-cups'),
+                  label: 'Cups',
+                  height: 42,
+                  selected: _useCups,
+                  onTap: () => setState(() {
+                    _useCups = true;
+                    _amountTouched = true;
+                  }),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: PillChoice(
+                  key: const Key('unit-grams'),
+                  label: 'Grams',
+                  height: 42,
+                  selected: !_useCups,
+                  onTap: () => setState(() {
+                    if (_useCups && _grams.text.isEmpty) {
+                      _grams.text = _gramsField(
+                        NutritionRules.cupsToGrams(_cups, _cupGrams!),
+                      );
+                    }
+                    _useCups = false;
+                    _amountTouched = true;
+                  }),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+        ],
+        if (_useCups)
+          _CupsPicker(
+            cups: _cups,
+            cupGrams: _cupGrams!,
+            onChanged: (c) => setState(() {
+              _cups = c;
+              _amountTouched = true;
+            }),
+          )
+        else ...[
+          LabeledField(
+            label: 'Grams eaten',
+            controller: _grams,
+            fieldKey: const Key('grams'),
+            hint: 'e.g. 150',
+            error: _gramsError,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.done,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+              LengthLimitingTextInputFormatter(6),
+            ],
+            onChanged: (_) => setState(() {
+              _amountTouched = true;
+              _gramsError = null;
+            }),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Weigh only the part you eat (no bones, shells or peel).',
+            key: Key('weigh-hint'),
+            style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+          ),
+        ],
+        const SizedBox(height: 16),
+        _DateRow(date: _date, today: _controller.today, onTap: _pickDate),
+        const SizedBox(height: 16),
+        _PreviewPanel(eaten: eaten),
+      ],
+    );
+  }
+}
+
+class _Per100Panel extends StatelessWidget {
+  const _Per100Panel({required this.per100, required this.cupGrams});
+  final Nutrients per100;
+  final double? cupGrams;
+
+  @override
+  Widget build(BuildContext context) {
+    final cup = cupGrams == null ? null : per100.scaled(cupGrams!).kcal;
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${whole(per100.kcal)} kcal / 100 g'
+            '${cup == null ? '' : '  ·  ${whole(cup)} kcal / cup'}',
+            key: const Key('per-100'),
+            style: const TextStyle(
+              color: AppColors.accent,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Per 100 g: protein ${_g(per100.proteinG)} · carbs '
+            '${_g(per100.carbsG)} · fat ${_g(per100.fatG)}',
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
+          if (cupGrams != null)
+            Text(
+              '1 cup = ${NutritionRules.gramsText(cupGrams!)}',
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _g(double v) => '${v.toStringAsFixed(1)} g';
+}
+
+class _CupsPicker extends StatelessWidget {
+  const _CupsPicker({
+    required this.cups,
+    required this.cupGrams,
+    required this.onChanged,
+  });
+
+  final double cups;
+  final double cupGrams;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    const step = NutritionRules.cupStep;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Cups eaten',
+          style: TextStyle(
+            color: AppColors.accent,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            _RoundButton(
+              key: const Key('cups-minus'),
+              icon: Icons.remove,
+              onTap: cups - step >= NutritionRules.minCups
+                  ? () => onChanged(cups - step)
+                  : null,
+            ),
+            Expanded(
+              child: Column(
+                children: [
+                  Text(
+                    NutritionRules.cupsText(cups),
+                    key: const Key('cups-value'),
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    NutritionRules.gramsText(
+                      NutritionRules.cupsToGrams(cups, cupGrams),
+                    ),
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _RoundButton(
+              key: const Key('cups-plus'),
+              icon: Icons.add,
+              onTap: cups + step <= NutritionRules.maxCups
+                  ? () => onChanged(cups + step)
+                  : null,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            for (final q in NutritionRules.quickCups) ...[
+              if (q != NutritionRules.quickCups.first) const SizedBox(width: 8),
+              Expanded(
+                child: PillChoice(
+                  key: Key('cups-quick-$q'),
+                  label: NutritionRules.cupsText(q).split(' ').first,
+                  height: 38,
+                  fontSize: 13,
+                  selected: cups == q,
+                  onTap: () => onChanged(q),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({super.key, required this.icon, required this.onTap});
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+    opacity: onTap == null ? 0.35 : 1,
+    child: Material(
+      color: AppColors.buttonFill,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(width: 46, height: 46, child: Icon(icon)),
+      ),
+    ),
+  );
+}
+
+class _DateRow extends StatelessWidget {
+  const _DateRow({
+    required this.date,
+    required this.today,
+    required this.onTap,
+  });
+  final DateTime date;
+  final DateTime today;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = NutritionRules.sameDay(date, today)
+        ? 'Today, ${DateFormat('MMM d').format(date)}'
+        : DateFormat('EEE, MMM d, y').format(date);
+    return Panel(
+      padding: EdgeInsets.zero,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: const Key('log-date'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.calendar_today_outlined,
+                  size: 18,
+                  color: AppColors.textMuted,
+                ),
+                const SizedBox(width: 10),
+                const Text(
+                  'Date',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                ),
+                const Spacer(),
+                Text(
+                  label,
+                  key: const Key('log-date-text'),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right, color: AppColors.textFaint),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What the amount adds up to. Fiber, sugars and sodium the FNRI table
+/// does not have show "no data", never 0.
+class _PreviewPanel extends StatelessWidget {
+  const _PreviewPanel({required this.eaten});
+  final Nutrients? eaten;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = eaten;
+    String g(double? v, [String unit = 'g']) => e == null
+        ? '–'
+        : (v == null ? 'no data' : '${v.toStringAsFixed(1)} $unit');
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'You ate',
+            style: TextStyle(
+              color: AppColors.accent,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            e == null ? '– kcal' : '${whole(e.kcal)} kcal',
+            key: const Key('preview-kcal'),
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _Cell('Protein', g(e?.proteinG), 'preview-protein'),
+              _Cell('Carbs', g(e?.carbsG), 'preview-carbs'),
+              _Cell('Fat', g(e?.fatG), 'preview-fat'),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _Cell('Fiber', g(e?.fiberG), 'preview-fiber'),
+              _Cell('Sugars', g(e?.sugarsG), 'preview-sugars'),
+              _Cell('Sodium', g(e?.sodiumMg, 'mg'), 'preview-sodium'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Cell extends StatelessWidget {
+  const _Cell(this.label, this.value, this.keyName);
+  final String label;
+  final String value;
+  final String keyName;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+        ),
+        Text(
+          value,
+          key: Key(keyName),
+          style: TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            color: value == 'no data' ? AppColors.textFaint : AppColors.text,
+          ),
+        ),
+      ],
+    ),
+  );
+}

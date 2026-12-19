@@ -13,6 +13,11 @@ import '../../features/auth/presentation/log_in_screen.dart';
 import '../../features/auth/presentation/new_password_screen.dart';
 import '../../features/auth/presentation/verify_code_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
+import '../../features/nutrition/domain/nutrition_models.dart';
+import '../../features/nutrition/presentation/food_log_screen.dart';
+import '../../features/nutrition/presentation/food_search_screen.dart';
+import '../../features/nutrition/presentation/meals_screen.dart';
+import '../../features/nutrition/presentation/view_log_screen.dart';
 import '../../features/onboarding/domain/sign_up_flow.dart';
 import '../../features/onboarding/presentation/saving_screen.dart';
 import '../../features/onboarding/presentation/sign_up_flow_screen.dart';
@@ -157,11 +162,7 @@ GoRouter buildRouter({
             routes: [
               GoRoute(
                 path: AppRoutes.meals,
-                builder: (context, state) => const ComingSoonScreen(
-                  title: 'Meals',
-                  icon: Icons.restaurant,
-                  step: '2.7',
-                ),
+                builder: (context, state) => const MealsScreen(),
               ),
             ],
           ),
@@ -214,6 +215,29 @@ GoRouter buildRouter({
       GoRoute(
         path: AppRoutes.workoutCalendar,
         builder: (context, state) => const CalendarScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.foodSearch,
+        builder: (context, state) => const FoodSearchScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.foodLog,
+        // Needs the food or the log; without it (e.g. the screen map was
+        // rebuilt) go back to the Meals tab.
+        redirect: (context, state) =>
+            state.extra is Food || state.extra is FoodLog
+            ? null
+            : AppRoutes.meals,
+        builder: (context, state) {
+          final extra = state.extra;
+          return extra is Food
+              ? FoodLogScreen(food: extra)
+              : FoodLogScreen(log: extra as FoodLog);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.foodViewLog,
+        builder: (context, state) => const ViewLogScreen(),
       ),
       GoRoute(
         path: AppRoutes.saving,

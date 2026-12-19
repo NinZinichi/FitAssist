@@ -15,9 +15,6 @@ abstract class ProfileRepository {
   /// the profile is missing answers the formulas need.
   Future<DailyTarget?> todayTarget();
 
-  /// Calories eaten on [today] (Philippine date), from the food log.
-  Future<double> eatenOn(DateTime today);
-
   /// Account & Personal Info. [contact] is 11 digits.
   Future<void> saveAccount({
     required String firstName,

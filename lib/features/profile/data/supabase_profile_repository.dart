@@ -128,20 +128,6 @@ class SupabaseProfileRepository implements ProfileRepository {
     );
   });
 
-  @override
-  Future<double> eatenOn(DateTime today) => _run(() async {
-    final rows = await _client
-        .from('food_logs')
-        .select('energy_kcal')
-        .eq('user_id', _uid)
-        .eq('logged_date', PhDate.toDb(today));
-    var total = 0.0;
-    for (final r in rows) {
-      total += (r['energy_kcal'] as num).toDouble();
-    }
-    return total;
-  });
-
   Future<void> _update(Map<String, dynamic> values) =>
       _client.from('profiles').update(values).eq('id', _uid);
 

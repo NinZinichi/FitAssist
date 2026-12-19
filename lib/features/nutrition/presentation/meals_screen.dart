@@ -1,0 +1,286 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/secondary_button.dart';
+import '../../profile/data/profile_providers.dart';
+import '../../profile/domain/profile_controller.dart';
+import '../../profile/presentation/widgets/profile_widgets.dart';
+import '../data/nutrition_providers.dart';
+import '../domain/nutrition_controller.dart';
+import 'widgets/meal_widgets.dart';
+
+/// Meals tab (SPEC section 5; mockup 10 without meal types): today's
+/// calories and macros out of today's target, the chart card
+/// (Day | Week | Month), today's food log with "+", and View Log.
+/// Recommended dishes and their Log button wait for the dish list
+/// (step 1.7), so they are not shown.
+class MealsScreen extends ConsumerStatefulWidget {
+  const MealsScreen({super.key});
+
+  @override
+  ConsumerState<MealsScreen> createState() => _MealsScreenState();
+}
+
+class _MealsScreenState extends ConsumerState<MealsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
+  }
+
+  Future<void> _reload() async {
+    final nutrition = ref.read(nutritionControllerProvider);
+    final profile = ref.read(profileControllerProvider);
+    await Future.wait([
+      nutrition.refresh(),
+      if (profile.target == null) profile.refresh(),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final nutrition = ref.watch(nutritionControllerProvider);
+    final profile = ref.watch(profileControllerProvider);
+    return Scaffold(
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () =>
+              Future.wait([nutrition.refresh(), profile.refresh()]),
+          child: ListView(
+            key: const Key('meals-screen'),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.restaurant, size: 24),
+                  SizedBox(width: 10),
+                  Text(
+                    'Meals',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              CaloriesConsumedCard(nutrition: nutrition, profile: profile),
+              const SizedBox(height: 14),
+              CaloriesChartCard(controller: nutrition),
+              const SizedBox(height: 14),
+              _FoodLogCard(controller: nutrition),
+              const SizedBox(height: 12),
+              // Outside the card: a dark button would not show on it.
+              SecondaryButton(
+                key: const Key('open-view-log'),
+                label: 'View Log',
+                onPressed: () => context.push(AppRoutes.foodViewLog),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Mockup "Calories Consumed": eaten today out of today's target, with a
+/// white bar, and protein / carbs / fat eaten out of their targets.
+class CaloriesConsumedCard extends StatelessWidget {
+  const CaloriesConsumedCard({
+    super.key,
+    required this.nutrition,
+    required this.profile,
+  });
+
+  final NutritionController nutrition;
+  final ProfileController profile;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([nutrition, profile]),
+      builder: (context, _) {
+        final eaten = nutrition.todayTotal;
+        final t = profile.target;
+        final kcalTarget = t?.calories.roundToDouble();
+        return InfoCard(
+          key: const Key('consumed-card'),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Calories Consumed',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    kcalTarget == null
+                        ? '${whole(eaten.kcal)} kcal'
+                        : '${whole(eaten.kcal)} / ${whole(kcalTarget)} kcal',
+                    key: const Key('consumed-kcal'),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: LinearProgressIndicator(
+                  value: kcalTarget == null || kcalTarget <= 0
+                      ? 0
+                      : (eaten.kcal.roundToDouble() / kcalTarget).clamp(0, 1),
+                  minHeight: 8,
+                  backgroundColor: AppColors.track,
+                  color: AppColors.text,
+                ),
+              ),
+              if (t == null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  profile.loading
+                      ? 'Working out your daily target…'
+                      : 'Your daily target could not be worked out yet.',
+                  style: const TextStyle(
+                    color: AppColors.textFaint,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  _MacroText('Protein', eaten.proteinG, t?.proteinG),
+                  _MacroText('Carbs', eaten.carbsG, t?.carbsG),
+                  _MacroText('Fat', eaten.fatG, t?.fatG),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _MacroText extends StatelessWidget {
+  const _MacroText(this.label, this.eaten, this.target);
+  final String label;
+  final double eaten;
+  final double? target;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Column(
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          target == null
+              ? '${whole(eaten)} g'
+              : '${whole(eaten)} / ${whole(target!)} g',
+          key: Key('consumed-$label'),
+          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Today's food log with "+".
+class _FoodLogCard extends StatelessWidget {
+  const _FoodLogCard({required this.controller});
+  final NutritionController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final logs = controller.todayLogs;
+        return InfoCard(
+          key: const Key('food-log-card'),
+          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Food Log',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          'Today',
+                          style: TextStyle(
+                            color: AppColors.textFaint,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AddRoundButton(
+                    key: const Key('add-food'),
+                    onPressed: () => context.push(AppRoutes.foodSearch),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (controller.error != null && !controller.loaded)
+                Text(
+                  controller.error!,
+                  style: const TextStyle(color: AppColors.error),
+                )
+              else if (!controller.loaded)
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (logs.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 10),
+                  child: Text(
+                    'No food logged today. Tap + to add what you ate.',
+                    key: Key('food-log-empty'),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                  ),
+                )
+              else
+                for (final l in logs)
+                  FoodLogRow(
+                    log: l,
+                    onTap: () => context.push(AppRoutes.foodLog, extra: l),
+                  ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

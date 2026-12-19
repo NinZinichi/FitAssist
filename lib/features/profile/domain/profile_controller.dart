@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../core/utils/ph_date.dart';
 import '../../auth/domain/auth_repository.dart';
 import 'profile_repository.dart';
 import 'user_profile.dart';
 
 /// Holds what Home and Profile & Settings show: the profile, today's
-/// target, calories eaten today and the photo. Screens call [refresh] when
+/// target and the photo (calories eaten come from the food log,
+/// NutritionController). Screens call [refresh] when
 /// they open; every save refreshes by itself. Forgets everything when a
 /// different account (or nobody) is signed in.
 class ProfileController extends ChangeNotifier {
@@ -21,7 +21,6 @@ class ProfileController extends ChangeNotifier {
   String? _userId;
   UserProfile? _profile;
   DailyTarget? _target;
-  double _eaten = 0;
   Uint8List? _photo;
   String? _photoPathShown;
   bool _loading = false;
@@ -30,7 +29,6 @@ class ProfileController extends ChangeNotifier {
 
   UserProfile? get profile => _profile;
   DailyTarget? get target => _target;
-  double get eatenToday => _eaten;
   Uint8List? get photo => _photo;
   bool get loading => _loading;
 
@@ -44,7 +42,6 @@ class ProfileController extends ChangeNotifier {
     _loadNo++;
     _profile = null;
     _target = null;
-    _eaten = 0;
     _photo = null;
     _photoPathShown = null;
     _error = null;
@@ -65,10 +62,8 @@ class ProfileController extends ChangeNotifier {
       _profile = p;
       notifyListeners();
       final target = await repo.todayTarget();
-      final eaten = await repo.eatenOn(PhDate.today());
       if (no != _loadNo) return;
       _target = target;
-      _eaten = eaten;
       await _loadPhoto(p.photoPath, no);
     } on AuthFailure catch (e) {
       if (no == _loadNo) _error = e.message;

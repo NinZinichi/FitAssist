@@ -18,7 +18,6 @@ class FakeProfileRepository implements ProfileRepository {
 
   final FakeAuthRepository? auth;
   UserProfile profile;
-  double eaten = 0;
   final calls = <String>[];
 
   /// Set to make every call fail with no internet.
@@ -155,12 +154,6 @@ class FakeProfileRepository implements ProfileRepository {
       carbsG: (kcal - protein * 4 - fat * 9) / 4,
       goal: p.goal!,
     );
-  }
-
-  @override
-  Future<double> eatenOn(DateTime today) async {
-    _check('eaten');
-    return eaten;
   }
 
   @override

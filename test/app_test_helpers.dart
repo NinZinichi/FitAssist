@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:fitassist/core/router/app_router.dart';
 import 'package:fitassist/features/auth/data/auth_providers.dart';
 import 'package:fitassist/features/auth/domain/pin_lock.dart';
+import 'package:fitassist/features/nutrition/data/nutrition_providers.dart';
+import 'package:fitassist/features/nutrition/domain/nutrition_controller.dart';
 import 'package:fitassist/features/onboarding/data/onboarding_providers.dart';
 import 'package:fitassist/features/onboarding/domain/sign_up_flow.dart';
 import 'package:fitassist/features/profile/data/profile_providers.dart';
@@ -14,6 +16,7 @@ import 'package:fitassist/features/workout/domain/workout_controller.dart';
 import 'package:fitassist/main.dart';
 
 import 'fake_auth_repository.dart';
+import 'fake_nutrition.dart';
 import 'fake_onboarding.dart';
 import 'fake_pin.dart';
 import 'fake_profile.dart';
@@ -34,6 +37,7 @@ Future<FakeAuthRepository> startApp(
   MemoryWorkoutStore? workoutStore,
   FakeWorkoutDevice? device,
   FakeClock? workoutClock,
+  FakeNutritionRepository? nutrition,
   bool settle = true,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
@@ -76,6 +80,13 @@ Future<FakeAuthRepository> startApp(
             auth: fake,
             store: workoutStore ?? MemoryWorkoutStore(),
             device: device ?? FakeWorkoutDevice(),
+            now: workoutClock?.call,
+          ),
+        ),
+        nutritionControllerProvider.overrideWithValue(
+          NutritionController(
+            repo: nutrition ?? FakeNutritionRepository(now: workoutClock?.call),
+            auth: fake,
             now: workoutClock?.call,
           ),
         ),

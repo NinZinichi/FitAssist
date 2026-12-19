@@ -1,0 +1,224 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/utils/ph_date.dart';
+import '../../auth/domain/auth_repository.dart';
+import '../../profile/domain/user_profile.dart';
+import '../domain/nutrition_models.dart';
+import '../domain/nutrition_repository.dart';
+
+/// The real food and food log server calls (Supabase). The database's
+/// rules (RLS) make sure only the signed-in user's logs are read or
+/// changed, and its trigger copies the food's values (snapshot).
+class SupabaseNutritionRepository implements NutritionRepository {
+  SupabaseNutritionRepository(this._client);
+
+  final SupabaseClient _client;
+
+  static const _logColumns =
+      'id, logged_date, food_id, food_name, food_alt_name, grams, cups, '
+      'cup_grams_used, kcal_per_100, protein_per_100, carbs_per_100, '
+      'fat_per_100, fiber_per_100, sugars_per_100, sodium_per_100, '
+      'energy_kcal, protein_g, carbs_g, fat_g, fiber_g, sugars_g, sodium_mg';
+
+  String get _uid {
+    final id = _client.auth.currentUser?.id;
+    if (id == null) throw const AuthFailure(AuthMessages.somethingWrong);
+    return id;
+  }
+
+  @override
+  Future<List<Food>> searchFoods(String query) => _run(() async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'search_foods',
+      params: {'p_query': query},
+    );
+    return [for (final r in rows) foodFromRow((r as Map).cast())];
+  });
+
+  @override
+  Future<List<Food>> recentFoods() => _run(() async {
+    final rows = await _client.rpc<List<dynamic>>('recent_foods');
+    return [for (final r in rows) foodFromRow((r as Map).cast())];
+  });
+
+  @override
+  Future<DateTime?> firstLogDay() => _run(() async {
+    final p = await _client
+        .from('profiles')
+        .select('created_at')
+        .eq('id', _uid)
+        .maybeSingle();
+    final at = p?['created_at'] as String?;
+    return at == null ? null : PhDate.today(DateTime.parse(at));
+  });
+
+  @override
+  Future<List<FoodLog>> logsBetween(DateTime from, DateTime to) =>
+      _run(() async {
+        final rows = await _client
+            .from('food_logs')
+            .select(_logColumns)
+            .eq('user_id', _uid)
+            .gte('logged_date', PhDate.toDb(from))
+            .lte('logged_date', PhDate.toDb(to))
+            .order('logged_date', ascending: true)
+            .order('created_at', ascending: true)
+            .order('id', ascending: true);
+        return [for (final r in rows) logFromRow(r)];
+      });
+
+  @override
+  Future<Map<DateTime, DailyTarget>> targetsBetween(
+    DateTime from,
+    DateTime to,
+  ) => _run(() async {
+    final rows = await _client
+        .from('daily_targets')
+        .select('target_date, calories, protein_g, fat_g, carbs_g, goal')
+        .eq('user_id', _uid)
+        .gte('target_date', PhDate.toDb(from))
+        .lte('target_date', PhDate.toDb(to))
+        .order('target_date', ascending: true);
+    return {
+      for (final r in rows)
+        PhDate.fromDb(r['target_date'] as String): DailyTarget(
+          calories: _num(r['calories']),
+          proteinG: _num(r['protein_g']),
+          fatG: _num(r['fat_g']),
+          carbsG: _num(r['carbs_g']),
+          goal: r['goal'] as String,
+        ),
+    };
+  });
+
+  @override
+  Future<FoodLog> addLog({
+    required int foodId,
+    required DateTime date,
+    double? grams,
+    double? cups,
+  }) => _run(() async {
+    final row = await _client
+        .from('food_logs')
+        .insert({
+          'user_id': _uid,
+          'food_id': foodId,
+          'logged_date': PhDate.toDb(date),
+          // In cups the database works out the grams (formula 8).
+          if (cups != null) 'cups': cups else 'grams': grams,
+        })
+        .select(_logColumns)
+        .single();
+    return logFromRow(row);
+  });
+
+  @override
+  Future<FoodLog> updateLog({
+    required int id,
+    required DateTime date,
+    double? grams,
+    double? cups,
+  }) => _run(() async {
+    final row = await _client
+        .from('food_logs')
+        .update({
+          'logged_date': PhDate.toDb(date),
+          if (cups != null) 'cups': cups else ...{'grams': grams, 'cups': null},
+        })
+        .eq('id', id)
+        .eq('user_id', _uid)
+        .select(_logColumns)
+        .single();
+    return logFromRow(row);
+  });
+
+  @override
+  Future<void> deleteLog(int id) => _run(() async {
+    await _client.from('food_logs').delete().eq('id', id).eq('user_id', _uid);
+  });
+
+  static double _num(Object? v) => (v as num).toDouble();
+  static double? _opt(Object? v) => (v as num?)?.toDouble();
+
+  static Food foodFromRow(Map<String, dynamic> r) => Food(
+    id: (r['id'] as num).toInt(),
+    fctId: r['fct_id'] as String?,
+    name: r['name'] as String,
+    altName: r['alt_name'] as String?,
+    group: r['food_group'] as String?,
+    kcal: _num(r['energy_kcal']),
+    proteinG: _num(r['protein_g']),
+    fatG: _num(r['fat_g']),
+    carbsG: _num(r['carbs_g']),
+    fiberG: _opt(r['fiber_g']),
+    sugarsG: _opt(r['sugars_g']),
+    sodiumMg: _opt(r['sodium_mg']),
+    cupGrams: _opt(r['cup_grams']),
+  );
+
+  static FoodLog logFromRow(Map<String, dynamic> r) => FoodLog(
+    id: (r['id'] as num).toInt(),
+    date: PhDate.fromDb(r['logged_date'] as String),
+    foodId: (r['food_id'] as num?)?.toInt(),
+    foodName: r['food_name'] as String,
+    foodAltName: r['food_alt_name'] as String?,
+    grams: _num(r['grams']),
+    cups: _opt(r['cups']),
+    cupGrams: _opt(r['cup_grams_used']),
+    per100: Nutrients(
+      kcal: _num(r['kcal_per_100']),
+      proteinG: _num(r['protein_per_100']),
+      carbsG: _num(r['carbs_per_100']),
+      fatG: _num(r['fat_per_100']),
+      fiberG: _opt(r['fiber_per_100']),
+      sugarsG: _opt(r['sugars_per_100']),
+      sodiumMg: _opt(r['sodium_per_100']),
+    ),
+    totals: Nutrients(
+      kcal: _num(r['energy_kcal']),
+      proteinG: _num(r['protein_g']),
+      carbsG: _num(r['carbs_g']),
+      fatG: _num(r['fat_g']),
+      fiberG: _opt(r['fiber_g']),
+      sugarsG: _opt(r['sugars_g']),
+      sodiumMg: _opt(r['sodium_mg']),
+    ),
+  );
+
+  Future<T> _run<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on AuthFailure {
+      rethrow;
+    } on PostgrestException catch (e) {
+      throw AuthFailure(MealMessages.fromServer(e.message));
+    } catch (e) {
+      final text = e.toString().toLowerCase();
+      if (text.contains('socket') ||
+          text.contains('clientexception') ||
+          text.contains('failed host lookup')) {
+        throw const AuthFailure(AuthMessages.noInternet);
+      }
+      throw const AuthFailure(AuthMessages.somethingWrong);
+    }
+  }
+}
+
+/// Plain words for the database's food log refusals.
+abstract final class MealMessages {
+  static const future =
+      'Food cannot be logged for a day that has not come yet.';
+  static const beforeSignUp =
+      'Food can be logged from the day you signed up onward.';
+  static const noCups = 'This food is logged in grams only.';
+  static const foodGone =
+      'This food is no longer in the food list. Search for another one.';
+
+  static String fromServer(String message) {
+    if (message.contains('future date')) return future;
+    if (message.contains('before the day you signed up')) return beforeSignUp;
+    if (message.contains('cannot be logged in cups')) return noCups;
+    if (message.contains('Food not found')) return foodGone;
+    return AuthMessages.somethingWrong;
+  }
+}

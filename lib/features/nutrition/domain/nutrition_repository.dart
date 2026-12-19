@@ -1,0 +1,46 @@
+import '../../profile/domain/user_profile.dart';
+import 'nutrition_models.dart';
+
+/// Talking to the server about foods and the food log. Screens use only
+/// this, so tests can use a pretend version. Every method throws an
+/// AuthFailure with plain words when it fails.
+///
+/// Users never send nutrient values: they send a food, an amount and a
+/// date; the database copies the food's values and works out the totals.
+abstract class NutritionRepository {
+  /// Up to 30 foods whose English or Filipino name has every word of
+  /// [query] (`search_foods()`); best matches first.
+  Future<List<Food>> searchFoods(String query);
+
+  /// The user's last 10 different foods logged, newest first.
+  Future<List<Food>> recentFoods();
+
+  /// The first day food can be logged: the Philippine date of sign-up.
+  Future<DateTime?> firstLogDay();
+
+  /// Food logs from [from] to [to] (Philippine dates, both included).
+  Future<List<FoodLog>> logsBetween(DateTime from, DateTime to);
+
+  /// Daily targets saved from [from] to [to], keyed by date.
+  Future<Map<DateTime, DailyTarget>> targetsBetween(DateTime from, DateTime to);
+
+  /// Logs [food] on [date]: [grams], or [cups] for a food with a cup
+  /// weight (the database works out the grams).
+  Future<FoodLog> addLog({
+    required int foodId,
+    required DateTime date,
+    double? grams,
+    double? cups,
+  });
+
+  /// Changes a log's amount and date only (to use another food, delete it
+  /// and log again). Sending [grams] for a cup log makes it a grams log.
+  Future<FoodLog> updateLog({
+    required int id,
+    required DateTime date,
+    double? grams,
+    double? cups,
+  });
+
+  Future<void> deleteLog(int id);
+}

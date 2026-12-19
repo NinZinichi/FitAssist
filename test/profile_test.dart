@@ -12,6 +12,7 @@ import 'package:fitassist/features/profile/presentation/profile_settings_screen.
 
 import 'app_test_helpers.dart';
 import 'fake_auth_repository.dart';
+import 'fake_nutrition.dart';
 import 'fake_pin.dart';
 import 'fake_profile.dart';
 import 'sign_up_flow_test_helpers.dart';
@@ -81,13 +82,14 @@ void main() {
       // SPEC worked example: 2,046 kcal, protein 112 g, fat 57 g, carbs 272 g.
       expect(textOf(tester, const Key('calories-eaten')), '0');
       expect(textOf(tester, const Key('calories-target')), '/ 2,046 kcal');
-      expect(textOf(tester, const Key('macro-Protein')), '112 g');
-      expect(textOf(tester, const Key('macro-Fat')), '57 g');
-      expect(textOf(tester, const Key('macro-Carbs')), '272 g');
-      // 2.6: Today's plan and Workout Overview (real numbers, 0 with no
-      // workouts). No made-up meal cards yet (2.7).
+      expect(textOf(tester, const Key('macro-Protein')), '0 / 112 g');
+      expect(textOf(tester, const Key('macro-Fat')), '0 / 57 g');
+      expect(textOf(tester, const Key('macro-Carbs')), '0 / 272 g');
+      // 2.6: Today's plan and Workout Overview; 2.7: Weekly Calories (real
+      // numbers, 0 with nothing logged).
       expect(find.text('Workout Overview'), findsOneWidget);
-      expect(find.text('Weekly Calories'), findsNothing);
+      expect(find.text('Weekly Calories'), findsOneWidget);
+      expect(textOf(tester, const Key('weekly-average')), 'Avg 0 kcal');
     });
 
     testWidgets('General Fitness gets the exact daily calories (+0)', (
@@ -95,7 +97,7 @@ void main() {
     ) async {
       await openHome(tester, profile: juanWith(goal: 'general_fitness'));
       expect(textOf(tester, const Key('calories-target')), '/ 2,546 kcal');
-      expect(textOf(tester, const Key('macro-Protein')), '84 g');
+      expect(textOf(tester, const Key('macro-Protein')), '0 / 84 g');
     });
 
     testWidgets('Muscle Gain: +250 kcal', (tester) async {
@@ -105,9 +107,18 @@ void main() {
 
     testWidgets('Calories eaten today come from the food log', (tester) async {
       final a = FakeAuthRepository()..signedIn = true;
-      final repo = FakeProfileRepository(auth: a)..eaten = 840.4;
-      await startApp(tester, auth: a, profile: repo);
-      expect(textOf(tester, const Key('calories-eaten')), '840');
+      final food = FakeNutritionRepository()
+        ..seed(TestFoods.chicken, PhDate.today(), grams: 150) // 390 kcal
+        ..seed(TestFoods.rice, PhDate.today(), cups: 1) // 200 kcal
+        ..seed(
+          TestFoods.banana,
+          PhDate.today().subtract(const Duration(days: 1)),
+          grams: 100,
+        ); // yesterday: not today
+      await startApp(tester, auth: a, nutrition: food);
+      expect(textOf(tester, const Key('calories-eaten')), '590');
+      // Protein 37.5 + 3.1 = 40.6 g of 112 g.
+      expect(textOf(tester, const Key('macro-Protein')), '41 / 112 g');
     });
 
     testWidgets('Fitness Profile card opens Physical Characteristics', (

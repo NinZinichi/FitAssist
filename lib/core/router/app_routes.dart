@@ -24,6 +24,13 @@ abstract final class AppRoutes {
   static const workoutSession = '/workout-session';
   static const workoutCalendar = '/workout-calendar';
 
+  // Meals (2.7), shown above the tab bar
+  static const foodSearch = '/food-search';
+
+  /// Log a food (extra: a Food) or edit a log (extra: a FoodLog).
+  static const foodLog = '/food-log';
+  static const foodViewLog = '/food-view-log';
+
   /// One routine's exercises: /workout-routine/2?day=3&view=1.
   /// [workoutDay] titles it "Day 3" (My Program); [view] shows it without
   /// Start (a day that is not up yet, or already done).

@@ -13,6 +13,9 @@ import 'features/auth/data/auth_providers.dart';
 import 'features/auth/data/pin_device.dart';
 import 'features/auth/data/supabase_auth_repository.dart';
 import 'features/auth/domain/pin_lock.dart';
+import 'features/nutrition/data/nutrition_providers.dart';
+import 'features/nutrition/data/supabase_nutrition_repository.dart';
+import 'features/nutrition/domain/nutrition_controller.dart';
 import 'features/onboarding/data/onboarding_providers.dart';
 import 'features/onboarding/data/supabase_onboarding_repository.dart';
 import 'features/onboarding/domain/sign_up_flow.dart';
@@ -67,6 +70,12 @@ Future<void> main() async {
     device: PhoneWorkoutDevice(),
   );
 
+  // Meals (2.7).
+  final nutrition = NutritionController(
+    repo: SupabaseNutritionRepository(Supabase.instance.client),
+    auth: auth,
+  );
+
   runApp(
     ProviderScope(
       overrides: [
@@ -76,6 +85,7 @@ Future<void> main() async {
         signUpFlowProvider.overrideWithValue(signUp),
         profileControllerProvider.overrideWithValue(profile),
         workoutControllerProvider.overrideWithValue(workout),
+        nutritionControllerProvider.overrideWithValue(nutrition),
       ],
       child: FitAssistApp(
         router: buildRouter(auth: auth, pin: pin, signUp: signUp),

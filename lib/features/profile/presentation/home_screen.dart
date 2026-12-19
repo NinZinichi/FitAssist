@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
@@ -12,6 +11,8 @@ import '../../../core/widgets/secondary_button.dart';
 import '../../auth/data/auth_providers.dart';
 import '../../onboarding/domain/body_math.dart';
 import '../../onboarding/domain/onboarding_options.dart';
+import '../../nutrition/data/nutrition_providers.dart';
+import '../../nutrition/presentation/widgets/home_meal_cards.dart';
 import '../../workout/data/workout_providers.dart';
 import '../../workout/presentation/widgets/workout_cards.dart';
 import '../data/profile_providers.dart';
@@ -20,12 +21,10 @@ import '../domain/user_profile.dart';
 import 'edit_section_screen.dart';
 import 'widgets/profile_widgets.dart';
 
-final _whole = NumberFormat('#,##0');
-
 /// Home (mockup 08): greeting with the profile picture, the
 /// "Set up your PIN" card, the Fitness Profile card, Today's plan and
-/// Workout Overview (2.6) and today's calories.
-/// Meal and weekly calories cards come with 2.7 (no made-up numbers).
+/// Workout Overview (2.6), then (2.7) the Calories Consumed Today ring with
+/// the macro and "Log food" pills, and Weekly Calories, from the food log.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -41,8 +40,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.initState();
     final controller = ref.read(profileControllerProvider);
     final workout = ref.read(workoutControllerProvider);
+    final nutrition = ref.read(nutritionControllerProvider);
     Future<void> reload() async {
-      await Future.wait([controller.refresh(), workout.refresh()]);
+      await Future.wait([
+        controller.refresh(),
+        workout.refresh(),
+        nutrition.refresh(),
+      ]);
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) => reload());
@@ -77,16 +81,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final controller = ref.watch(profileControllerProvider);
     final pin = ref.watch(pinLockProvider);
     final workout = ref.watch(workoutControllerProvider);
+    final nutrition = ref.watch(nutritionControllerProvider);
 
     return ListenableBuilder(
-      listenable: Listenable.merge([controller, pin, workout]),
+      listenable: Listenable.merge([controller, pin, workout, nutrition]),
       builder: (context, _) {
         final p = controller.profile;
         return Scaffold(
           body: SafeArea(
             child: RefreshIndicator(
-              onRefresh: () =>
-                  Future.wait([controller.refresh(), workout.refresh()]),
+              onRefresh: () => Future.wait([
+                controller.refresh(),
+                workout.refresh(),
+                nutrition.refresh(),
+              ]),
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -113,7 +121,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         WorkoutOverviewCard(overview: workout.overview),
                         const SizedBox(height: 14),
                       ],
-                      _CaloriesCard(controller: controller),
+                      // Mockup 08: calories ring + pills, then Weekly
+                      // Calories.
+                      HomeMealsRow(nutrition: nutrition, profile: controller),
+                      const SizedBox(height: 14),
+                      WeeklyCaloriesCard(nutrition: nutrition),
                     ],
                   ],
                 ),
@@ -340,128 +352,4 @@ class _FitnessProfileCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Today's calories: eaten (food log, 2.7) out of the daily target from the
-/// database (SPEC 6b formulas 2-5), and the macro targets.
-class _CaloriesCard extends StatelessWidget {
-  const _CaloriesCard({required this.controller});
-  final ProfileController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = controller.target;
-    if (t == null) {
-      return InfoCard(
-        child: Text(
-          controller.loading
-              ? 'Working out your daily calories…'
-              : 'Daily calories could not be worked out yet.',
-          style: const TextStyle(color: AppColors.textMuted),
-        ),
-      );
-    }
-    final eaten = controller.eatenToday;
-    final target = t.calories.roundToDouble();
-    final fill = target <= 0 ? 0.0 : (eaten / target).clamp(0.0, 1.0);
-    return InfoCard(
-      key: const Key('calories-card'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Calories Today',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                ),
-              ),
-              LevelBadge(labelOf(Goals.all, t.goal)),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Center(
-            child: SizedBox(
-              width: 150,
-              height: 150,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  CircularProgressIndicator(
-                    value: fill,
-                    strokeWidth: 11,
-                    strokeCap: StrokeCap.round,
-                    backgroundColor: AppColors.track,
-                    color: AppColors.text,
-                  ),
-                  Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          _whole.format(eaten.round()),
-                          key: const Key('calories-eaten'),
-                          style: const TextStyle(
-                            fontSize: 30,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Text(
-                          '/ ${_whole.format(target)} kcal',
-                          key: const Key('calories-target'),
-                          style: const TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              _Macro('Protein', t.proteinG),
-              _Macro('Carbs', t.carbsG),
-              _Macro('Fat', t.fatG),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'Daily targets. Food logging comes in a later update.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textFaint, fontSize: 11.5),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Macro extends StatelessWidget {
-  const _Macro(this.label, this.grams);
-  final String label;
-  final double grams;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Column(
-      children: [
-        Text(
-          '${_whole.format(grams.round())} g',
-          key: Key('macro-$label'),
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-        ),
-      ],
-    ),
-  );
 }
