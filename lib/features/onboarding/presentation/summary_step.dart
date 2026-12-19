@@ -215,9 +215,9 @@ class _Badge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-    decoration: BoxDecoration(
-      gradient: AppColors.fillGradient,
-      borderRadius: BorderRadius.circular(20),
+    decoration: const BoxDecoration(
+      border: Border.fromBorderSide(AppColors.pillOutline),
+      borderRadius: BorderRadius.all(Radius.circular(20)),
     ),
     child: Text(
       text,

@@ -64,12 +64,10 @@ abstract final class AppColors {
     colors: [Color(0xFF2D2FA4), Color(0xFF2D2FA4)],
   );
 
-  /// Small filled chips and badges (mockup solid accent fills in Aurora).
-  static const fillGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [violet, steelBlue],
-  );
+  /// Badges, the avatar ring and selected choice pills: a white outline with
+  /// white text and no fill (Allen, 2026-12-19; was the violet -> steel blue
+  /// fill). An outline here is on purpose.
+  static const pillOutline = BorderSide(color: text, width: 1.5);
 
   /// Big titles (mockup "text-gold-gradient" in Aurora):
   /// mint -> sky blue -> lavender.

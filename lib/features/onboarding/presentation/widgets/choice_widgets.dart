@@ -129,7 +129,10 @@ class PillChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const shape = StadiumBorder();
+    // Selected: white outline, no fill (Allen, 2026-12-19).
+    final shape = selected
+        ? const StadiumBorder(side: AppColors.pillOutline)
+        : const StadiumBorder();
     return Semantics(
       selected: selected,
       enabled: enabled,
@@ -138,9 +141,7 @@ class PillChoice extends StatelessWidget {
         opacity: enabled ? 1 : 0.3,
         child: DecoratedBox(
           decoration: ShapeDecoration(
-            gradient: selected
-                ? AppColors.fillGradient
-                : AppColors.cardGradient,
+            gradient: selected ? null : AppColors.cardGradient,
             shape: shape,
           ),
           child: Material(

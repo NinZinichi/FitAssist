@@ -24,7 +24,7 @@ class Avatar extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: const BoxDecoration(
         shape: BoxShape.circle,
-        gradient: AppColors.fillGradient,
+        border: Border.fromBorderSide(AppColors.pillOutline),
       ),
       alignment: Alignment.center,
       child: photo == null
@@ -147,9 +147,9 @@ class LevelBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-    decoration: BoxDecoration(
-      gradient: AppColors.fillGradient,
-      borderRadius: BorderRadius.circular(20),
+    decoration: const BoxDecoration(
+      border: Border.fromBorderSide(AppColors.pillOutline),
+      borderRadius: BorderRadius.all(Radius.circular(20)),
     ),
     child: Text(
       text,
