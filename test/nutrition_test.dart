@@ -224,6 +224,16 @@ void main() {
       expect(find.byKey(const Key('unit-cups')), findsNothing); // grams only
       expect(_text(tester, const Key('log-date-text')), 'Today, Dec 16');
 
+      // A new log starts at 100 g, so the preview shows the table's values.
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('grams')))
+            .controller!
+            .text,
+        '100',
+      );
+      expect(_text(tester, const Key('preview-kcal')), '260 kcal');
+
       // Bad grams are refused before saving.
       await type(tester, 'grams', '0');
       await tapKey(tester, const Key('save-food-log'));

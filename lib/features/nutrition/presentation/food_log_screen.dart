@@ -67,8 +67,12 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
     _date = log?.date ?? _controller.today;
     _useCups = _cupGrams != null && (log == null || log.cups != null);
     _cups = log?.cups ?? 1;
+    // A new grams log starts at 100 g, the amount the FNRI values are
+    // given for, so the preview first shows the table's own numbers.
     _grams = TextEditingController(
-      text: log == null || log.cups != null ? '' : _gramsField(log.grams),
+      text: log == null
+          ? (_useCups ? '' : '100')
+          : (log.cups != null ? '' : _gramsField(log.grams)),
     );
   }
 
