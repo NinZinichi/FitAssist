@@ -736,7 +736,9 @@ void main() {
         // This Week strip: Sunday first, S M T W TH F S, dates and check
         // marks only; no R1 / Rest labels (Allen, 2026-12-19).
         await tapKey(tester, const Key('tab-workout'));
-        expect(textOf(tester, const Key('week-count')), '2 of 3 this week');
+        // No "N of N this week" pill (Allen, 2026-12-19).
+        expect(find.byKey(const Key('week-count')), findsNothing);
+        expect(find.textContaining('this week'), findsNothing);
         final strip = find.byKey(const Key('this-week'));
         expect(
           find.descendant(of: strip, matching: find.textContaining('R1')),
@@ -1052,7 +1054,7 @@ void main() {
         workoutClock: FakeClock(wednesdayMorning()),
       );
       await tapKey(tester, const Key('tab-workout'));
-      expect(textOf(tester, const Key('week-count')), '1 of 3 this week');
+      expect(find.byKey(const Key('week-count')), findsNothing);
       expect(textOf(tester, const Key('program-next')), 'Routine 1');
       expect(
         find.descendant(

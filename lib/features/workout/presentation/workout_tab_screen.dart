@@ -13,7 +13,7 @@ import '../domain/workout_models.dart';
 import '../domain/workout_rules.dart';
 import 'widgets/workout_cards.dart';
 
-/// Workout tab (mockup 09): this week's count, Workout Overview, the This
+/// Workout tab (mockup 09): Workout Overview, the This
 /// Week strip with check marks (calendar button), and My Program with the
 /// routine that is up next.
 class WorkoutTabScreen extends ConsumerStatefulWidget {
@@ -62,7 +62,6 @@ class _WorkoutTabScreenState extends ConsumerState<WorkoutTabScreen> {
                           ),
                         ),
                       ),
-                      if (program?.ready == true) _WeekCountPill(plan: plan),
                     ],
                   ),
                   const SizedBox(height: 18),
@@ -138,36 +137,6 @@ class _Loading extends StatelessWidget {
           const SizedBox(height: 12),
           SecondaryButton(label: 'Try Again', onPressed: controller.refresh),
         ],
-      ),
-    );
-  }
-}
-
-/// "2 of 4 this week" (workouts done this week, Sunday to Saturday).
-class _WeekCountPill extends StatelessWidget {
-  const _WeekCountPill({required this.plan});
-  final TodayPlan plan;
-
-  @override
-  Widget build(BuildContext context) {
-    final days = plan.daysPerWeek;
-    final text = days == null
-        ? '${plan.doneThisWeek} this week'
-        : '${plan.doneThisWeek} of $days this week';
-    return Container(
-      key: const Key('week-count'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.text,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: AppColors.background,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w800,
-        ),
       ),
     );
   }

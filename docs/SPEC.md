@@ -130,7 +130,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
     - The screen stays on during a workout.
     - **Workout Complete** shows kcal burned (worked out by the database), minutes, body weight and MET.
 - **One completed workout per day.** Calendar with check marks (this week's strip on the Workout tab, and a month calendar; tapping a checked day shows that workout's sets).
-  - **Workout Overview** (Home and Workout tab) counts **this week** (Sunday to Saturday): workouts, kcal, minutes (real minutes, not capped).
+  - **Workout Overview** (Home and Workout tab) counts **this week** (Sunday to Saturday): workouts, kcal, minutes (real minutes, not capped). The Workout tab has no "N of N this week" pill at the top (removed, Allen 2026-12-19).
 - **Calories burned** = MET × body weight (kg) × hours. MET 3.0 bodyweight, 3.5 dumbbell. Weight and MET saved on the log.
   - Hours = real time from the first set to Workout Complete (decided 2026-12-17). For calories, at most **3 hours** are counted (decided 2026-12-17), so an app left open doesn't give huge numbers; the real start and end times are still saved.
   - The workout's date is the Philippine date the workout was **started** (Allen, 2026-12-18: 23:50 Wednesday to 00:10 Thursday counts for Wednesday). Weight = latest weight on or before that day. A workout log **cannot be deleted or edited** (Allen, 2026-12-18: no delete feature; the database does not allow it either, so "one per day" and the schedule cannot be got around). Deleting the account still removes all workouts.
