@@ -224,10 +224,9 @@ class _MonthGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final daysInMonth = DateTime.utc(month.year, month.month + 1, 0).day;
-    final blanks =
-        month.weekday - 1; // Monday first (weeks run Monday to Sunday)
+    final blanks = month.weekday % 7; // Sunday first (Allen, 2026-12-19)
     final cells = <Widget>[
-      for (final d in const ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'])
+      for (final d in const ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'])
         Center(
           child: Text(
             d,

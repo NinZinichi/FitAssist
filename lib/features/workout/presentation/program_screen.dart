@@ -12,7 +12,7 @@ import '../data/workout_providers.dart';
 import '../domain/workout_rules.dart';
 import 'widgets/workout_cards.dart';
 
-/// My Program: the weekly schedule (Monday to Sunday) and every routine of
+/// My Program: the weekly schedule (Sunday to Saturday) and every routine of
 /// the user's level and equipment. Any routine can be looked at; only
 /// today's can be started (Allen's schedule table, 2026-12-18).
 class ProgramScreen extends ConsumerWidget {
@@ -68,7 +68,7 @@ class ProgramScreen extends ConsumerWidget {
                         const Padding(
                           padding: EdgeInsets.only(left: 6, bottom: 8),
                           child: Text(
-                            'Your week (repeats every Monday)',
+                            'Your week (repeats every Sunday)',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
@@ -84,7 +84,7 @@ class ProgramScreen extends ConsumerWidget {
                                   plan: program.plannedDay(
                                     weekStart.add(Duration(days: i)),
                                   ),
-                                  isToday: i == today.weekday - 1,
+                                  isToday: i == today.weekday % 7,
                                 ),
                               ),
                           ],

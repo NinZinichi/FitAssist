@@ -1,6 +1,6 @@
 # FitAssist — System Specification
 
-Source of truth for features. Last updated: 2026-12-18 (step 2.6: Workouts with the weekly schedule, bottom tab bar, Home workout cards).
+Source of truth for features. Last updated: 2026-12-19 (step 2.6: Workouts with the weekly schedule, bottom tab bar, Home workout cards).
 Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later · **[OPEN]** question not yet answered.
 
 ---
@@ -78,7 +78,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 - An account **without sign-up answers** (SPEC section 2) sees "Finish your fitness profile" on Home; it and sections 2–6 open the same 5 question steps, then every answer is saved at once (`save_onboarding()`).
 - Log Out asks first.
 
-**Home** (step 2.5; mockup 08): "Hey, [first name]!" with the profile photo (or initials) top-right, which opens Profile & Settings; the "Set up your PIN" card; the **Fitness Profile** card (height, latest weight, BMI + group, days/week, equipment, age, level badge; tap = Physical Characteristics) with a quick **Log Weight** button; **Calories Today**: eaten today (food log) out of today's target from the database (formulas 2–5), plus protein, carbs and fat targets. Since 2.6, below the Fitness Profile card (placed like mockup 08): **Today's plan** (today's routine from the weekly schedule, "Routine 2 of 3 • 11 exercises • 33 sets", Start workout; "Workout in progress" with Continue workout; "Workout done today ✓" with real minutes and kcal; "Rest day • Next: [day], Routine X"; accounts without answers see "Finish your fitness profile") and **Workout Overview** (this week, Monday to Sunday: workouts, kcal burned, minutes; 0 when empty). **No estimated minutes or calories before a workout** (Allen, 2026-12-18): the mockup's "16 mins • 165 Calories Burned" would be guesses; calories appear only after Workout Complete, from the database. Meal cards and the weekly calories card come with 2.7.
+**Home** (step 2.5; mockup 08): "Hey, [first name]!" with the profile photo (or initials) top-right, which opens Profile & Settings; the "Set up your PIN" card; the **Fitness Profile** card (height, latest weight, BMI + group, days/week, equipment, age, level badge; tap = Physical Characteristics) with a quick **Log Weight** button; **Calories Today**: eaten today (food log) out of today's target from the database (formulas 2–5), plus protein, carbs and fat targets. Since 2.6, below the Fitness Profile card (placed like mockup 08): **Today's plan** (today's routine from the weekly schedule, "Routine 2 of 3 • 11 exercises • 33 sets", Start workout; "Workout in progress" with Continue workout; "Workout done today ✓" with real minutes and kcal; "Rest day • Next: [day], Routine X"; accounts without answers see "Finish your fitness profile") and **Workout Overview** (this week, Sunday to Saturday: workouts, kcal burned, minutes; 0 when empty). **No estimated minutes or calories before a workout** (Allen, 2026-12-18): the mockup's "16 mins • 165 Calories Burned" would be guesses; calories appear only after Workout Complete, from the database. Meal cards and the weekly calories card come with 2.7.
 
 **Bottom tab bar** (since 2.6, like the mockup): Home, Workout, Meals, Coach, Reports; the chosen tab is a white pill; no line on top (no thin outlines). Tabs whose part is not built yet show a plain "Coming in step 2.x" page. Back on another tab goes to Home.
 
@@ -93,7 +93,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
   - Beginner dumbbell Bicycle Crunch: the PDF says "12" while bodyweight says "12 each side"; decided **12 each side** (Allen, 2026-12-17), matching every other level.
   - **Pre-filled value for a range = the top of the range** (decided 2026-12-18, Allen): "8–10" shows 10; a hold "30–45 s" counts down from 45.
 - **No assessment**; the user picks the level. Goal does not change the routine.
-- **Weekly schedule** (Allen's table, decided 2026-12-18; replaces the earlier weekly limit and the 1 → 2 → 3 → 1 order): for each level and "days per week" the table fixes each weekday (**Monday to Sunday**, Philippine dates) as a routine day or a rest day, and repeats every week. The same schedule is used for bodyweight and dumbbells (only the exercises differ). Stored in `workout_schedule` (105 rows; `supabase/seed/workout_schedule.sql`); users can read it, only the admin can change it.
+- **Weekly schedule** (Allen's table, decided 2026-12-18; replaces the earlier weekly limit and the 1 → 2 → 3 → 1 order): for each level and "days per week" the table fixes each weekday (Philippine dates) as a routine day or a rest day, and repeats every week. **In the app, weeks run Sunday to Saturday** (Allen, 2026-12-19): the week strip reads **S M T W TH F S**, the month calendar starts on Sunday, and "this week" counts Sunday to Saturday. The table below stays Monday first, like Allen's picture; which routine falls on which weekday is the same either way. The same schedule is used for bodyweight and dumbbells (only the exercises differ). Stored in `workout_schedule` (105 rows; `supabase/seed/workout_schedule.sql`); users can read it, only the admin can change it.
 
   | Level | Days | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
   |---|---|---|---|---|---|---|---|---|
@@ -130,7 +130,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
     - The screen stays on during a workout.
     - **Workout Complete** shows kcal burned (worked out by the database), minutes, body weight and MET.
 - **One completed workout per day.** Calendar with check marks (this week's strip on the Workout tab, and a month calendar; tapping a checked day shows that workout's sets).
-  - **Workout Overview** (Home and Workout tab) counts **this week** (Monday to Sunday): workouts, kcal, minutes (real minutes, not capped).
+  - **Workout Overview** (Home and Workout tab) counts **this week** (Sunday to Saturday): workouts, kcal, minutes (real minutes, not capped).
 - **Calories burned** = MET × body weight (kg) × hours. MET 3.0 bodyweight, 3.5 dumbbell. Weight and MET saved on the log.
   - Hours = real time from the first set to Workout Complete (decided 2026-12-17). For calories, at most **3 hours** are counted (decided 2026-12-17), so an app left open doesn't give huge numbers; the real start and end times are still saved.
   - The workout's date is the Philippine date the workout was **started** (Allen, 2026-12-18: 23:50 Wednesday to 00:10 Thursday counts for Wednesday). Weight = latest weight on or before that day. A workout log **cannot be deleted or edited** (Allen, 2026-12-18: no delete feature; the database does not allow it either, so "one per day" and the schedule cannot be got around). Deleting the account still removes all workouts.

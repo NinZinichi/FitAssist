@@ -18,7 +18,7 @@ import 'fake_workout.dart';
 /// All routines and numbers here are made-up TEST data.
 void main() {
   final wed = DateTime.utc(2026, 12, 16); // a Wednesday
-  final sun = DateTime.utc(2026, 12, 13); // last week's Sunday
+  final sun = DateTime.utc(2026, 12, 13); // this week's Sunday
 
   WorkoutLog log(DateTime day, {int minutes = 30, double kcal = 105}) =>
       WorkoutLog(
@@ -62,19 +62,18 @@ void main() {
     });
   });
 
-  group('Weekly schedule (Allen\'s table, Monday to Sunday)', () {
+  group('Weekly schedule (Allen\'s table; weeks Sunday to Saturday)', () {
     final mon = DateTime.utc(2026, 12, 14);
     final thu = DateTime.utc(2026, 12, 17);
 
-    test('The week starts on Monday', () {
-      expect(WorkoutRules.weekStart(wed), mon);
-      expect(WorkoutRules.weekStart(mon), mon);
-      expect(WorkoutRules.weekStart(DateTime.utc(2026, 12, 20)), mon); // Sun
+    test('The week starts on Sunday (S M T W TH F S)', () {
+      expect(WorkoutRules.weekStart(wed), sun);
+      expect(WorkoutRules.weekStart(sun), sun);
+      expect(WorkoutRules.weekStart(DateTime.utc(2026, 12, 19)), sun); // Sat
       expect(
-        WorkoutRules.weekStart(DateTime.utc(2026, 12, 21)),
-        DateTime.utc(2026, 12, 21),
+        WorkoutRules.weekStart(DateTime.utc(2026, 12, 20)),
+        DateTime.utc(2026, 12, 20),
       );
-      expect(WorkoutRules.weekStart(sun), DateTime.utc(2026, 12, 7));
     });
 
     test(
@@ -154,7 +153,7 @@ void main() {
       final p = WorkoutRules.plan(
         program: TestRoutines.beginnerProgram(),
         logs: [
-          for (var i = 0; i < 3; i++) log(sun.subtract(Duration(days: i))),
+          for (var i = 1; i <= 3; i++) log(sun.subtract(Duration(days: i))),
         ],
         today: mon,
       );
@@ -217,7 +216,7 @@ void main() {
       final o = WorkoutRules.overview([
         log(DateTime.utc(2026, 12, 14), minutes: 30, kcal: 105), // Monday
         log(wed, minutes: 240, kcal: 630), // 4 h open: kcal capped, time real
-        log(sun, minutes: 50, kcal: 175), // last week's Sunday
+        log(DateTime.utc(2026, 12, 12), minutes: 50, kcal: 175), // last Sat
       ], wed);
       expect(o.workouts, 2);
       expect(o.calories, 735);
@@ -681,6 +680,16 @@ void main() {
       expect(textOf(tester, const Key('week-plan-15')), 'Rest');
       expect(textOf(tester, const Key('week-plan-17')), 'Rest');
       expect(textOf(tester, const Key('week-plan-18')), 'R1');
+      // Sunday first: S M T W TH F S (Allen, 2026-12-19).
+      expect(textOf(tester, const Key('week-plan-13')), 'Rest'); // Sunday
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('week-day-17')),
+          matching: find.text('TH'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('week-day-20')), findsNothing);
       expect(textOf(tester, const Key('program-when')), 'Next: Tomorrow');
       // My Program shows the whole week; the routine cannot be started.
       await tapKey(tester, const Key('view-program'));

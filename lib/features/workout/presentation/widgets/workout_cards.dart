@@ -213,7 +213,7 @@ class WorkoutOverviewCard extends StatelessWidget {
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
           ),
           const Text(
-            'This week (Monday to Sunday)',
+            'This week (Sunday to Saturday)',
             style: TextStyle(color: AppColors.textFaint, fontSize: 11.5),
           ),
           const SizedBox(height: 12),

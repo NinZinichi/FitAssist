@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
@@ -144,7 +143,7 @@ class _Loading extends StatelessWidget {
   }
 }
 
-/// "2 of 4 this week" (workouts done this week, Monday to Sunday).
+/// "2 of 4 this week" (workouts done this week, Sunday to Saturday).
 class _WeekCountPill extends StatelessWidget {
   const _WeekCountPill({required this.plan});
   final TodayPlan plan;
@@ -174,7 +173,7 @@ class _WeekCountPill extends StatelessWidget {
   }
 }
 
-/// Monday to Sunday: each day's plan (R1, R2, Rest) and a check mark on
+/// Sunday to Saturday: each day's plan (R1, R2, Rest) and a check mark on
 /// days with a workout.
 class _ThisWeekCard extends StatelessWidget {
   const _ThisWeekCard({required this.controller});
@@ -284,7 +283,8 @@ class _DayCell extends StatelessWidget {
         child: Column(
           children: [
             Text(
-              DateFormat('E').format(day).substring(0, 1),
+              // S M T W TH F S (Allen, 2026-12-19).
+              const ['S', 'M', 'T', 'W', 'TH', 'F', 'S'][day.weekday % 7],
               style: TextStyle(
                 fontSize: 11,
                 color: isToday ? AppColors.text : AppColors.textMuted,

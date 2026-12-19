@@ -74,10 +74,10 @@ abstract final class WorkoutRules {
   /// Reps can be set from 1 (no skipping) up to this.
   static const maxReps = 300;
 
-  /// The week's Monday (weeks run Monday to Sunday, like the weekly
-  /// schedule). [day] is a Philippine calendar day.
+  /// The week's Sunday (weeks run Sunday to Saturday, Allen 2026-12-19).
+  /// [day] is a Philippine calendar day.
   static DateTime weekStart(DateTime day) =>
-      DateTime.utc(day.year, day.month, day.day - (day.weekday - 1));
+      DateTime.utc(day.year, day.month, day.day - day.weekday % 7);
 
   static bool sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
