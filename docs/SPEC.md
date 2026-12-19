@@ -53,7 +53,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 - Mockup food log has **meal types** (Breakfast / Lunch / Dinner / Snack) → no meal types (section 5).
 - Mockup logs food by **typing a meal name** and shows "Estimated Nutrition" → user searches an FCT food and enters grams (cups for rice); nutrients come from the database (section 5).
 - Mockup's forgot password sends a **reset link** to an email **or username** → no username; method still [OPEN] in section 2 (proposed: 6-digit email code).
-- Colors: the mockup's **Aurora** theme (deep violet #2F2464, steel blue #5B92B8, mint #B4E7DA) is the app's only theme, but the **screen background is #171613** (warm near-black) instead of the mockup's pure black (Allen, 2026-12-19; also the Android loading screen); the old yellow theme is gone. Exact values: `lib/core/theme/app_colors.dart`.
+- Colors: the mockup's **Aurora** theme (deep violet #2F2464, steel blue #5B92B8, mint #B4E7DA) is the app's only theme, but the **screen background is #171613** (warm near-black) instead of the mockup's pure black (Allen, 2026-12-19; also the Android loading screen); **cards, panels, unselected choices, secondary buttons, the Back pill and PIN keys are solid slate blue #314158** (`cardGradient`, Allen, 2026-12-19); the brighter `featureCardGradient` (Today's plan, selected choices) and the dark round / chip buttons stay as they were; the old yellow theme is gone. Exact values: `lib/core/theme/app_colors.dart`.
 
 - **Activity level** factors: 1.2 / 1.375 / 1.55 / 1.725.
 - **Fitness level**: Beginner / Intermediate / Advanced (chosen by the user; no assessment).

@@ -28,8 +28,8 @@ abstract final class AppColors {
   /// buttons have no outline (decided 2026-12-18).
   static const border = Color(0x525B92B8);
 
-  /// Plain fill for buttons that cannot use a gradient (the middle of
-  /// [cardGradient] over black).
+  /// Plain fill for round buttons (− / +, timer controls): the old dark
+  /// purple, kept so they still show up on the slate-blue cards and panels.
   static const buttonFill = Color(0xFF0D0A1E);
 
   /// Dividers between rows (mockup: steel blue at 25%).
@@ -82,11 +82,12 @@ abstract final class AppColors {
     stops: [0, 0.52, 1],
   );
 
-  /// Highlighted cards (mockup "card-gradient" in Aurora).
+  /// Cards, panels, unselected choices, secondary buttons, the Back pill
+  /// and PIN keys: solid slate blue #314158 (Allen, 2026-12-19; was the
+  /// mockup's see-through purple fade). Kept as a "gradient" of one color so
+  /// every place that uses it stays the same.
   static const cardGradient = LinearGradient(
-    begin: Alignment(-0.34, -0.94),
-    end: Alignment(0.34, 0.94),
-    colors: [Color(0xB8181234), Color(0xEB0A0718)],
+    colors: [Color(0xFF314158), Color(0xFF314158)],
   );
 
   /// Feature cards (mockup "card-gold-gradient" in Aurora).
