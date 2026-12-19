@@ -688,10 +688,10 @@ void main() {
       expect(theme.scaffoldBackgroundColor, const Color(0xFF000000));
       expect(theme.colorScheme.surface, AppColors.card);
       expect(theme.textTheme.bodyMedium?.fontFamily, 'Inter');
+      // Main buttons: solid #2D2FA4 (Allen, 2026-12-19).
       expect(AppColors.buttonGradient.colors, const [
-        Color(0xFF2F2464), // violet
-        Color(0xFF5B92B8), // steel blue
-        Color(0xFFB4E7DA), // mint
+        Color(0xFF2D2FA4),
+        Color(0xFF2D2FA4),
       ]);
     });
 

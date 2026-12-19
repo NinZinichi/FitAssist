@@ -57,13 +57,11 @@ abstract final class AppColors {
   /// Success, e.g. check marks (Tailwind emerald-400).
   static const success = Color(0xFF34D399);
 
-  /// Main buttons (mockup "gold-gradient-btn" in Aurora):
-  /// violet -> steel blue -> mint, white text.
+  /// Main buttons (GradientButton): solid indigo #2D2FA4, white text
+  /// (Allen, 2026-12-19; was the mockup's violet -> steel blue -> mint fade).
+  /// Kept as a "gradient" of one color so every place that uses it stays the same.
   static const buttonGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [violet, steelBlue, accent],
-    stops: [0, 0.55, 1],
+    colors: [Color(0xFF2D2FA4), Color(0xFF2D2FA4)],
   );
 
   /// Small filled chips and badges (mockup solid accent fills in Aurora).
