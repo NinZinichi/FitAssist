@@ -110,25 +110,6 @@ void main() {
       expect(textOf(tester, const Key('calories-eaten')), '840');
     });
 
-    testWidgets('Log Weight: saved as today\'s weight, target updates', (
-      tester,
-    ) async {
-      final repo = await openHome(tester);
-      await tapKey(tester, const Key('log-weight-button'));
-      await tester.enterText(find.byKey(const Key('log-weight')), '20');
-      await tapKey(tester, const Key('save-weight'));
-      expect(find.text('Weight must be 25 to 300 kg'), findsOneWidget);
-      expect(repo.weightsSaved, isEmpty);
-
-      await tester.enterText(find.byKey(const Key('log-weight')), '72');
-      await tapKey(tester, const Key('save-weight'));
-      expect(repo.weightsSaved, [72]);
-      expect(find.text("Saved as today's weight."), findsOneWidget);
-      expect(find.text('72 kg'), findsOneWidget);
-      // BMR 1,662.5 x 1.55 = 2,576.9 - 500 = 2,077
-      expect(textOf(tester, const Key('calories-target')), '/ 2,077 kcal');
-    });
-
     testWidgets('Fitness Profile card opens Physical Characteristics', (
       tester,
     ) async {

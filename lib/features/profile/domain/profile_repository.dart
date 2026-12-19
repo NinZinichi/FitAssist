@@ -56,9 +56,6 @@ abstract class ProfileRepository {
   /// Every answer at once, for an account that has none yet.
   Future<void> saveAllAnswers(SignUpDraft draft);
 
-  /// Today's weight (a second log today replaces the first).
-  Future<void> logWeight(double kg);
-
   /// Uploads a new profile photo ([extension]: jpg, png or webp), points
   /// the profile at it and removes the old file. Returns the new path.
   Future<String> uploadPhoto(Uint8List bytes, String extension);

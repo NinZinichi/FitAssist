@@ -28,7 +28,7 @@ class FakeProfileRepository implements ProfileRepository {
   final files = <String, Uint8List>{};
   int _photoNo = 0;
 
-  /// Weight saved per call to logWeight / saveBody.
+  /// Weight saved per call to saveBody.
   final weightsSaved = <double>[];
 
   static UserProfile juan({bool answered = true}) {
@@ -262,13 +262,6 @@ class FakeProfileRepository implements ProfileRepository {
       otherAllergies: d.noAllergies ? [] : [...d.otherAllergies],
       onboardingCompleted: true,
     );
-  }
-
-  @override
-  Future<void> logWeight(double kg) async {
-    _check('logWeight');
-    weightsSaved.add(kg);
-    profile = _copy(weightKg: kg);
   }
 
   @override

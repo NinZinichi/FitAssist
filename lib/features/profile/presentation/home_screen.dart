@@ -336,20 +336,6 @@ class _FitnessProfileCard extends StatelessWidget {
                 LevelBadge(labelOf(FitnessLevels.all, p.fitnessLevel)),
             ],
           ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const Key('log-weight-button'),
-              style: TextButton.styleFrom(
-                backgroundColor: AppColors.buttonFill,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-              ),
-              onPressed: () => showLogWeightSheet(context, controller),
-              icon: const Icon(Icons.monitor_weight_outlined, size: 18),
-              label: const Text('Log Weight'),
-            ),
-          ),
         ],
       ),
     );

@@ -230,9 +230,6 @@ class SupabaseProfileRepository implements ProfileRepository {
   @override
   Future<void> saveAllAnswers(SignUpDraft d) => _onboarding.saveAnswers(d);
 
-  @override
-  Future<void> logWeight(double kg) => _run(() => _saveWeight(kg));
-
   /// Today's weight. The database fills in today's Philippine date, so a
   /// wrong phone clock cannot save it on another day.
   Future<void> _saveWeight(double kg) => _client.from('body_weights').upsert({
