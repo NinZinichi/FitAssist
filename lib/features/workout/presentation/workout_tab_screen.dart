@@ -185,6 +185,9 @@ class _ThisWeekCard extends StatelessWidget {
     final start = WorkoutRules.weekStart(today);
     return InfoCard(
       key: const Key('this-week'),
+      // The whole card opens the month calendar; a checked day still opens
+      // that workout (Allen, 2026-12-19).
+      onTap: () => context.push(AppRoutes.workoutCalendar),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

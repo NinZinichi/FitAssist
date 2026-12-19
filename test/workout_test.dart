@@ -1002,6 +1002,18 @@ void main() {
         findsNothing,
       );
 
+      // A checked day still opens that workout (Allen, 2026-12-19).
+      await tapKey(tester, const Key('week-day-14'));
+      expect(find.byKey(const Key('workout-details')), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('workout-details')), findsNothing);
+      // Anywhere else on the card (here an empty day) opens the calendar.
+      await tapKey(tester, const Key('week-day-15'));
+      expect(textOf(tester, const Key('month-title')), 'December 2026');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      // The calendar icon still works too.
       await tapKey(tester, const Key('open-calendar'));
       expect(textOf(tester, const Key('month-title')), 'December 2026');
       expect(
