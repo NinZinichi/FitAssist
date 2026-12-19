@@ -1,4 +1,4 @@
--- Step 1.8 checks: food logs, workout logs and sets, daily targets. (The routine position counter was removed in 2.6: the weekly schedule decides the routine, see 2_6_workouts.sql.)
+-- Step 1.8 checks: food logs, workout logs and sets, daily targets. (The routine position counter was removed in 2.6: the program steps decide the routine, see 2_6_workouts.sql.)
 -- Creates pretend users (and one TEST food), checks while acting as them, then deletes them.
 -- Everything runs in one go: if anything breaks, nothing is kept.
 -- Run: supabase db query --remote --yes -o table -f supabase/tests/1_8_logs_and_targets.sql
@@ -228,9 +228,11 @@ begin
     n || ' seen; logs unchanged');
 
   -- ================= WORKOUTS =================
-  -- 7 days/week, so every day is a training day in the weekly schedule (2.6) and these checks
-  -- work on any weekday. TEST A (beginner) always does Routine 1.
+  -- 7 days/week, so every step of the program is a workout day (2.6). Their programs are made to
+  -- start 10 days ago (only the database can do this), so a workout on a past day is allowed.
+  -- Day 1 is Routine 1 for every plan.
   update public.profiles set days_per_week = 7 where id in (ua, ub);
+  update public.profiles set program_day = 1, program_day_from = today - 10 where id in (ua, ub);
 
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
@@ -291,12 +293,10 @@ begin
   insert into test_results(test, pass, note) values ('User cannot type MET or calories burned', ok, msg);
 
   -- TEST B: 10 hours open → only 3 hours counted (decided 2026-12-17).
-  -- Fixed times two days ago (08:00 to 18:00 Manila), with that weekday's routine from the schedule.
+  -- Fixed times two days ago (08:00 to 18:00 Manila), with Day 1 = Routine 1.
   insert into public.body_weights (user_id, weight_kg, recorded_on) values (ub, 60, today - 10);
   select r.id into rad1 from public.routines r
-  join public.workout_schedule s on s.fitness_level = r.fitness_level and s.day_number = r.day_number
-  where r.fitness_level = 'advanced' and r.equipment = 'dumbbells' and s.days_per_week = 7
-    and s.weekday = extract(isodow from today - 2)::int;
+  where r.fitness_level = 'advanced' and r.equipment = 'dumbbells' and r.day_number = 1;
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   insert into public.workout_logs (routine_id, started_at, completed_at)

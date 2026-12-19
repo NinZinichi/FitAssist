@@ -24,7 +24,8 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
         .from('profiles')
         .select(
           'fitness_level, equipment, days_per_week, '
-          'dumbbell_weights_kg, onboarding_completed',
+          'dumbbell_weights_kg, onboarding_completed, program_day, '
+          'program_day_from',
         )
         .eq('id', _uid)
         .single();
@@ -49,7 +50,8 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
           );
       routines = [for (final r in rows) _routine(r)];
     }
-    // The weekly plan (Allen's table): weekday 1-7 -> routine day, null = rest.
+    // The program (Allen's table, read as Day 1-7 in order; the column is
+    // still called weekday): day -> routine day, null = rest.
     final days = (p['days_per_week'] as num?)?.toInt();
     final schedule = <int, int?>{};
     if (level != null && days != null) {
@@ -70,6 +72,10 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
       equipment: equipment,
       daysPerWeek: (p['days_per_week'] as num?)?.toInt(),
       schedule: schedule,
+      programDay: (p['program_day'] as num?)?.toInt() ?? 1,
+      programDayFrom: p['program_day_from'] == null
+          ? null
+          : PhDate.fromDb(p['program_day_from'] as String),
       dumbbells: [
         for (final w in (p['dumbbell_weights_kg'] as List? ?? const []))
           (w as num).toDouble(),
@@ -122,6 +128,7 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
     id: (r['id'] as num).toInt(),
     date: PhDate.fromDb(r['logged_date'] as String),
     dayNumber: (r['day_number'] as num).toInt(),
+    programDay: (r['program_day'] as num?)?.toInt(),
     level: r['fitness_level'] as String,
     equipment: r['equipment'] as String,
     routineTitle: r['routine_title'] as String?,
@@ -224,11 +231,11 @@ abstract final class WorkoutMessages {
   static const doneToday =
       'You already finished a workout today. Come back tomorrow.';
   static const restDay =
-      'The day this workout was started is now a rest day in your '
-      'schedule (your plan changed), so it cannot be saved.';
+      'This workout cannot be saved: that day is a rest day in your '
+      'program (your plan changed).';
   static const notToday =
-      'Your schedule changed: this is not the routine for the day this '
-      'workout was started. End this workout and start the right one.';
+      'Your program changed: this is not the routine for today. '
+      'End this workout and start the right one.';
   static const notNext =
       'Your program changed (new level or equipment). '
       'End this workout and start your new routine.';

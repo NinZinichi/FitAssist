@@ -135,7 +135,7 @@ class Routine {
 }
 
 /// What the Workout tab needs from the profile, plus the user's routines
-/// and weekly schedule.
+/// and program.
 class WorkoutProgram {
   const WorkoutProgram({
     required this.onboardingCompleted,
@@ -143,6 +143,8 @@ class WorkoutProgram {
     this.equipment,
     this.daysPerWeek,
     this.schedule = const {},
+    this.programDay = 1,
+    this.programDayFrom,
     this.dumbbells = const [],
     this.routines = const [],
   });
@@ -152,10 +154,19 @@ class WorkoutProgram {
   final String? equipment;
   final int? daysPerWeek;
 
-  /// The weekly plan for the user's level and days per week (Allen's
-  /// table, 2026-12-18): weekday (1 = Monday ... 7 = Sunday) to routine
-  /// day number; null = rest day. Empty when not found.
+  /// The 7 program days for the user's level and days per week, read in
+  /// order and repeated (Allen's table; Allen, 2026-12-19): Day 1 ... Day 7
+  /// to routine day number; null = rest day. Empty when not found.
   final Map<int, int?> schedule;
+
+  /// The next program day (1-7), kept by the database. A workout day waits
+  /// until it is done; rest days pass by themselves; Day 1 again after a
+  /// new level or days per week (Allen, 2026-12-19).
+  final int programDay;
+
+  /// First Philippine date [programDay] can happen; the days before it are
+  /// the rest days in between. Null = any day.
+  final DateTime? programDayFrom;
 
   /// The user's own dumbbells (kg), lightest first.
   final List<double> dumbbells;
@@ -169,15 +180,8 @@ class WorkoutProgram {
       equipment != null &&
       daysPerWeek != null;
 
-  /// All 7 weekdays are in the schedule.
+  /// All 7 program days are in the schedule.
   bool get hasSchedule => schedule.length == 7;
-
-  /// The routine day planned for [day] (null = rest day or no schedule).
-  int? plannedDay(DateTime day) => schedule[day.weekday];
-
-  /// [day] is a rest day in the schedule.
-  bool isRestDay(DateTime day) =>
-      schedule.containsKey(day.weekday) && schedule[day.weekday] == null;
 
   Routine? routineByDay(int? dayNumber) {
     if (dayNumber == null) return null;
@@ -187,25 +191,69 @@ class WorkoutProgram {
     return null;
   }
 
-  /// The routine planned for [day] (null on a rest day).
-  Routine? routineOn(DateTime day) => routineByDay(plannedDay(day));
+  /// The program day (1-7) on [day], seen from [today]: the waiting day
+  /// falls on [today] (or on [programDayFrom] when that is later), the
+  /// days before it are the rest days in between, and the days after it
+  /// follow in order as if each workout is done on its day.
+  int stepOn(DateTime day, DateTime today) {
+    final from = programDayFrom;
+    final base = from != null && from.isAfter(today) ? from : today;
+    final k = _days(base, day);
+    return (programDay - 1 + k) % 7 + 1;
+  }
 
-  /// The first training day after [day] (within the next 7 days).
-  UpcomingWorkout? nextAfter(DateTime day) {
-    for (var i = 1; i <= 7; i++) {
-      final d = DateTime.utc(day.year, day.month, day.day + i);
-      final r = routineOn(d);
-      if (r != null) return UpcomingWorkout(d, r);
+  /// [day] is a rest day, seen from [today].
+  bool isRestOn(DateTime day, DateTime today) {
+    final from = programDayFrom;
+    if (from != null && day.isBefore(from)) return true;
+    return schedule[stepOn(day, today)] == null;
+  }
+
+  /// The routine on [day], seen from [today] (null on a rest day).
+  Routine? routineOn(DateTime day, DateTime today) =>
+      isRestOn(day, today) ? null : routineByDay(schedule[stepOn(day, today)]);
+
+  /// The program from [today] for [count] days, as if each workout is
+  /// done on its day (dates move later when one is skipped).
+  List<PlannedDay> coming(DateTime today, {int count = 7}) => [
+    for (var i = 0; i < count; i++)
+      () {
+        final d = DateTime.utc(today.year, today.month, today.day + i);
+        return PlannedDay(d, stepOn(d, today), routineOn(d, today));
+      }(),
+  ];
+
+  /// The first workout day after [today] (within the next 7 days).
+  UpcomingWorkout? nextAfter(DateTime today) {
+    for (final p in coming(today, count: 8).skip(1)) {
+      final r = p.routine;
+      if (r != null) return UpcomingWorkout(p.date, r, p.step);
     }
     return null;
   }
+
+  static int _days(DateTime from, DateTime to) => DateTime.utc(
+    to.year,
+    to.month,
+    to.day,
+  ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 }
 
-/// A coming training day and its routine.
+/// One coming day of the program: its date, program day (1-7) and routine
+/// (null = rest day).
+class PlannedDay {
+  const PlannedDay(this.date, this.step, this.routine);
+  final DateTime date;
+  final int step;
+  final Routine? routine;
+}
+
+/// A coming workout day, its routine and program day.
 class UpcomingWorkout {
-  const UpcomingWorkout(this.date, this.routine);
+  const UpcomingWorkout(this.date, this.routine, [this.step]);
   final DateTime date;
   final Routine routine;
+  final int? step;
 }
 
 /// A finished workout as saved by the database (values as of that day).
@@ -214,6 +262,7 @@ class WorkoutLog {
     required this.id,
     required this.date,
     required this.dayNumber,
+    this.programDay,
     required this.level,
     required this.equipment,
     this.routineTitle,
@@ -229,6 +278,9 @@ class WorkoutLog {
   /// Philippine date the workout was started (Allen, 2026-12-18).
   final DateTime date;
   final int dayNumber;
+
+  /// Program day (1-7) this workout was (Allen, 2026-12-19).
+  final int? programDay;
   final String level;
   final String equipment;
   final String? routineTitle;

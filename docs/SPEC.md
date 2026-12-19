@@ -1,6 +1,6 @@
 # FitAssist — System Specification
 
-Source of truth for features. Last updated: 2026-12-19 (step 2.6: Workouts with the weekly schedule, bottom tab bar, Home workout cards).
+Source of truth for features. Last updated: 2026-12-19 (step 2.6: Workouts with the program from Allen's table, bottom tab bar, Home workout cards).
 Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later · **[OPEN]** question not yet answered.
 
 ---
@@ -73,7 +73,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
   - Photo (decided 2026-12-18): **Take a photo** or **Choose from gallery**, shrunk to at most 600 × 600 (JPG, PNG or WEBP, up to 2 MB); **Remove photo** goes back to the initials. A new photo replaces the old file. The photo path must be inside the user's own folder (database rule).
 - Rows: Account & Personal Info · Physical Characteristics · Activity Level · Fitness Level & Schedule · Physical Conditions & Allergies · Fitness Goals · Security & PIN · Log Out. Each row shows a short summary (e.g. "Male • 25 yrs old • 170 cm • 70 kg", "Fat Loss • 2,046 kcal/day").
 - Sections 2–6 use the **same question screens and rules as sign-up** ("None" grays out the others, same limits), with a **Save Changes** button and no step bars. Each section saves only itself; pain areas, allergies and foods to avoid are saved together (`save_conditions()`, all or nothing). Leaving with unsaved changes asks "Discard changes?". A new weight is saved as today's weight (one per day; history kept).
-- Changing **fitness level** or **days per week** switches the weekly schedule from that day on (section 4); changing **fitness level** asks first ("Change fitness level?"). Past workouts never change.
+- Changing **fitness level** or **days per week** starts the program again at **Day 1** (section 4) and asks first ("Change fitness level?" / "Change days per week?"). Past workouts never change.
 - Today's target updates at once after a change (database), past days never change.
 - An account **without sign-up answers** (SPEC section 2) sees "Finish your fitness profile" on Home; it and sections 2–6 open the same 5 question steps, then every answer is saved at once (`save_onboarding()`).
 - Log Out asks first.
@@ -93,9 +93,9 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
   - Beginner dumbbell Bicycle Crunch: the PDF says "12" while bodyweight says "12 each side"; decided **12 each side** (Allen, 2026-12-17), matching every other level.
   - **Pre-filled value for a range = the top of the range** (decided 2026-12-18, Allen): "8–10" shows 10; a hold "30–45 s" counts down from 45.
 - **No assessment**; the user picks the level. Goal does not change the routine.
-- **Weekly schedule** (Allen's table, decided 2026-12-18; replaces the earlier weekly limit and the 1 → 2 → 3 → 1 order): for each level and "days per week" the table fixes each weekday (Philippine dates) as a routine day or a rest day, and repeats every week. **In the app, weeks run Sunday to Saturday** (Allen, 2026-12-19): the This Week strip reads **S M T W TH F S** and shows only the date and a check mark on days with a workout (no R1 / Rest labels, Allen 2026-12-19; My Program still shows the whole week's plan); tapping anywhere on the This Week card opens the month calendar, and a checked day opens that workout (Allen, 2026-12-19), the month calendar starts on Sunday, and "this week" counts Sunday to Saturday. The table below stays Monday first, like Allen's picture; which routine falls on which weekday is the same either way. The same schedule is used for bodyweight and dumbbells (only the exercises differ). Stored in `workout_schedule` (105 rows; `supabase/seed/workout_schedule.sql`); users can read it, only the admin can change it.
+- **Program (Allen's table)** (table decided 2026-12-18; read as **Day 1 to Day 7 in order** since 2026-12-19, replacing fixed weekdays): for each level and "days per week" the row is 7 program days, each a routine or a rest day, repeated. **A workout day waits until it is done**: skip Day 3 and tomorrow is still Day 3 (Allen, 2026-12-19). **A rest day passes by itself** (one calendar day each, no training on it); two rest days in a row are two days. The program **starts again at Day 1** after a change of **fitness level** or **days per week**, and at sign-up; Day 1 waits too. Changing **equipment** keeps the place. So "days per week" means workout days in each 7-day round; skipping makes a round longer than a week. The database keeps where the user is (`profiles.program_day` 1–7 and `program_day_from`, the first date that day can happen; users cannot change them) and saves the program day of each workout (`workout_logs.program_day`). Accounts that already had a workout continue after it (their old workouts count as the weekday's day, Monday = Day 1). **In the app, weeks run Sunday to Saturday** (Allen, 2026-12-19) for the This Week strip, the month calendar and "this week" counts: the strip reads **S M T W TH F S** and shows only the date and a check mark on days with a workout (no R1 / Rest labels); tapping anywhere on the This Week card opens the month calendar, and a checked day opens that workout. **My Program** shows the **next 7 days** with dates, Day numbers and Routine / Rest, as if each workout day is done on its day (dates move when one is skipped). The same table is used for bodyweight and dumbbells (only the exercises differ). Stored in `workout_schedule` (105 rows; the `weekday` column holds the program day; `supabase/seed/workout_schedule.sql`); users can read it, only the admin can change it.
 
-  | Level | Days | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
+  | Level | Days | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Day 6 | Day 7 |
   |---|---|---|---|---|---|---|---|---|
   | Advanced | 3 | R1 | Rest | R2 | Rest | R3 | Rest | Rest |
   | Advanced | 4 | R1 | R2 | Rest | R3 | R1 | Rest | Rest |
@@ -114,9 +114,9 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
   | Beginner | 7 | R1 | R1 | R1 | R1 | R1 | R1 | R1 |
 
   - Advanced: R1 Legs/Shoulders/Abs, R2 Chest/Back/Biceps/Abs, R3 Back/Triceps/Abs. Intermediate: R1 Legs/Shoulders/Biceps/Abs, R2 Chest/Back/Triceps/Abs. Beginner: full body. Some rows repeat a routine more often (e.g. Intermediate 3 days: R1 twice, R2 once); the table is followed as written.
-  - Only **today's** routine can be started; other routines can be looked at. **No training on rest days** ("Rest day • Next: [day], Routine X" on Home, Start blocked). A **missed day is not made up**: each day shows what the table says.
-  - A new level or days per week applies **from that day on**; past workouts stay as they were.
-  - Checked by the app and by the database (the workout log check refuses a rest day or another day's routine).
+  - Only **today's** routine can be started; other routines can be looked at. **No training on rest days** ("Rest day • Next: [day], Routine X" on Home, Start blocked). Home shows "Day N of 7" on a workout day.
+  - A new level or days per week asks first ("Change fitness level?" / "Change days per week?": "Your program starts again at Day 1 (Routine 1) on your next workout."); past workouts stay as they were.
+  - Checked by the app and by the database (the workout log check refuses a rest day, a day before the next workout day can happen, or another day's routine; a second workout the same day gets "already finished today").
 - **Pain rules**: per exercise and pain area → **allow / replace / remove**. Written by our team (not the coach) and managed by the admin. If a replacement is itself blocked by another of the user's pain areas → **remove** it. [PENDING] the rules themselves.
   - **Not in 2.6** (Allen, 2026-12-18): every exercise is allowed until the rules and the replacements list arrive (the same as what users get while the rules table is empty). To do then: one step between "load the routine" and "show the exercises", likely with the Web Admin pain-rules page. Still open: how many reps a rep exercise gets when it replaces a hold.
 - **Workout screen**: one set per screen → Next → **30 s rest timer** (+10 s, Skip) → … → Workout Complete. Reps pre-filled with the target and adjustable; holds get a countdown. A drag handle reorders exercises **for that session only**; no swap button.
@@ -230,6 +230,6 @@ Notes: age = full years from birthdate on the Philippine date. Weight = latest w
 
 ## 13. Decided later
 - Supabase project creation (guided during setup step 1.2)
-- ~~Rest-day rule~~ decided 2026-12-18: the weekly schedule table (section 4)
+- ~~Rest-day rule~~ decided 2026-12-18: the program table (section 4; skipped workout days wait, 2026-12-19)
 - Admin creation / sign-up page
 - RAG knowledge documents and loading

@@ -1,7 +1,9 @@
--- Step 2.6 checks: the weekly schedule (Allen's table, 2026-12-18), saving a workout with its sets
--- (all or nothing), calories burned (formula 7), rest days, the day a workout counts for (the day it
--- was started), dumbbell weights, no skipped sets, and no deleting workouts.
--- Uses a fixed week (Monday two weeks ago), so the result does not depend on today's weekday.
+-- Step 2.6 checks: the schedule table (Allen, 2026-12-18) read as 7 steps in order where skipped
+-- workout days wait and rest days pass by themselves (Allen, 2026-12-19); Day 1 again after a new
+-- level or days per week and at sign-up; saving a workout with its sets (all or nothing); calories
+-- (formula 7); the day a workout counts for (the day it was started); dumbbells; no skipped sets;
+-- no deleting workouts.
+-- Uses fixed past days (d0 = 30 days ago), so the result does not depend on today's weekday.
 -- Creates pretend users, checks while acting as them, then deletes them.
 -- Run: supabase db query --remote --yes -o table -f supabase/tests/2_6_workouts.sql
 
@@ -10,12 +12,12 @@ truncate test_results;
 
 do $$
 declare
-  ua    uuid := gen_random_uuid();   -- beginner, bodyweight, 3 days/week (Mon, Wed, Fri), 70 kg
-  ub    uuid := gen_random_uuid();   -- intermediate, dumbbells 5 + 10 kg, 4 days/week, 60 kg
+  ua    uuid := gen_random_uuid();   -- beginner, bodyweight, 3 days (R1 Rest R1 Rest R1 Rest Rest), 70 kg
+  ub    uuid := gen_random_uuid();   -- intermediate, dumbbells 5 + 10 kg, 4 days (R1 R2 Rest R1 R2 Rest Rest), 60 kg
   uc    uuid := gen_random_uuid();   -- no fitness answers yet
-  ud    uuid := gen_random_uuid();   -- advanced, bodyweight, 7 days/week
+  ud    uuid := gen_random_uuid();   -- advanced, bodyweight, 7 days (R1 R2 R3 R1 R2 R3 R1)
   today date := public.ph_today();
-  mon   date;                         -- Monday two weeks ago
+  d0    date;
   rb1   bigint;                       -- beginner bodyweight routine
   ri1   bigint;                       -- intermediate dumbbells day 1
   ri2   bigint;                       -- intermediate dumbbells day 2
@@ -30,8 +32,11 @@ declare
   d     date;
   plan  int;
   rid   bigint;
+  pd    int;
+  pf    date;
+  ok_text text;
 begin
-  mon := today - (extract(isodow from today)::int - 1) - 14;
+  d0 := today - 30;
   select id into rb1 from public.routines where fitness_level = 'beginner' and equipment = 'bodyweight' and day_number = 1;
   select id into ri1 from public.routines where fitness_level = 'intermediate' and equipment = 'dumbbells' and day_number = 1;
   select id into ri2 from public.routines where fitness_level = 'intermediate' and equipment = 'dumbbells' and day_number = 2;
@@ -48,12 +53,12 @@ begin
            'actual_value', 10, 'dumbbell_kg', case when e.uses_dumbbell then 5 end) order by x.position)
     into s_ri2 from public.routine_exercises x join public.exercises e on e.id = x.exercise_id where x.routine_id = ri2;
 
-  -- ================= THE SCHEDULE =================
+  -- ================= THE SCHEDULE TABLE =================
   select count(*) into n from public.workout_schedule;
   select count(*) into plan from (
     select fitness_level, days_per_week from public.workout_schedule
     group by 1, 2 having count(*) = 7 and count(day_number) = days_per_week) x;
-  insert into test_results(test, pass, note) values ('Schedule: 15 plans x 7 days, each with exactly "days per week" training days',
+  insert into test_results(test, pass, note) values ('Schedule: 15 plans x 7 steps, each with exactly "days per week" workout days',
     n = 105 and plan = 15, n || ' rows, ' || plan || ' plans right');
 
   select count(*) into n from public.workout_schedule s
@@ -65,12 +70,10 @@ begin
 
   select string_agg(coalesce('R' || day_number, 'Rest'), ' ' order by weekday) into msg
   from public.workout_schedule where fitness_level = 'intermediate' and days_per_week = 3;
-  insert into test_results(test, pass, note) values ('Intermediate 3 days = Mon R1, Wed R2, Fri R1 (Allen''s table)',
+  insert into test_results(test, pass, note) values ('Intermediate 3 days = R1 Rest R2 Rest R1 Rest Rest (Allen''s table)',
     msg = 'R1 Rest R2 Rest R1 Rest Rest', msg);
-  select string_agg(coalesce('R' || day_number, 'Rest'), ' ' order by weekday) into msg
-  from public.workout_schedule where fitness_level = 'advanced' and days_per_week = 4;
-  insert into test_results(test, pass, note) values ('Advanced 4 days = R1 R2 Rest R3 R1 Rest Rest (Allen''s table)',
-    msg = 'R1 R2 Rest R3 R1 Rest Rest', msg);
+  select count(*) into n from public.workout_schedule where weekday = 1 and day_number = 1;
+  insert into test_results(test, pass, note) values ('Every plan starts with Day 1 = Routine 1', n = 15, n || ' of 15');
 
   -- ---------- setup ----------
   insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
@@ -83,9 +86,36 @@ begin
        '{"first_name":"TEST","last_name":"C"}', now(), now()),
     ('00000000-0000-0000-0000-000000000000', ud, 'authenticated', 'authenticated', 'test-d@fitassist.test', now(),
        '{"first_name":"TEST","last_name":"D"}', now(), now());
+  insert into public.body_weights (user_id, weight_kg, recorded_on) values
+    (ua, 70, today - 40), (ub, 60, today - 40), (uc, 80, today - 40), (ud, 75, today - 40);
+
+  -- Sign-up answers (as each user): the program starts at Day 1 today.
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
   update public.profiles set sex = 'male', birthdate = (today - interval '25 years')::date, height_cm = 170,
     activity_factor = 1.55, goal = 'fat_loss', fitness_level = 'beginner', equipment = 'bodyweight', days_per_week = 3
   where id = ua;
+  select program_day, program_day_from into pd, pf from public.profiles where id = ua;
+  execute 'reset role';
+  insert into test_results(test, pass, note) values ('Sign-up answers: the program starts at Day 1, from today',
+    pd = 1 and pf = today, 'Day ' || pd || ' from ' || pf);
+
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin
+    update public.profiles set program_day = 5 where id = ua;
+    ok := false; msg := 'was accepted';
+  exception when others then ok := true; msg := sqlerrm;
+  end;
+  begin
+    update public.workout_schedule set day_number = null where fitness_level = 'beginner';
+    get diagnostics n = row_count;
+    ok := ok and n = 0; msg := msg || '; schedule rows changed: ' || n;
+  exception when others then msg := msg || '; schedule: ' || sqlerrm;
+  end;
+  execute 'reset role';
+  insert into test_results(test, pass, note) values ('Users cannot move their program day or change the schedule', ok, msg);
+
   update public.profiles set sex = 'female', birthdate = (today - interval '30 years')::date, height_cm = 160,
     activity_factor = 1.375, goal = 'general_fitness', fitness_level = 'intermediate', equipment = 'dumbbells',
     dumbbell_weights_kg = '{5,10}', days_per_week = 4
@@ -93,33 +123,24 @@ begin
   update public.profiles set sex = 'male', birthdate = (today - interval '28 years')::date, height_cm = 175,
     activity_factor = 1.725, goal = 'muscle_gain', fitness_level = 'advanced', equipment = 'bodyweight', days_per_week = 7
   where id = ud;
-  insert into public.body_weights (user_id, weight_kg, recorded_on) values
-    (ua, 70, today - 40), (ub, 60, today - 40), (uc, 80, today - 40), (ud, 75, today - 40);
+  -- Pretend their programs started 30 days ago (only the database can do this), to test past days.
+  update public.profiles set program_day = 1, program_day_from = d0 where id in (ua, ub, ud);
 
-  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
-  execute 'set local role authenticated';
-  select count(*) into n from public.workout_schedule;
-  begin
-    update public.workout_schedule set day_number = null where fitness_level = 'beginner';
-    get diagnostics plan = row_count;
-    ok := plan = 0; msg := plan || ' changed';
-  exception when others then ok := true; msg := sqlerrm;
-  end;
-  execute 'reset role';
-  insert into test_results(test, pass, note) values ('Users can read the schedule but not change it', n = 105 and ok, n || ' read; ' || msg);
-
-  -- ================= TEST A: beginner, 3 days/week (Mon, Wed, Fri) =================
+  -- ================= TEST A: beginner 3 days = R1 Rest R1 Rest R1 Rest Rest =================
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   select * into logv from public.save_workout(rb1,
-    (mon + time '10:00') at time zone 'Asia/Manila', (mon + time '10:30') at time zone 'Asia/Manila', s_rb1);
+    (d0 + time '10:00') at time zone 'Asia/Manila', (d0 + time '10:30') at time zone 'Asia/Manila', s_rb1);
   select count(*) into n from public.workout_sets where workout_log_id = logv.id;
+  select program_day, program_day_from into pd, pf from public.profiles where id = ua;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('Monday (training day): the workout and every set are saved together',
-    n = lines and logv.logged_date = mon, n || ' of ' || lines || ' sets, date ' || logv.logged_date);
+  insert into test_results(test, pass, note) values ('Day 1: the workout and every set are saved together',
+    n = lines and logv.logged_date = d0 and logv.program_day = 1, n || ' of ' || lines || ' sets, Day ' || logv.program_day);
   insert into test_results(test, pass, note) values ('30 min bodyweight at 70 kg = 3.0 × 70 × 0.5 = 105 kcal (formula 7)',
     logv.met = 3.0 and logv.weight_kg = 70 and logv.hours_counted = 0.5 and logv.calories_burned = 105,
     logv.calories_burned || ' kcal');
+  insert into test_results(test, pass, note) values ('After Day 1: Day 2 is a rest day, so Day 3 is from the day after',
+    pd = 3 and pf = d0 + 2, 'Day ' || pd || ' from ' || (pf - d0) || ' days after Day 1');
 
   select string_agg(exercise_name, ',') into msg from public.workout_sets where workout_log_id = logv.id and position = 1;
   insert into test_results(test, pass, note) values ('Sets keep a copy of the exercise name', msg is not null, msg);
@@ -127,58 +148,77 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin
-    perform public.save_workout(rb1, (mon + 1 + time '18:00') at time zone 'Asia/Manila',
-      (mon + 1 + time '18:40') at time zone 'Asia/Manila', s_rb1);
+    perform public.save_workout(rb1, (d0 + 1 + time '18:00') at time zone 'Asia/Manila',
+      (d0 + 1 + time '18:40') at time zone 'Asia/Manila', s_rb1);
     ok := false; msg := 'saved';
   exception when others then ok := sqlerrm = 'This is a rest day'; msg := sqlerrm;
   end;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('Tuesday is a rest day for 3 days/week: refused', ok, msg);
+  insert into test_results(test, pass, note) values ('Rest day (Day 2): a workout is refused', ok, msg);
 
-  -- Started Wednesday 23:50 (training day), finished Thursday 00:10 (rest day): counts for Wednesday.
+  -- Day 3 skipped on d0+2; it waits and is done on d0+4.
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin
+    select * into logv from public.save_workout(rb1, (d0 + 4 + time '07:00') at time zone 'Asia/Manila',
+      (d0 + 4 + time '07:30') at time zone 'Asia/Manila', s_rb1);
+    ok := logv.program_day = 3; msg := 'Day ' || logv.program_day || ' on ' || logv.logged_date;
+  exception when others then ok := false; msg := sqlerrm;
+  end;
+  select program_day, program_day_from into pd, pf from public.profiles where id = ua;
+  execute 'reset role';
+  insert into test_results(test, pass, note) values ('Skipped Day 3 waits: done 2 days late, it is still Day 3', ok, msg);
+  insert into test_results(test, pass, note) values ('Then Day 4 rests the next day; Day 5 is from the day after',
+    pd = 5 and pf = d0 + 6, 'Day ' || pd || ' from d0+' || (pf - d0));
+
+  -- Day 5 started 23:50 and finished 00:10: counts for the day it was started.
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin
     select * into logv from public.save_workout(rb1,
-      (mon + 2 + time '23:50') at time zone 'Asia/Manila', (mon + 3 + time '00:10') at time zone 'Asia/Manila', s_rb1);
-    ok := logv.logged_date = mon + 2; msg := logv.logged_date::text;
+      (d0 + 6 + time '23:50') at time zone 'Asia/Manila', (d0 + 7 + time '00:10') at time zone 'Asia/Manila', s_rb1);
+    ok := logv.logged_date = d0 + 6 and logv.program_day = 5; msg := 'Day ' || logv.program_day || ' on d0+' || (logv.logged_date - d0);
   exception when others then ok := false; msg := sqlerrm;
   end;
+  select program_day, program_day_from into pd, pf from public.profiles where id = ua;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('Wed 23:50 → Thu 00:10 counts for Wednesday (the day it was started)', ok, msg);
+  insert into test_results(test, pass, note) values ('23:50 → 00:10 counts for the day it was started', ok, msg);
+  insert into test_results(test, pass, note) values ('Two rest days (Day 6, Day 7) pass, then Day 1 again',
+    pd = 1 and pf = d0 + 9, 'Day ' || pd || ' from d0+' || (pf - d0));
 
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin
-    perform public.save_workout(rb1, (mon + time '19:00') at time zone 'Asia/Manila',
-      (mon + time '19:20') at time zone 'Asia/Manila', s_rb1);
+    perform public.save_workout(rb1, (d0 + 6 + time '20:00') at time zone 'Asia/Manila',
+      (d0 + 6 + time '20:20') at time zone 'Asia/Manila', s_rb1);
     ok := false; msg := 'saved';
-  exception when unique_violation then ok := true; msg := sqlerrm;
+  exception when others then ok := true; msg := sqlerrm;
   end;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('Still one workout per day (second one on Monday refused)', ok, msg);
+  insert into test_results(test, pass, note) values ('A second workout the same day is refused (already finished today)',
+    ok and msg = 'You already finished a workout today', msg);
 
-  -- All or nothing: a set with 0 reps (no skipping) stops the whole save. (Friday is a training day.)
+  -- All or nothing: a set with 0 reps (no skipping) stops the whole save. (d0+9 is Day 1.)
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   select count(*) into n from public.workout_logs where user_id = ua;
   begin
-    perform public.save_workout(rb1, (mon + 4 + time '08:00') at time zone 'Asia/Manila',
-      (mon + 4 + time '08:30') at time zone 'Asia/Manila',
-      jsonb_set(s_rb1, '{0,actual_value}', '0'));
+    perform public.save_workout(rb1, (d0 + 9 + time '08:00') at time zone 'Asia/Manila',
+      (d0 + 9 + time '08:30') at time zone 'Asia/Manila', jsonb_set(s_rb1, '{0,actual_value}', '0'));
     ok := false; msg := 'saved';
   exception when others then ok := true; msg := sqlerrm;
   end;
   select count(*) - n into n from public.workout_logs where user_id = ua;
+  select program_day, program_day_from into pd, pf from public.profiles where id = ua;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('A 0-rep set is refused and nothing is half-saved (no skips)',
-    ok and n = 0, msg || '; ' || n || ' new logs');
+  insert into test_results(test, pass, note) values ('A 0-rep set is refused; nothing is half-saved and the day does not move',
+    ok and n = 0 and pd = 1, msg || '; ' || n || ' new logs; Day ' || pd);
 
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin
-    perform public.save_workout(rb1, (mon + 4 + time '08:00') at time zone 'Asia/Manila',
-      (mon + 4 + time '08:30') at time zone 'Asia/Manila', s_ri1);
+    perform public.save_workout(rb1, (d0 + 9 + time '08:00') at time zone 'Asia/Manila',
+      (d0 + 9 + time '08:30') at time zone 'Asia/Manila', s_ri1);
     ok := false; msg := 'saved';
   exception when others then ok := true; msg := sqlerrm;
   end;
@@ -188,8 +228,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin
-    perform public.save_workout(rb1, (mon + 4 + time '08:00') at time zone 'Asia/Manila',
-      (mon + 4 + time '08:30') at time zone 'Asia/Manila', '[]'::jsonb);
+    perform public.save_workout(rb1, (d0 + 9 + time '08:00') at time zone 'Asia/Manila',
+      (d0 + 9 + time '08:30') at time zone 'Asia/Manila', '[]'::jsonb);
     ok := false; msg := 'saved';
   exception when others then ok := true; msg := sqlerrm;
   end;
@@ -199,8 +239,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin
-    perform public.save_workout(ri1, (mon + 4 + time '08:00') at time zone 'Asia/Manila',
-      (mon + 4 + time '08:30') at time zone 'Asia/Manila', s_ri1);
+    perform public.save_workout(ri1, (d0 + 9 + time '08:00') at time zone 'Asia/Manila',
+      (d0 + 9 + time '08:30') at time zone 'Asia/Manila', s_ri1);
     ok := false; msg := 'saved';
   exception when others then ok := sqlerrm = 'This routine is not in your program'; msg := sqlerrm;
   end;
@@ -218,27 +258,26 @@ begin
   end;
   execute 'reset role';
   select count(*) into n from public.workout_logs where user_id = ua;
-  insert into test_results(test, pass, note) values ('Users cannot delete their workouts', ok and n = 2, msg || '; ' || n || ' kept');
+  insert into test_results(test, pass, note) values ('Users cannot delete their workouts', ok and n = 3, msg || '; ' || n || ' kept');
 
   -- ================= TEST C: no fitness answers =================
   perform set_config('request.jwt.claims', json_build_object('sub', uc, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin
-    perform public.save_workout(rb1, (mon + time '10:00') at time zone 'Asia/Manila',
-      (mon + time '10:30') at time zone 'Asia/Manila', s_rb1);
+    perform public.save_workout(rb1, now() - interval '30 minutes', now(), s_rb1);
     ok := false; msg := 'saved';
   exception when others then ok := sqlerrm = 'Finish your fitness profile first'; msg := sqlerrm;
   end;
   execute 'reset role';
   insert into test_results(test, pass, note) values ('No workout before the fitness profile is filled in', ok, msg);
 
-  -- ================= TEST B: intermediate dumbbells, 4 days/week (Mon R1, Tue R2, Thu R1, Fri R2) =================
+  -- ================= TEST B: intermediate dumbbells 4 days = R1 R2 Rest R1 R2 Rest Rest =================
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
-  select * into logv from public.save_workout(ri1, (mon + time '07:00') at time zone 'Asia/Manila',
-    (mon + time '07:45') at time zone 'Asia/Manila', s_ri1);
+  select * into logv from public.save_workout(ri1, (d0 + time '07:00') at time zone 'Asia/Manila',
+    (d0 + time '07:45') at time zone 'Asia/Manila', s_ri1);
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('Monday Routine 1: 45 min dumbbells at 60 kg = 3.5 × 60 × 0.75 = 157.5 kcal',
+  insert into test_results(test, pass, note) values ('Day 1 Routine 1: 45 min dumbbells at 60 kg = 3.5 × 60 × 0.75 = 157.5 kcal',
     logv.met = 3.5 and logv.calories_burned = 157.5, logv.calories_burned || ' kcal');
 
   select count(*), min(dumbbell_kg) into n, msg from public.workout_sets
@@ -249,19 +288,19 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin
-    perform public.save_workout(ri1, (mon + 1 + time '07:00') at time zone 'Asia/Manila',
-      (mon + 1 + time '07:45') at time zone 'Asia/Manila', s_ri1);
+    perform public.save_workout(ri1, (d0 + 1 + time '07:00') at time zone 'Asia/Manila',
+      (d0 + 1 + time '07:45') at time zone 'Asia/Manila', s_ri1);
     ok := false; msg := 'saved';
   exception when others then ok := sqlerrm = 'This is not the routine for this day'; msg := sqlerrm;
   end;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('Tuesday is Routine 2: Routine 1 is refused', ok, msg);
+  insert into test_results(test, pass, note) values ('Day 2 is Routine 2: Routine 1 is refused', ok, msg);
 
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin
-    perform public.save_workout(ri2, (mon + 1 + time '07:00') at time zone 'Asia/Manila',
-      (mon + 1 + time '07:45') at time zone 'Asia/Manila',
+    perform public.save_workout(ri2, (d0 + 1 + time '07:00') at time zone 'Asia/Manila',
+      (d0 + 1 + time '07:45') at time zone 'Asia/Manila',
       (select jsonb_agg(case when s ->> 'dumbbell_kg' is null then s else jsonb_set(s, '{dumbbell_kg}', '7') end)
        from jsonb_array_elements(s_ri2) s));
     ok := false; msg := 'saved';
@@ -273,8 +312,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin
-    perform public.save_workout(ri2, (mon + 1 + time '07:00') at time zone 'Asia/Manila',
-      (mon + 1 + time '07:45') at time zone 'Asia/Manila',
+    perform public.save_workout(ri2, (d0 + 1 + time '07:00') at time zone 'Asia/Manila',
+      (d0 + 1 + time '07:45') at time zone 'Asia/Manila',
       (select jsonb_agg(s - 'dumbbell_kg') from jsonb_array_elements(s_ri2) s));
     ok := false; msg := 'saved';
   exception when others then ok := sqlerrm = 'Pick one of your own dumbbells'; msg := sqlerrm;
@@ -285,48 +324,55 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin
-    perform public.save_workout(ri2, (mon + 1 + time '07:00') at time zone 'Asia/Manila',
-      (mon + 1 + time '07:45') at time zone 'Asia/Manila', s_ri2);
+    perform public.save_workout(ri2, (d0 + 1 + time '07:00') at time zone 'Asia/Manila',
+      (d0 + 1 + time '07:45') at time zone 'Asia/Manila', s_ri2);
     msg := 'saved';
   exception when others then msg := sqlerrm;
   end;
+  -- Changing equipment keeps the place (Day 3 rest, so Day 4 from d0+3).
+  update public.profiles set equipment = 'bodyweight' where id = ub;
+  select program_day, program_day_from into pd, pf from public.profiles where id = ub;
+  update public.profiles set equipment = 'dumbbells' where id = ub;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('Tuesday Routine 2 with own dumbbells is saved', msg = 'saved', msg);
+  insert into test_results(test, pass, note) values ('Day 2 Routine 2 with own dumbbells is saved', msg = 'saved', msg);
+  insert into test_results(test, pass, note) values ('Changing equipment keeps the place (Day 4)',
+    pd = 4 and pf = d0 + 3, 'Day ' || pd || ' from d0+' || (pf - d0));
 
-  perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
-  execute 'set local role authenticated';
-  begin
-    perform public.save_workout(ri1, (mon + 2 + time '07:00') at time zone 'Asia/Manila',
-      (mon + 2 + time '07:45') at time zone 'Asia/Manila', s_ri1);
-    ok := false; msg := 'saved';
-  exception when others then ok := sqlerrm = 'This is a rest day'; msg := sqlerrm;
-  end;
-  execute 'reset role';
-  insert into test_results(test, pass, note) values ('Wednesday is a rest day for Intermediate 4 days: refused', ok, msg);
-
-  -- Changing days per week applies from then on: at 6 days/week Wednesday is Routine 1.
+  -- New days per week: Day 1 again, from today; a workout on an older day is refused.
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   update public.profiles set days_per_week = 6 where id = ub;
+  select program_day, program_day_from into pd, pf from public.profiles where id = ub;
   begin
-    perform public.save_workout(ri1, (mon + 2 + time '07:00') at time zone 'Asia/Manila',
-      (mon + 2 + time '07:45') at time zone 'Asia/Manila', s_ri1);
-    msg := 'saved';
-  exception when others then msg := sqlerrm;
+    perform public.save_workout(ri1, (d0 + 3 + time '07:00') at time zone 'Asia/Manila',
+      (d0 + 3 + time '07:45') at time zone 'Asia/Manila', s_ri1);
+    ok := false; msg := 'saved';
+  exception when others then ok := true; msg := sqlerrm;
   end;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('After changing to 6 days/week, Wednesday Routine 1 is allowed',
-    msg = 'saved', msg);
+  insert into test_results(test, pass, note) values ('New days per week: back to Day 1, from today',
+    pd = 1 and pf = today, 'Day ' || pd || ' from ' || pf);
+  insert into test_results(test, pass, note) values ('A workout on a day before the new program started is refused', ok, msg);
 
-  -- ================= TEST D: advanced bodyweight, 7 days/week (no rest days) =================
+  perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  update public.profiles set fitness_level = 'beginner' where id = ub;
+  select program_day, program_day_from into pd, pf from public.profiles where id = ub;
+  execute 'reset role';
+  insert into test_results(test, pass, note) values ('New fitness level: Day 1, from today',
+    pd = 1 and pf = today, 'Day ' || pd || ' from ' || pf);
+
+  -- ================= TEST D: advanced 7 days = R1 R2 R3 R1 R2 R3 R1; a skipped day waits =================
   perform set_config('request.jwt.claims', json_build_object('sub', ud, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   msg := '';
   begin
-    for i in 0..6 loop
-      d := mon + i;
-      select day_number into plan from public.workout_schedule
-      where fitness_level = 'advanced' and days_per_week = 7 and weekday = i + 1;
+    for i in 0..7 loop
+      -- skip d0+2: that day's routine (Day 3) waits until d0+3
+      continue when i = 2;
+      d := d0 + i;
+      select s.day_number into plan from public.workout_schedule s join public.profiles p
+        on p.id = ud and s.fitness_level = p.fitness_level and s.days_per_week = p.days_per_week and s.weekday = p.program_day;
       select id into rid from public.routines
       where fitness_level = 'advanced' and equipment = 'bodyweight' and day_number = plan;
       perform public.save_workout(rid, (d + time '06:00') at time zone 'Asia/Manila',
@@ -338,10 +384,10 @@ begin
     end loop;
   exception when others then msg := msg || sqlerrm;
   end;
-  select count(*) into n from public.workout_logs where user_id = ud and logged_date between mon and mon + 6;
+  select string_agg('D' || program_day, ' ' order by logged_date) into ok_text from public.workout_logs where user_id = ud;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('Advanced 7 days: Monday to Sunday all saved (R1 R2 R3 R1 R2 R3 R1)',
-    n = 7 and trim(msg) = 'R1 R2 R3 R1 R2 R3 R1', trim(msg) || '; ' || n || ' that week');
+  insert into test_results(test, pass, note) values ('7 days, one day skipped: R1 R2 (skip) R3 R1 R2 R3 R1, no day lost',
+    trim(msg) = 'R1 R2 R3 R1 R2 R3 R1', trim(msg) || '; ' || ok_text);
 
   -- ---------- clean up ----------
   delete from auth.users where id in (ua, ub, uc, ud);

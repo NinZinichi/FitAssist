@@ -70,20 +70,24 @@ class ProfileEditor extends ChangeNotifier implements StepHost {
   @override
   void goBack(BuildContext context) => Navigator.of(context).maybePop();
 
-  /// Changing fitness level switches the weekly schedule (SPEC section 3).
+  /// A new fitness level or days per week starts the program again at
+  /// Day 1 (Allen, 2026-12-19), so it asks first.
   @override
   Future<bool> confirmMain(BuildContext context) async {
-    if (changed &&
-        step == ProfileSections.fitness &&
+    if (!changed || step != ProfileSections.fitness) return true;
+    final newLevel =
         profile.fitnessLevel != null &&
-        draft.fitnessLevel != profile.fitnessLevel) {
+        draft.fitnessLevel != profile.fitnessLevel;
+    final newDays =
+        profile.daysPerWeek != null && draft.daysPerWeek != profile.daysPerWeek;
+    if (newLevel || newDays) {
       return confirmDialog(
         context,
-        title: 'Change fitness level?',
+        title: newLevel ? 'Change fitness level?' : 'Change days per week?',
         message:
-            'Your weekly schedule switches to the new level from today. '
-            'Your past workouts stay saved.',
-        confirmLabel: 'Change Level',
+            'Your program starts again at Day 1 (Routine 1) on your next '
+            'workout. Your past workouts stay saved.',
+        confirmLabel: newLevel ? 'Change Level' : 'Change Days',
       );
     }
     return true;

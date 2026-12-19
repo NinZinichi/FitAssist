@@ -271,6 +271,19 @@ void main() {
       expect(repo.profile.fitnessLevel, 'intermediate');
     });
 
+    testWidgets('Changing days per week asks first (program restarts at '
+        'Day 1)', (tester) async {
+      final repo = await openHome(tester);
+      await openProfile(tester);
+      await tapKey(tester, const Key('row-fitness'));
+      await tapKey(tester, const Key('days-6'));
+      await tapText(tester, 'Save Changes');
+      expect(find.text('Change days per week?'), findsOneWidget);
+      expect(find.textContaining('starts again at Day 1'), findsOneWidget);
+      await tapText(tester, 'Change Days');
+      expect(repo.profile.daysPerWeek, 6);
+    });
+
     testWidgets('Changing only equipment does not warn', (tester) async {
       final repo = await openHome(tester);
       await openProfile(tester);
@@ -279,6 +292,7 @@ void main() {
       await tapKey(tester, const Key('dumbbell-5'));
       await tapText(tester, 'Save Changes');
       expect(find.text('Change fitness level?'), findsNothing);
+      expect(find.text('Change days per week?'), findsNothing);
       expect(repo.profile.equipment, 'dumbbells');
       expect(repo.profile.dumbbells, [5]);
     });

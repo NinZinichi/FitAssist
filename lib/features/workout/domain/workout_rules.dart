@@ -14,7 +14,7 @@ enum PlanState {
   /// Today's workout is done (one per day).
   doneToday,
 
-  /// Today is a rest day in the weekly schedule.
+  /// Today is a rest day in the program.
   restDay,
 
   /// Today's routine can be started.
@@ -25,6 +25,7 @@ class TodayPlan {
   const TodayPlan({
     required this.state,
     this.todayRoutine,
+    this.todayStep,
     this.upcoming,
     this.routineCount = 0,
     this.todayLog,
@@ -37,7 +38,10 @@ class TodayPlan {
   /// Today's planned routine (null on a rest day).
   final Routine? todayRoutine;
 
-  /// The next training day after today and its routine.
+  /// Today's program day (1-7) when today is a workout day.
+  final int? todayStep;
+
+  /// The next workout day after today, its routine and program day.
   final UpcomingWorkout? upcoming;
   final int routineCount;
   final WorkoutLog? todayLog;
@@ -97,9 +101,9 @@ abstract final class WorkoutRules {
     return between(logs, start, start.add(const Duration(days: 6)));
   }
 
-  /// Today's plan from the weekly schedule (Allen, 2026-12-18): each
-  /// weekday is a set routine or a rest day; no training on rest days; a
-  /// missed day is not made up. One workout per day.
+  /// Today's plan from the program (Allen, 2026-12-19): the schedule row
+  /// is 7 days read in order; a workout day waits until it is done; rest
+  /// days pass by themselves and allow no training. One workout per day.
   static TodayPlan plan({
     required WorkoutProgram? program,
     required List<WorkoutLog> logs,
@@ -109,14 +113,14 @@ abstract final class WorkoutRules {
     if (program == null || !program.ready) {
       return const TodayPlan(state: PlanState.needsProfile);
     }
-    final todayRoutine = program.routineOn(today);
+    final todayRoutine = program.routineOn(today, today);
     final upcoming = program.nextAfter(today);
     final week = thisWeek(logs, today);
     WorkoutLog? todayLog;
     for (final l in week) {
       if (sameDay(l.date, today)) todayLog = l;
     }
-    final rest = program.isRestDay(today);
+    final rest = program.isRestOn(today, today);
     final PlanState state;
     if (!program.hasSchedule ||
         (!rest && todayRoutine == null) ||
@@ -134,6 +138,7 @@ abstract final class WorkoutRules {
     return TodayPlan(
       state: state,
       todayRoutine: todayRoutine,
+      todayStep: todayRoutine == null ? null : program.programDay,
       upcoming: upcoming,
       routineCount: program.routines.length,
       todayLog: todayLog,

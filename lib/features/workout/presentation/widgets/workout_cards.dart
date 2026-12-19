@@ -125,12 +125,14 @@ class TodayPlanCard extends StatelessWidget {
         meta = nextText(plan, controller.today);
       case PlanState.restDay:
         title = 'Rest day';
-        subtitle = 'No workout today in your weekly schedule.';
+        subtitle = 'No workout today in your program.';
         meta = nextText(plan, controller.today);
       case PlanState.ready:
         title = routineOf(next!, plan.routineCount);
         subtitle = next.title;
-        meta = next.sizeLabel;
+        meta = plan.todayStep == null
+            ? next.sizeLabel
+            : 'Day ${plan.todayStep} of 7 • ${next.sizeLabel}';
         button = GradientButton(
           key: const Key('start-workout'),
           label: 'Start workout',

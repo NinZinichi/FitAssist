@@ -116,38 +116,75 @@ abstract final class TestRoutines {
     'beginner 7': [1, 1, 1, 1, 1, 1, 1],
   };
 
-  /// Weekday (1 = Monday) -> routine day, null = rest day.
+  /// Program day (1-7) -> routine day, null = rest day.
   static Map<int, int?> schedule(String level, int days) {
     final row = _table['$level $days']!;
     return {for (var i = 0; i < 7; i++) i + 1: row[i] == 0 ? null : row[i]};
   }
 
-  /// Beginner, 3 days/week: Mon, Wed, Fri (Wednesday is a training day).
-  static WorkoutProgram beginnerProgram({int days = 3}) => WorkoutProgram(
+  /// Beginner, 3 days/week (R1 Rest R1 Rest R1 Rest Rest). Starts at
+  /// [day] (default Day 1, waiting) from [from] (null = any day).
+  static WorkoutProgram beginnerProgram({
+    int days = 3,
+    int day = 1,
+    DateTime? from,
+  }) => WorkoutProgram(
     onboardingCompleted: true,
     level: 'beginner',
     equipment: 'bodyweight',
     daysPerWeek: days,
     schedule: schedule('beginner', days),
+    programDay: day,
+    programDayFrom: from,
     routines: const [beginner],
   );
 
-  /// Intermediate dumbbells, 7 days/week: Wednesday = Routine 1,
-  /// Thursday = Routine 2.
-  static WorkoutProgram dumbbellProgram({int days = 7}) => WorkoutProgram(
+  /// Intermediate dumbbells, 7 days/week (R1 R2 R1 R2 R1 R2 R1). Day 1 =
+  /// Routine 1, Day 2 = Routine 2.
+  static WorkoutProgram dumbbellProgram({
+    int days = 7,
+    int day = 1,
+    DateTime? from,
+  }) => WorkoutProgram(
     onboardingCompleted: true,
     level: 'intermediate',
     equipment: 'dumbbells',
     daysPerWeek: days,
     schedule: schedule('intermediate', days),
+    programDay: day,
+    programDayFrom: from,
     dumbbells: const [5, 10],
     routines: const [intermediate1, intermediate2],
   );
+
+  /// [p] moved on after doing its current day on [date], like the
+  /// database: the next day, rest days taking one calendar day each.
+  static WorkoutProgram advanced(WorkoutProgram p, DateTime date) {
+    var step = p.programDay;
+    var d = date;
+    for (var i = 0; i < 7; i++) {
+      step = step % 7 + 1;
+      d = DateTime.utc(d.year, d.month, d.day + 1);
+      if (p.schedule[step] != null) break;
+    }
+    return WorkoutProgram(
+      onboardingCompleted: p.onboardingCompleted,
+      level: p.level,
+      equipment: p.equipment,
+      daysPerWeek: p.daysPerWeek,
+      schedule: p.schedule,
+      programDay: step,
+      programDayFrom: d,
+      dumbbells: p.dumbbells,
+      routines: p.routines,
+    );
+  }
 }
 
 /// Pretend workout server. Saving follows the same rules as the database:
 /// formula 7 (MET × kg × hours, at most 3 hours), the Philippine date the
-/// workout was started, one per day, and the weekly schedule.
+/// workout was started, one per day, and the program (a workout day waits,
+/// rest days pass by themselves; Allen, 2026-12-19).
 class FakeWorkoutRepository implements WorkoutRepository {
   FakeWorkoutRepository({WorkoutProgram? program, this.weightKg = 70})
     : program = program ?? TestRoutines.beginnerProgram();
@@ -189,6 +226,7 @@ class FakeWorkoutRepository implements WorkoutRepository {
       id: logs.length + 1,
       date: PhDate.today(start),
       dayNumber: dayNumber,
+      programDay: program.programDay,
       level: program.level ?? 'beginner',
       equipment: equipment,
       startedAt: start,
@@ -252,14 +290,16 @@ class FakeWorkoutRepository implements WorkoutRepository {
     final routine = program.routines.firstWhere((r) => r.id == routineId);
     // The day the workout was started decides (Allen, 2026-12-18).
     final day = PhDate.today(startedAt);
-    if (program.isRestDay(day)) {
-      throw const AuthFailure(WorkoutMessages.restDay);
-    }
-    if (program.plannedDay(day) != routine.dayNumber) {
-      throw const AuthFailure(WorkoutMessages.notToday);
-    }
     if (logs.any((l) => WorkoutRules.sameDay(l.date, day))) {
       throw const AuthFailure(WorkoutMessages.doneToday);
+    }
+    final from = program.programDayFrom;
+    final planned = program.schedule[program.programDay];
+    if ((from != null && day.isBefore(from)) || planned == null) {
+      throw const AuthFailure(WorkoutMessages.restDay);
+    }
+    if (planned != routine.dayNumber) {
+      throw const AuthFailure(WorkoutMessages.notToday);
     }
     for (final s in sets) {
       if ((s['actual_value'] as int) < 1) {
@@ -275,6 +315,7 @@ class FakeWorkoutRepository implements WorkoutRepository {
     logs.add(log);
     savedSets[log.id] = sets;
     saves++;
+    program = TestRoutines.advanced(program, day);
     return log;
   }
 }

@@ -77,7 +77,7 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
         _order ??= [for (var i = 0; i < r.lines.length; i++) i];
         final order = _order!;
         final plan = controller.plan;
-        // Only today's routine in the weekly schedule can be started.
+        // Only today's routine in the program can be started.
         final isNext = plan.todayRoutine?.dayNumber == r.dayNumber;
         final inSession =
             plan.state == PlanState.inProgress &&
@@ -92,7 +92,7 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
           PlanState.doneToday =>
             'Workout done today ✓  ${next ?? 'Come back tomorrow.'}',
           PlanState.restDay =>
-            'Today is a rest day in your schedule.'
+            'Today is a rest day in your program.'
                 '${next == null ? '' : '  $next.'}',
           PlanState.ready when !isNext =>
             "Today's routine is ${plan.todayRoutine?.name}.",

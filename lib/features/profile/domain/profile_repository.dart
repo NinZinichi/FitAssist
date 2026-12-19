@@ -36,8 +36,8 @@ abstract class ProfileRepository {
 
   Future<void> saveActivity(double factor);
 
-  /// Fitness Level & Schedule. A new level or days per week changes the
-  /// weekly schedule from today on; past workouts stay as they were.
+  /// Fitness Level & Schedule. A new level or days per week starts the
+  /// program again at Day 1; past workouts stay as they were.
   Future<void> saveFitness({
     required String level,
     required String equipment,

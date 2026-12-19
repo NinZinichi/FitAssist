@@ -445,7 +445,7 @@ class _PlanLine extends StatelessWidget {
       ),
       PlanState.doneToday => ('Workout done today ✓', AppColors.success),
       PlanState.restDay => (
-        'Today is a rest day in your schedule.',
+        'Today is a rest day in your program.',
         AppColors.textMuted,
       ),
       _ => ('Ready to start today.', AppColors.textMuted),

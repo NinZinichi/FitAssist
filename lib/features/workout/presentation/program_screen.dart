@@ -9,12 +9,14 @@ import '../../../core/widgets/back_pill.dart';
 import '../../../core/widgets/gradient_text.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
 import '../data/workout_providers.dart';
+import '../domain/workout_models.dart';
 import '../domain/workout_rules.dart';
 import 'widgets/workout_cards.dart';
 
-/// My Program: the weekly schedule (Sunday to Saturday) and every routine of
-/// the user's level and equipment. Any routine can be looked at; only
-/// today's can be started (Allen's schedule table, 2026-12-18).
+/// My Program: the coming 7 days of the program (Day 1-7 in order; a
+/// skipped workout day waits, Allen 2026-12-19) and every routine of the
+/// user's level and equipment. Any routine can be looked at; only today's
+/// can be started.
 class ProgramScreen extends ConsumerWidget {
   const ProgramScreen({super.key});
 
@@ -27,8 +29,11 @@ class ProgramScreen extends ConsumerWidget {
         final program = controller.program;
         final routines = program?.routines ?? const [];
         final today = controller.today;
-        final nextDay = program?.plannedDay(today);
-        final weekStart = WorkoutRules.weekStart(today);
+        final nextDay = program?.routineOn(today, today)?.dayNumber;
+        WorkoutLog? todayLog;
+        for (final l in controller.weekLogs) {
+          if (WorkoutRules.sameDay(l.date, today)) todayLog = l;
+        }
         return Scaffold(
           body: SafeArea(
             child: ListView(
@@ -61,34 +66,38 @@ class ProgramScreen extends ConsumerWidget {
                   const SizedBox(height: 14),
                   InfoCard(
                     key: const Key('program-week'),
-                    padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Padding(
-                          padding: EdgeInsets.only(left: 6, bottom: 8),
-                          child: Text(
-                            'Your week (repeats every Sunday)',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                            ),
+                        const Text(
+                          'Next 7 days',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        Row(
-                          children: [
-                            for (var i = 0; i < 7; i++)
-                              Expanded(
-                                child: _WeekDay(
-                                  day: weekStart.add(Duration(days: i)),
-                                  plan: program.plannedDay(
-                                    weekStart.add(Duration(days: i)),
-                                  ),
-                                  isToday: i == today.weekday % 7,
-                                ),
-                              ),
-                          ],
+                        const SizedBox(height: 3),
+                        const Text(
+                          'A skipped workout day waits for you, so these '
+                          'dates move if you skip one.',
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 12,
+                            height: 1.4,
+                          ),
                         ),
+                        const SizedBox(height: 8),
+                        for (final d in program.coming(today))
+                          _ComingDay(
+                            plan: d,
+                            today: today,
+                            doneLog:
+                                WorkoutRules.sameDay(d.date, today) &&
+                                    todayLog != null
+                                ? todayLog
+                                : null,
+                          ),
                       ],
                     ),
                   ),
@@ -178,52 +187,73 @@ class ProgramScreen extends ConsumerWidget {
   }
 }
 
-/// One day of "Your week": "Mon", then "R1" or "Rest"; today is filled.
-class _WeekDay extends StatelessWidget {
-  const _WeekDay({
-    required this.day,
-    required this.plan,
-    required this.isToday,
-  });
-  final DateTime day;
-  final int? plan;
-  final bool isToday;
+/// One row of "Next 7 days": "Today" / "Sun 20", "Day 6", then
+/// "Routine 1" or "Rest"; today's finished workout shows "done ✓".
+class _ComingDay extends StatelessWidget {
+  const _ComingDay({required this.plan, required this.today, this.doneLog});
+  final PlannedDay plan;
+  final DateTime today;
+  final WorkoutLog? doneLog;
 
   @override
   Widget build(BuildContext context) {
-    final label = planLabel(plan);
+    final isToday = WorkoutRules.sameDay(plan.date, today);
+    final done = doneLog;
+    final step = done?.programDay ?? plan.step;
+    final what = done != null
+        ? 'Routine ${done.dayNumber} · done ✓'
+        : plan.routine?.name ?? 'Rest';
+    final rest = done == null && plan.routine == null;
     return Container(
-      key: Key('program-day-${day.weekday}'),
-      margin: const EdgeInsets.symmetric(horizontal: 2),
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      key: Key('program-day-${plan.date.day}'),
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: isToday ? AppColors.text : AppColors.buttonFill,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Column(
-        children: [
-          Text(
-            DateFormat('E').format(day),
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              color: isToday ? AppColors.background : AppColors.textMuted,
+      child: DefaultTextStyle.merge(
+        style: TextStyle(
+          color: isToday ? AppColors.background : AppColors.text,
+          fontSize: 13,
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 76,
+              child: Text(
+                isToday ? 'Today' : DateFormat('EEE d').format(plan.date),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w800,
-              color: isToday
-                  ? AppColors.background
-                  : label == 'Rest'
-                  ? AppColors.textFaint
-                  : AppColors.text,
+            SizedBox(
+              width: 56,
+              child: Text(
+                'Day $step',
+                key: Key('program-step-${plan.date.day}'),
+                style: TextStyle(
+                  color: isToday ? AppColors.background : AppColors.textMuted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
-          ),
-        ],
+            Expanded(
+              child: Text(
+                what,
+                key: Key('program-what-${plan.date.day}'),
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: isToday
+                      ? AppColors.background
+                      : rest
+                      ? AppColors.textFaint
+                      : AppColors.text,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
