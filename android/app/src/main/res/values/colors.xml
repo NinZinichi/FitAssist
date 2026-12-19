@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Loading screen color: black, like the app (lib/core/theme/app_colors.dart). -->
-    <color name="launch_black">#000000</color>
+    <!-- Loading screen color: #171613, the app background (lib/core/theme/app_colors.dart; Allen, 2026-12-19). -->
+    <color name="launch_black">#171613</color>
 </resources>

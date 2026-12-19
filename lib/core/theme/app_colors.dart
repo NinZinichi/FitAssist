@@ -4,11 +4,12 @@ import 'package:material_ui/material_ui.dart';
 /// which uses its "Aurora" theme: black, deep violet, steel blue and mint.
 /// The mockup is used for colors and layout only; SPEC.md decides features.
 abstract final class AppColors {
-  /// Screen and card background (mockup: everything is pure black).
-  static const background = Color(0xFF000000);
+  /// Screen background: warm near-black #171613 instead of the mockup's
+  /// pure black (Allen, 2026-12-19).
+  static const background = Color(0xFF171613);
 
-  /// Cards and panels: black too, set apart by their steel-blue line.
-  static const card = Color(0xFF000000);
+  /// Plain card / sheet surface: the same as the background.
+  static const card = Color(0xFF171613);
 
   /// Midnight indigo (mockup #06001A), e.g. text on the mint accent.
   static const midnight = Color(0xFF06001A);
