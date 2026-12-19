@@ -173,8 +173,8 @@ class _WeekCountPill extends StatelessWidget {
   }
 }
 
-/// Sunday to Saturday: each day's plan (R1, R2, Rest) and a check mark on
-/// days with a workout.
+/// Sunday to Saturday (S M T W TH F S): the date and a check mark on days
+/// with a workout. No routine or rest labels here (Allen, 2026-12-19).
 class _ThisWeekCard extends StatelessWidget {
   const _ThisWeekCard({required this.controller});
   final WorkoutController controller;
@@ -225,9 +225,6 @@ class _ThisWeekCard extends StatelessWidget {
                     day: start.add(Duration(days: i)),
                     today: today,
                     log: _logOn(start.add(Duration(days: i))),
-                    plan: controller.program?.plannedDay(
-                      start.add(Duration(days: i)),
-                    ),
                     onTap: (log) =>
                         showWorkoutDetails(context, controller, log),
                   ),
@@ -252,24 +249,18 @@ class _DayCell extends StatelessWidget {
     required this.day,
     required this.today,
     required this.log,
-    required this.plan,
     required this.onTap,
   });
 
   final DateTime day;
   final DateTime today;
   final WorkoutLog? log;
-
-  /// That weekday's planned routine day (null = rest day).
-  final int? plan;
   final void Function(WorkoutLog log) onTap;
 
   @override
   Widget build(BuildContext context) {
     final isToday = WorkoutRules.sameDay(day, today);
     final done = log != null;
-    // A done day shows the routine really done; others show the plan.
-    final label = planLabel(done ? log!.dayNumber : plan);
     return InkWell(
       key: Key('week-day-${day.day}'),
       borderRadius: BorderRadius.circular(14),
@@ -301,16 +292,6 @@ class _DayCell extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             CheckCircle(done: done, size: 30),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              key: Key('week-plan-${day.day}'),
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                color: label == 'Rest' ? AppColors.textFaint : AppColors.text,
-              ),
-            ),
           ],
         ),
       ),

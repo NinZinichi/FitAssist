@@ -673,15 +673,24 @@ void main() {
       expect(textOf(tester, const Key('overview-minutes')), '60');
       // 3.0 × 70 × (1/3 h) + 3.0 × 70 × (2/3 h) = 70 + 140 = 210 kcal
       expect(textOf(tester, const Key('overview-kcal')), '210');
-      // The Workout tab shows each day's plan; Thursday is Rest.
+      // This Week strip: Sunday first, S M T W TH F S, dates and check
+      // marks only; no R1 / Rest labels (Allen, 2026-12-19).
       await tapKey(tester, const Key('tab-workout'));
       expect(textOf(tester, const Key('week-count')), '2 of 3 this week');
-      expect(textOf(tester, const Key('week-plan-14')), 'R1');
-      expect(textOf(tester, const Key('week-plan-15')), 'Rest');
-      expect(textOf(tester, const Key('week-plan-17')), 'Rest');
-      expect(textOf(tester, const Key('week-plan-18')), 'R1');
-      // Sunday first: S M T W TH F S (Allen, 2026-12-19).
-      expect(textOf(tester, const Key('week-plan-13')), 'Rest'); // Sunday
+      final strip = find.byKey(const Key('this-week'));
+      expect(
+        find.descendant(of: strip, matching: find.textContaining('R1')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: strip, matching: find.text('Rest')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: strip, matching: find.byIcon(Icons.check)),
+        findsNWidgets(2), // Monday and Wednesday
+      );
+      expect(find.byKey(const Key('week-day-13')), findsOneWidget); // Sunday
       expect(
         find.descendant(
           of: find.byKey(const Key('week-day-17')),
