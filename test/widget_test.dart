@@ -684,8 +684,8 @@ void main() {
       final theme = AppTheme.dark();
       expect(theme.brightness, Brightness.dark);
       expect(theme.colorScheme.primary, const Color(0xFFB4E7DA)); // mint
-      // #171613 instead of pure black (Allen, 2026-12-19).
-      expect(theme.scaffoldBackgroundColor, const Color(0xFF171613));
+      // #0F1113 instead of pure black (Allen, 2026-12-19).
+      expect(theme.scaffoldBackgroundColor, const Color(0xFF0F1113));
       expect(theme.colorScheme.surface, AppColors.card);
       expect(theme.textTheme.bodyMedium?.fontFamily, 'Inter');
       expect(AppColors.buttonGradient.colors, const [

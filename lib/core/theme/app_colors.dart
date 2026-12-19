@@ -4,12 +4,12 @@ import 'package:material_ui/material_ui.dart';
 /// which uses its "Aurora" theme: black, deep violet, steel blue and mint.
 /// The mockup is used for colors and layout only; SPEC.md decides features.
 abstract final class AppColors {
-  /// Screen background: warm near-black #171613 instead of the mockup's
+  /// Screen background: near-black #0F1113 instead of the mockup's
   /// pure black (Allen, 2026-12-19).
-  static const background = Color(0xFF171613);
+  static const background = Color(0xFF0F1113);
 
   /// Plain card / sheet surface: the same as the background.
-  static const card = Color(0xFF171613);
+  static const card = Color(0xFF0F1113);
 
   /// Midnight indigo (mockup #06001A), e.g. text on the mint accent.
   static const midnight = Color(0xFF06001A);
@@ -29,7 +29,7 @@ abstract final class AppColors {
   static const border = Color(0x525B92B8);
 
   /// Plain fill for round buttons (− / +, timer controls): the old dark
-  /// purple, kept so they still show up on the slate-blue cards and panels.
+  /// purple, darker than the #1C1A26 cards so they still show up on them.
   static const buttonFill = Color(0xFF0D0A1E);
 
   /// Dividers between rows (mockup: steel blue at 25%).
@@ -83,11 +83,11 @@ abstract final class AppColors {
   );
 
   /// Cards, panels, unselected choices, secondary buttons, the Back pill
-  /// and PIN keys: solid slate blue #314158 (Allen, 2026-12-19; was the
+  /// and PIN keys: solid dark violet-gray #1C1A26 (Allen, 2026-12-19; was the
   /// mockup's see-through purple fade). Kept as a "gradient" of one color so
   /// every place that uses it stays the same.
   static const cardGradient = LinearGradient(
-    colors: [Color(0xFF314158), Color(0xFF314158)],
+    colors: [Color(0xFF1C1A26), Color(0xFF1C1A26)],
   );
 
   /// Feature cards (mockup "card-gold-gradient" in Aurora).
