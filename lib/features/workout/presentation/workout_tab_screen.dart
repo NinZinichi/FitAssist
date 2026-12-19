@@ -316,6 +316,8 @@ class _MyProgramCard extends StatelessWidget {
         ? 'Up next'
         : 'Next: ${dayName(plan.upcoming!.date, controller.today)}';
     final days = program.daysPerWeek;
+    // "Day 1" instead of "Routine 1 of 2" (Allen, 2026-12-19).
+    final number = forToday ? plan.todayNumber : plan.upcomingNumber;
     return InfoCard(
       key: const Key('my-program'),
       child: Column(
@@ -353,7 +355,9 @@ class _MyProgramCard extends StatelessWidget {
               ),
             ),
             Text(
-              routineOf(next, plan.routineCount),
+              number == null
+                  ? routineOf(next, plan.routineCount)
+                  : 'Day $number',
               key: const Key('program-next'),
               style: const TextStyle(
                 fontSize: 30,

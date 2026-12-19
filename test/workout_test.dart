@@ -690,11 +690,8 @@ void main() {
         auth: auth,
         workoutClock: FakeClock(wednesdayMorning()),
       );
-      expect(textOf(tester, const Key('plan-title')), 'Routine 1');
-      expect(
-        textOf(tester, const Key('plan-meta')),
-        'Day 1 of 3 • 3 exercises • 4 sets',
-      );
+      expect(textOf(tester, const Key('plan-title')), 'Day 1');
+      expect(textOf(tester, const Key('plan-meta')), '3 exercises • 4 sets');
       expect(find.byKey(const Key('start-workout')), findsOneWidget);
       expect(textOf(tester, const Key('overview-workouts')), '0');
       expect(textOf(tester, const Key('overview-kcal')), '0');
@@ -725,10 +722,7 @@ void main() {
           workoutClock: FakeClock(thursdayMorning()),
         );
         expect(textOf(tester, const Key('plan-title')), 'Rest day');
-        expect(
-          textOf(tester, const Key('plan-meta')),
-          'Next: Tomorrow, Routine 1',
-        );
+        expect(textOf(tester, const Key('plan-meta')), 'Next: Tomorrow, Day 3');
         expect(find.byKey(const Key('start-workout')), findsNothing);
         expect(textOf(tester, const Key('overview-workouts')), '2');
         expect(textOf(tester, const Key('overview-minutes')), '60');
@@ -798,7 +792,7 @@ void main() {
         workout: repo,
         workoutClock: FakeClock(thursdayMorning()),
       );
-      expect(textOf(tester, const Key('plan-title')), 'Routine 2 of 2');
+      expect(textOf(tester, const Key('plan-title')), 'Day 2');
       await tapKey(tester, const Key('tab-workout'));
       await tapKey(tester, const Key('view-program'));
       // Day 1 done, Day 2 up next with Start, later days View only.
@@ -976,7 +970,7 @@ void main() {
         workoutStore: store,
         workoutClock: clock,
       );
-      expect(textOf(tester, const Key('plan-title')), 'Routine 1');
+      expect(textOf(tester, const Key('plan-title')), 'Day 1');
       expect(
         textOf(tester, const Key('plan-meta')),
         'Exercise 1 of 3 • Set 2 of 2',
@@ -1021,7 +1015,7 @@ void main() {
         workout: repo,
         workoutClock: FakeClock(wednesdayMorning()),
       );
-      expect(textOf(tester, const Key('plan-title')), 'Routine 1 of 2');
+      expect(textOf(tester, const Key('plan-title')), 'Day 1');
       expect(textOf(tester, const Key('plan-subtitle')), 'TEST Arms Day');
       await tapKey(tester, const Key('start-workout'));
       // The routine list says how many dumbbells (Allen, 2026-12-19).
@@ -1123,7 +1117,7 @@ void main() {
       );
       await tapKey(tester, const Key('tab-workout'));
       expect(find.byKey(const Key('week-count')), findsNothing);
-      expect(textOf(tester, const Key('program-next')), 'Routine 1');
+      expect(textOf(tester, const Key('program-next')), 'Day 1');
       expect(
         find.descendant(
           of: find.byKey(const Key('week-day-14')),

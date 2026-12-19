@@ -57,7 +57,10 @@ String dayName(DateTime day, DateTime today) {
 String? nextText(TodayPlan plan, DateTime today) {
   final u = plan.upcoming;
   if (u == null) return null;
-  return 'Next: ${dayName(u.date, today)}, ${u.routine.name}';
+  // "Next: Monday, Day 2" (Allen, 2026-12-19: days, not routines).
+  final n = plan.upcomingNumber;
+  return 'Next: ${dayName(u.date, today)}, '
+      '${n == null ? u.routine.name : 'Day $n'}';
 }
 
 /// Short label of a weekday's plan: "R1" or "Rest".
@@ -119,7 +122,9 @@ class TodayPlanCard extends StatelessWidget {
       case PlanState.inProgress:
         final s = controller.session!;
         label = 'Workout in progress';
-        title = s.routine.name;
+        title = plan.todayNumber == null
+            ? s.routine.name
+            : 'Day ${plan.todayNumber}';
         subtitle = s.routine.title;
         meta =
             'Exercise ${s.step.order} of ${s.exerciseCount} • '
@@ -141,12 +146,12 @@ class TodayPlanCard extends StatelessWidget {
         subtitle = 'No workout today in your program.';
         meta = nextText(plan, controller.today);
       case PlanState.ready:
-        title = routineOf(next!, plan.routineCount);
-        subtitle = next.title;
-        meta = plan.todayNumber == null
-            ? next.sizeLabel
-            : 'Day ${plan.todayNumber} of ${plan.daysPerWeek} • '
-                  '${next.sizeLabel}';
+        // "Day 1" instead of "Routine 1 of 2" (Allen, 2026-12-19).
+        title = plan.todayNumber == null
+            ? routineOf(next!, plan.routineCount)
+            : 'Day ${plan.todayNumber}';
+        subtitle = next!.title;
+        meta = next.sizeLabel;
         button = GradientButton(
           key: const Key('start-workout'),
           label: 'Start workout',
