@@ -113,7 +113,7 @@ begin
   insert into public.user_allergies (user_id, other_name) values (ua, 'TEST allergy') returning id into allergy;
   insert into public.user_avoided_foods (user_allergy_id, user_id, food_id)
     values (allergy, ua, (select id from public.foods where fct_id = 'A001'));
-  insert into public.food_logs (food_id, grams) values ((select id from public.foods where fct_id = 'A001'), 100);
+  insert into public.food_logs (meal, food_id, grams) values ('lunch', (select id from public.foods where fct_id = 'A001'), 100);
   insert into public.workout_logs (routine_id, started_at, completed_at)
     values ((select id from public.routines where fitness_level = 'beginner' and equipment = 'bodyweight'),
             now() - interval '40 minutes', now()) returning id into wlog;

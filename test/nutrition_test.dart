@@ -4,9 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:fitassist/core/theme/app_colors.dart';
 import 'package:fitassist/core/utils/ph_date.dart';
 import 'package:fitassist/features/auth/domain/auth_repository.dart';
+import 'package:fitassist/features/nutrition/data/supabase_nutrition_repository.dart'
+    show MealMessages;
 import 'package:fitassist/features/nutrition/domain/nutrition_controller.dart';
 import 'package:fitassist/features/nutrition/domain/nutrition_models.dart';
 import 'package:fitassist/features/nutrition/domain/nutrition_rules.dart';
+import 'package:fitassist/features/onboarding/presentation/widgets/choice_widgets.dart';
 import 'package:fitassist/features/profile/domain/user_profile.dart';
 
 import 'app_test_helpers.dart';
@@ -171,13 +174,21 @@ void main() {
         await c.refresh();
         expect(c.todayLogs, isEmpty);
         final v = c.version;
-        await c.add(food: TestFoods.chicken, date: _wed, grams: 150);
+        await c.add(
+          food: TestFoods.chicken,
+          date: _wed,
+          meal: Meal.lunch,
+          eatenMinute: 8 * 60,
+          grams: 150,
+        );
         expect(c.version, v + 1);
         expect(c.todayTotal.kcal, 390);
         await expectLater(
           c.add(
             food: TestFoods.chicken,
             date: PhDate.day(2026, 12, 17),
+            meal: Meal.lunch,
+            eatenMinute: 8 * 60,
             grams: 1,
           ),
           throwsA(isA<AuthFailure>()),
@@ -299,7 +310,9 @@ void main() {
       await tapKey(tester, const Key('save-food-log'));
       expect(repo.logs.single.cups, 1.5);
       expect(repo.logs.single.grams, closeTo(232.56, 1e-9));
-      expect(find.text('1½ cups (232.6 g)'), findsOneWidget);
+      // The row shows the Filipino name, not the amount.
+      expect(find.text('TEST Kanin'), findsOneWidget);
+      expect(find.text('1½ cups (232.6 g)'), findsNothing);
       expect(find.text('300 kcal'), findsWidgets);
     });
 
@@ -328,7 +341,8 @@ void main() {
       await tapKey(tester, const Key('save-food-log'));
       expect(repo.logs.single.cups, isNull);
       expect(repo.logs.single.grams, 100);
-      expect(find.text('100 g'), findsOneWidget);
+      expect(find.text('TEST Kanin'), findsOneWidget);
+      expect(find.text('100 g'), findsNothing);
     });
 
     testWidgets('Edit grams and date; delete asks first', (tester) async {
@@ -367,7 +381,7 @@ void main() {
           r.removeFood(TestFoods.chicken.id);
         },
       );
-      expect(find.text('TEST Chicken, fried'), findsOneWidget);
+      expect(find.text('TEST Pritong manok'), findsOneWidget);
       await tapKey(tester, Key('food-log-${log.id}'));
       expect(find.byKey(const Key('food-removed-note')), findsOneWidget);
       await type(tester, 'grams', '50');
@@ -415,6 +429,138 @@ void main() {
       repo.offline = false;
       await tapKey(tester, const Key('save-food-log'));
       expect(repo.logs, hasLength(1));
+    });
+  });
+
+  group('Meal and time eaten', () {
+    test('Meal picked by the clock; times shown as "9:23 pm"', () {
+      expect(Meal.forMinute(3 * 60 + 59), Meal.dinner);
+      expect(Meal.forMinute(4 * 60), Meal.breakfast);
+      expect(Meal.forMinute(10 * 60 + 59), Meal.breakfast);
+      expect(Meal.forMinute(11 * 60), Meal.lunch);
+      expect(Meal.forMinute(15 * 60 + 59), Meal.lunch);
+      expect(Meal.forMinute(16 * 60), Meal.snack);
+      expect(Meal.forMinute(17 * 60 + 59), Meal.snack);
+      expect(Meal.forMinute(18 * 60), Meal.dinner);
+      expect(NutritionRules.timeText(21 * 60 + 23), '9:23 pm');
+      expect(NutritionRules.timeText(0), '12:00 am');
+      expect(NutritionRules.timeText(12 * 60 + 5), '12:05 pm');
+      expect(NutritionRules.timeToDb(7 * 60 + 5), '07:05');
+      expect(NutritionRules.timeFromDb('21:23:00'), 21 * 60 + 23);
+      // 10:00 am in the Philippines = 02:00 world time.
+      expect(NutritionRules.minuteOf(wednesdayMorning()), 10 * 60);
+    });
+
+    test('No time later than now on today; any time on an earlier day', () {
+      final now = wednesdayMorning(); // Wed 10:00 am
+      expect(NutritionRules.timeIsLater(_wed, 10 * 60, now), isFalse);
+      expect(NutritionRules.timeIsLater(_wed, 10 * 60 + 1, now), isTrue);
+      expect(NutritionRules.timeIsLater(_tue, 23 * 60 + 59, now), isFalse);
+    });
+
+    testWidgets('Pick a meal on search; the row says "Dinner · 10:00 am"', (
+      tester,
+    ) async {
+      final (repo, _) = await _open(tester); // 10:00 am
+      await tapKey(tester, const Key('add-food'));
+      bool picked(String code) =>
+          tester.widget<PillChoice>(find.byKey(Key('meal-$code'))).selected;
+      expect(picked('breakfast'), isTrue); // by the clock
+      await tapKey(tester, const Key('meal-dinner'));
+      expect(picked('dinner'), isTrue);
+      expect(picked('breakfast'), isFalse);
+
+      await _search(tester, 'chicken');
+      await tapText(tester, 'TEST Chicken, fried');
+      expect(picked('dinner'), isTrue); // carried to the log screen
+      expect(_text(tester, const Key('log-time-text')), '10:00 am');
+      await tapKey(tester, const Key('save-food-log'));
+
+      final log = repo.logs.single;
+      expect(log.meal, Meal.dinner);
+      expect(log.eatenMinute, 10 * 60);
+      expect(
+        _text(tester, Key('food-log-when-${log.id}')),
+        'Dinner · 10:00 am',
+      );
+      expect(find.text('TEST Pritong manok'), findsOneWidget);
+    });
+
+    testWidgets('An old log with no meal shows the time; editing adds one', (
+      tester,
+    ) async {
+      late FoodLog log;
+      final (repo, _) = await _open(
+        tester,
+        setUp: (r) => log = r.seed(
+          TestFoods.banana,
+          _wed,
+          grams: 100,
+          meal: null,
+          minute: 7 * 60 + 15,
+        ),
+      );
+      expect(_text(tester, Key('food-log-when-${log.id}')), '7:15 am');
+      await tapKey(tester, Key('food-log-${log.id}'));
+      for (final m in Meal.values) {
+        expect(
+          tester.widget<PillChoice>(find.byKey(Key('meal-${m.code}'))).selected,
+          isFalse,
+          reason: 'no meal is guessed',
+        );
+      }
+      expect(_text(tester, const Key('log-time-text')), '7:15 am');
+      await tapKey(tester, const Key('meal-snack'));
+      await tapKey(tester, const Key('save-food-log'));
+      expect(repo.logs.single.meal, Meal.snack);
+      expect(repo.logs.single.eatenMinute, 7 * 60 + 15);
+      expect(_text(tester, Key('food-log-when-${log.id}')), 'Snack · 7:15 am');
+    });
+
+    testWidgets('The card shows the 3 latest by time eaten, latest on top', (
+      tester,
+    ) async {
+      final ids = <int>[];
+      await _open(
+        tester,
+        setUp: (r) {
+          for (final minute in [8 * 60, 9 * 60 + 30, 7 * 60, 6 * 60]) {
+            ids.add(
+              r.seed(TestFoods.banana, _wed, grams: 100, minute: minute).id,
+            );
+          }
+        },
+      );
+      double top(int id) =>
+          tester.getTopLeft(find.byKey(Key('food-log-$id'))).dy;
+      // 9:30, 8:00, 7:00 shown; 6:00 is in View Log.
+      expect(top(ids[1]), lessThan(top(ids[0])));
+      expect(top(ids[0]), lessThan(top(ids[2])));
+      expect(find.byKey(Key('food-log-${ids[3]}')), findsNothing);
+      expect(
+        _text(tester, const Key('food-log-more')),
+        '1 more food today. Tap View Log to see all.',
+      );
+    });
+
+    test('The server refuses a later time today', () async {
+      final repo = FakeNutritionRepository(now: wednesdayMorning);
+      await expectLater(
+        repo.addLog(
+          foodId: TestFoods.banana.id,
+          date: _wed,
+          meal: Meal.snack,
+          eatenMinute: 11 * 60,
+          grams: 100,
+        ),
+        throwsA(
+          isA<AuthFailure>().having(
+            (e) => e.message,
+            'message',
+            MealMessages.laterTime,
+          ),
+        ),
+      );
     });
   });
 

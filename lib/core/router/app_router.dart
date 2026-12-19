@@ -225,13 +225,13 @@ GoRouter buildRouter({
         // Needs the food or the log; without it (e.g. the screen map was
         // rebuilt) go back to the Meals tab.
         redirect: (context, state) =>
-            state.extra is Food || state.extra is FoodLog
+            state.extra is NewFoodLog || state.extra is FoodLog
             ? null
             : AppRoutes.meals,
         builder: (context, state) {
           final extra = state.extra;
-          return extra is Food
-              ? FoodLogScreen(food: extra)
+          return extra is NewFoodLog
+              ? FoodLogScreen(food: extra.food, meal: extra.meal)
               : FoodLogScreen(log: extra as FoodLog);
         },
       ),

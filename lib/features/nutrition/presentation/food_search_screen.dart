@@ -35,6 +35,11 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
   List<Food>? _results; // null = no search yet
   List<Food>? _recent;
 
+  /// The meal for the new log: picked for you by the clock, tap to change.
+  late Meal _meal = Meal.forMinute(
+    ref.read(nutritionControllerProvider).nowMinute,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -96,7 +101,10 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
   }
 
   Future<void> _pick(Food food) async {
-    final saved = await context.push<bool>(AppRoutes.foodLog, extra: food);
+    final saved = await context.push<bool>(
+      AppRoutes.foodLog,
+      extra: NewFoodLog(food, _meal),
+    );
     if (saved == true && mounted) context.pop(true);
   }
 
@@ -127,6 +135,11 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                 style: TextStyle(color: AppColors.textMuted, fontSize: 13),
               ),
               const SizedBox(height: 14),
+              MealPills(
+                selected: _meal,
+                onPick: (m) => setState(() => _meal = m),
+              ),
+              const SizedBox(height: 12),
               TextField(
                 key: const Key('food-search'),
                 controller: _query,

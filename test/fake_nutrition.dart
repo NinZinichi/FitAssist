@@ -3,6 +3,7 @@ import 'package:fitassist/features/auth/domain/auth_repository.dart';
 import 'package:fitassist/features/nutrition/data/supabase_nutrition_repository.dart';
 import 'package:fitassist/features/nutrition/domain/nutrition_models.dart';
 import 'package:fitassist/features/nutrition/domain/nutrition_repository.dart';
+import 'package:fitassist/features/nutrition/domain/nutrition_rules.dart';
 import 'package:fitassist/features/profile/domain/user_profile.dart';
 
 /// Made-up TEST foods (not FNRI values), so tests never depend on the real
@@ -98,7 +99,14 @@ class FakeNutritionRepository implements NutritionRepository {
   }
 
   /// Adds a log straight into the pretend database (test set-up).
-  FoodLog seed(Food food, DateTime date, {double? grams, double? cups}) {
+  FoodLog seed(
+    Food food,
+    DateTime date, {
+    double? grams,
+    double? cups,
+    Meal? meal = Meal.lunch,
+    int minute = 0,
+  }) {
     final g = cups != null ? cups * food.cupGrams! : grams!;
     final log = FoodLog(
       id: _nextId++,
@@ -111,6 +119,8 @@ class FakeNutritionRepository implements NutritionRepository {
       cupGrams: food.cupGrams,
       per100: food.per100,
       totals: food.per100.scaled(g),
+      meal: meal,
+      eatenMinute: minute,
     );
     logs.add(log);
     return log;
@@ -186,7 +196,13 @@ class FakeNutritionRepository implements NutritionRepository {
     return [
       for (final l in logs)
         if (!l.date.isBefore(from) && !l.date.isAfter(to)) l,
-    ]..sort((a, b) => a.date.compareTo(b.date));
+    ]..sort((a, b) {
+      // Same order as the database: date, time eaten, then when added.
+      final d = a.date.compareTo(b.date);
+      if (d != 0) return d;
+      final t = a.eatenMinute.compareTo(b.eatenMinute);
+      return t != 0 ? t : a.id.compareTo(b.id);
+    });
   }
 
   @override
@@ -201,6 +217,12 @@ class FakeNutritionRepository implements NutritionRepository {
     };
   }
 
+  void _checkTime(DateTime date, int minute) {
+    if (NutritionRules.timeIsLater(date, minute, now())) {
+      throw const AuthFailure(MealMessages.laterTime);
+    }
+  }
+
   void _checkDate(DateTime date) {
     if (date.isAfter(_today)) throw const AuthFailure(MealMessages.future);
     final first = firstDay;
@@ -213,24 +235,36 @@ class FakeNutritionRepository implements NutritionRepository {
   Future<FoodLog> addLog({
     required int foodId,
     required DateTime date,
+    required Meal meal,
+    required int eatenMinute,
     double? grams,
     double? cups,
   }) async {
     _check('add');
     _checkDate(date);
+    _checkTime(date, eatenMinute);
     final found = foods.where((f) => f.id == foodId);
     if (found.isEmpty) throw const AuthFailure(MealMessages.foodGone);
     final food = found.first;
     if (cups != null && food.cupGrams == null) {
       throw const AuthFailure(MealMessages.noCups);
     }
-    return seed(food, date, grams: grams, cups: cups);
+    return seed(
+      food,
+      date,
+      grams: grams,
+      cups: cups,
+      meal: meal,
+      minute: eatenMinute,
+    );
   }
 
   @override
   Future<FoodLog> updateLog({
     required int id,
     required DateTime date,
+    required int eatenMinute,
+    Meal? meal,
     double? grams,
     double? cups,
   }) async {
@@ -239,6 +273,9 @@ class FakeNutritionRepository implements NutritionRepository {
     if (i < 0) throw const AuthFailure(AuthMessages.somethingWrong);
     _checkDate(date);
     final old = logs[i];
+    if (date != old.date || eatenMinute != old.eatenMinute) {
+      _checkTime(date, eatenMinute);
+    }
     final double g;
     if (cups != null) {
       if (old.cupGrams == null) throw const AuthFailure(MealMessages.noCups);
@@ -257,6 +294,8 @@ class FakeNutritionRepository implements NutritionRepository {
       cupGrams: old.cupGrams,
       per100: old.per100,
       totals: old.per100.scaled(g),
+      meal: meal ?? old.meal,
+      eatenMinute: eatenMinute,
     );
     logs[i] = updated;
     return updated;
@@ -279,5 +318,7 @@ class FakeNutritionRepository implements NutritionRepository {
     cupGrams: l.cupGrams,
     per100: l.per100,
     totals: l.totals,
+    meal: l.meal,
+    eatenMinute: l.eatenMinute,
   );
 }

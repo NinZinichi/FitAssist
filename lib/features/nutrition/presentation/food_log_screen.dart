@@ -16,6 +16,7 @@ import '../../profile/presentation/profile_dialogs.dart';
 import '../data/nutrition_providers.dart';
 import '../domain/nutrition_controller.dart';
 import '../domain/nutrition_models.dart';
+import '../data/supabase_nutrition_repository.dart' show MealMessages;
 import '../domain/nutrition_rules.dart';
 import 'widgets/meal_widgets.dart';
 
@@ -26,11 +27,14 @@ import 'widgets/meal_widgets.dart';
 /// numbers are worked out by the database. An edit changes only the
 /// amount and the date; Delete asks first.
 class FoodLogScreen extends ConsumerStatefulWidget {
-  const FoodLogScreen({super.key, this.food, this.log})
+  const FoodLogScreen({super.key, this.food, this.meal, this.log})
     : assert((food == null) != (log == null));
 
   /// A new log of this food.
   final Food? food;
+
+  /// The meal picked on the search screen (new log).
+  final Meal? meal;
 
   /// Editing this log.
   final FoodLog? log;
@@ -45,6 +49,10 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
   late bool _useCups;
   late double _cups;
   late DateTime _date;
+
+  /// Meal and time eaten (step 2.7e); an old log may have no meal.
+  Meal? _meal;
+  late int _minute;
   bool _amountTouched = false;
   bool _busy = false;
   String? _error;
@@ -82,6 +90,11 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
     final foodId = log?.foodId;
     if (log != null && foodId != null) _loadAllergens(foodId);
     _date = log?.date ?? _controller.today;
+    // An old log keeps "no meal" until the user picks one (no guessing).
+    _meal = log != null
+        ? log.meal
+        : widget.meal ?? Meal.forMinute(_controller.nowMinute);
+    _minute = log?.eatenMinute ?? _controller.nowMinute;
     _useCups = _cupGrams != null && (log == null || log.cups != null);
     _cups = log?.cups ?? 1;
     // A new grams log starts at 100 g, the amount the FNRI values are
@@ -129,6 +142,24 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
     }
   }
 
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: _minute ~/ 60, minute: _minute % 60),
+      helpText: 'What time did you eat it?',
+    );
+    if (picked == null || !mounted) return;
+    final minute = picked.hour * 60 + picked.minute;
+    setState(() {
+      if (NutritionRules.timeIsLater(_date, minute, _controller.now())) {
+        _error = MealMessages.laterTime;
+      } else {
+        _minute = minute;
+        _error = null;
+      }
+    });
+  }
+
   Future<void> _save() async {
     double? grams;
     double? cups;
@@ -155,6 +186,15 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
       setState(() => _error = 'Pick today or an earlier day.');
       return;
     }
+    final meal = _meal;
+    if (meal == null && !_isEdit) {
+      setState(() => _error = MealMessages.noMeal);
+      return;
+    }
+    if (NutritionRules.timeIsLater(_date, _minute, _controller.now())) {
+      setState(() => _error = MealMessages.laterTime);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -164,6 +204,8 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
         await _controller.update(
           log: widget.log!,
           date: _date,
+          eatenMinute: _minute,
+          meal: meal,
           grams: grams,
           cups: cups,
         );
@@ -171,6 +213,8 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
         await _controller.add(
           food: widget.food!,
           date: _date,
+          meal: meal!,
+          eatenMinute: _minute,
           grams: grams,
           cups: cups,
         );
@@ -279,6 +323,23 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
         const SizedBox(height: 14),
         _Per100Panel(per100: _per100, cupGrams: _cupGrams),
         const SizedBox(height: 18),
+        const Text(
+          'Meal',
+          style: TextStyle(
+            color: AppColors.accent,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        MealPills(
+          selected: _meal,
+          onPick: (m) => setState(() {
+            _meal = m;
+            if (_error == MealMessages.noMeal) _error = null;
+          }),
+        ),
+        const SizedBox(height: 18),
         if (_cupGrams != null) ...[
           Row(
             children: [
@@ -352,6 +413,15 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
         ],
         const SizedBox(height: 16),
         _DateRow(date: _date, today: _controller.today, onTap: _pickDate),
+        const SizedBox(height: 10),
+        _PickRow(
+          rowKey: const Key('log-time'),
+          valueKey: const Key('log-time-text'),
+          icon: Icons.schedule,
+          label: 'Time',
+          value: NutritionRules.timeText(_minute),
+          onTap: _pickTime,
+        ),
         const SizedBox(height: 16),
         _PreviewPanel(eaten: eaten),
       ],
@@ -525,32 +595,61 @@ class _DateRow extends StatelessWidget {
     final label = NutritionRules.sameDay(date, today)
         ? 'Today, ${DateFormat('MMM d').format(date)}'
         : DateFormat('EEE, MMM d, y').format(date);
+    return _PickRow(
+      rowKey: const Key('log-date'),
+      valueKey: const Key('log-date-text'),
+      icon: Icons.calendar_today_outlined,
+      label: 'Date',
+      value: label,
+      onTap: onTap,
+    );
+  }
+}
+
+/// A tappable row: icon, label, value and ">" (date and time).
+class _PickRow extends StatelessWidget {
+  const _PickRow({
+    required this.rowKey,
+    required this.valueKey,
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+  final Key rowKey;
+  final Key valueKey;
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
     return Panel(
       padding: EdgeInsets.zero,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          key: const Key('log-date'),
+          key: rowKey,
           onTap: onTap,
           borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
-                const Icon(
-                  Icons.calendar_today_outlined,
-                  size: 18,
-                  color: AppColors.textMuted,
-                ),
+                Icon(icon, size: 18, color: AppColors.textMuted),
                 const SizedBox(width: 10),
-                const Text(
-                  'Date',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 13,
+                  ),
                 ),
                 const Spacer(),
                 Text(
-                  label,
-                  key: const Key('log-date-text'),
+                  value,
+                  key: valueKey,
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(width: 4),

@@ -5,6 +5,7 @@ import '../../auth/domain/auth_repository.dart';
 import '../../onboarding/domain/onboarding_options.dart';
 import '../../profile/domain/user_profile.dart';
 import '../domain/nutrition_models.dart';
+import '../domain/nutrition_rules.dart';
 import '../domain/nutrition_repository.dart';
 
 /// The real food and food log server calls (Supabase). The database's
@@ -19,7 +20,8 @@ class SupabaseNutritionRepository implements NutritionRepository {
       'id, logged_date, food_id, food_name, food_alt_name, grams, cups, '
       'cup_grams_used, kcal_per_100, protein_per_100, carbs_per_100, '
       'fat_per_100, fiber_per_100, sugars_per_100, sodium_per_100, '
-      'energy_kcal, protein_g, carbs_g, fat_g, fiber_g, sugars_g, sodium_mg';
+      'energy_kcal, protein_g, carbs_g, fat_g, fiber_g, sugars_g, sodium_mg, '
+      'meal, eaten_time';
 
   String get _uid {
     final id = _client.auth.currentUser?.id;
@@ -88,6 +90,7 @@ class SupabaseNutritionRepository implements NutritionRepository {
             .gte('logged_date', PhDate.toDb(from))
             .lte('logged_date', PhDate.toDb(to))
             .order('logged_date', ascending: true)
+            .order('eaten_time', ascending: true)
             .order('created_at', ascending: true)
             .order('id', ascending: true);
         return [for (final r in rows) logFromRow(r)];
@@ -121,12 +124,16 @@ class SupabaseNutritionRepository implements NutritionRepository {
   Future<FoodLog> addLog({
     required int foodId,
     required DateTime date,
+    required Meal meal,
+    required int eatenMinute,
     double? grams,
     double? cups,
   }) => _run(() async {
     final row = await _client
         .from('food_logs')
         .insert({
+          'meal': meal.code,
+          'eaten_time': NutritionRules.timeToDb(eatenMinute),
           'user_id': _uid,
           'food_id': foodId,
           'logged_date': PhDate.toDb(date),
@@ -142,12 +149,16 @@ class SupabaseNutritionRepository implements NutritionRepository {
   Future<FoodLog> updateLog({
     required int id,
     required DateTime date,
+    required int eatenMinute,
+    Meal? meal,
     double? grams,
     double? cups,
   }) => _run(() async {
     final row = await _client
         .from('food_logs')
         .update({
+          'meal': ?meal?.code,
+          'eaten_time': NutritionRules.timeToDb(eatenMinute),
           'logged_date': PhDate.toDb(date),
           if (cups != null) 'cups': cups else ...{'grams': grams, 'cups': null},
         })
@@ -198,6 +209,8 @@ class SupabaseNutritionRepository implements NutritionRepository {
     grams: _num(r['grams']),
     cups: _opt(r['cups']),
     cupGrams: _opt(r['cup_grams_used']),
+    meal: Meal.fromCode(r['meal'] as String?),
+    eatenMinute: NutritionRules.timeFromDb(r['eaten_time'] as String),
     per100: Nutrients(
       kcal: _num(r['kcal_per_100']),
       proteinG: _num(r['protein_per_100']),
@@ -247,11 +260,16 @@ abstract final class MealMessages {
   static const foodGone =
       'This food is no longer in the food list. Search for another one.';
 
+  static const laterTime = 'The time eaten cannot be later than now.';
+  static const noMeal = 'Pick a meal: Breakfast, Lunch, Dinner or Snack.';
+
   static String fromServer(String message) {
     if (message.contains('future date')) return future;
     if (message.contains('before the day you signed up')) return beforeSignUp;
     if (message.contains('cannot be logged in cups')) return noCups;
     if (message.contains('Food not found')) return foodGone;
+    if (message.contains('later time')) return laterTime;
+    if (message.contains('Pick a meal')) return noMeal;
     return AuthMessages.somethingWrong;
   }
 }

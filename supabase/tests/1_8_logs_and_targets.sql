@@ -127,7 +127,7 @@ begin
   -- ================= FOOD LOGS =================
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
-  insert into public.food_logs (food_id, grams) values (a001, 150) returning id into fl;
+  insert into public.food_logs (meal, food_id, grams) values ('lunch', a001, 150) returning id into fl;
   select * into t from public.food_logs where id = fl;
   execute 'reset role';
   insert into test_results(test, pass, note) values ('Food log: 150 g of A001 = 535.5 kcal, 116.25 g carbs (formula 6)',
@@ -138,7 +138,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin
-    insert into public.food_logs (food_id, grams, kcal_per_100) values (a001, 100, 1);
+    insert into public.food_logs (meal, food_id, grams, kcal_per_100) values ('lunch', a001, 100, 1);
     ok := false; msg := 'was accepted';
   exception when others then ok := true; msg := sqlerrm;
   end;
@@ -160,7 +160,7 @@ begin
   values ('TEST food to delete', 'T', 200, 10, 5, 20) returning id into tfood;
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
-  insert into public.food_logs (food_id, grams) values (tfood, 50) returning id into fl2;
+  insert into public.food_logs (meal, food_id, grams) values ('lunch', tfood, 50) returning id into fl2;
   execute 'reset role';
   delete from public.foods where id = tfood;
   select * into t from public.food_logs where id = fl2;
@@ -171,7 +171,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin
-    insert into public.food_logs (food_id, grams, logged_date) values (a001, 100, today + 1);
+    insert into public.food_logs (meal, food_id, grams, logged_date) values ('lunch', a001, 100, today + 1);
     ok := false; msg := 'was accepted';
   exception when others then ok := true; msg := sqlerrm;
   end;
@@ -181,7 +181,7 @@ begin
   -- ---------- rice in cups (A020: 1 cup = 155.04 g = 200 kcal) ----------
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
-  insert into public.food_logs (food_id, cups) values ((select id from public.foods where fct_id = 'A020'), 1.5)
+  insert into public.food_logs (meal, food_id, cups) values ('lunch', (select id from public.foods where fct_id = 'A020'), 1.5)
   returning id into fl2;
   select * into t from public.food_logs where id = fl2;
   execute 'reset role';
@@ -209,7 +209,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin
-    insert into public.food_logs (food_id, cups) values (a001, 1);
+    insert into public.food_logs (meal, food_id, cups) values ('lunch', a001, 1);
     ok := false; msg := 'was accepted';
   exception when others then ok := true; msg := sqlerrm;
   end;
@@ -331,7 +331,7 @@ begin
        + (select count(*) from public.workout_sets where user_id = ua)
        + (select count(*) from public.daily_targets where user_id = ua) into n;
   begin
-    insert into public.food_logs (user_id, food_id, grams) values (ua, a001, 100);
+    insert into public.food_logs (meal, user_id, food_id, grams) values ('lunch', ua, a001, 100);
     ok := false; msg := 'was accepted';
   exception when others then ok := true; msg := sqlerrm;
   end;

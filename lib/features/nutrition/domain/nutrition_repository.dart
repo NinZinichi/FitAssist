@@ -32,15 +32,19 @@ abstract class NutritionRepository {
   Future<FoodLog> addLog({
     required int foodId,
     required DateTime date,
+    required Meal meal,
+    required int eatenMinute,
     double? grams,
     double? cups,
   });
 
-  /// Changes a log's amount and date only (to use another food, delete it
+  /// Changes a log's amount, date, time and meal only (to use another food, delete it
   /// and log again). Sending [grams] for a cup log makes it a grams log.
   Future<FoodLog> updateLog({
     required int id,
     required DateTime date,
+    required int eatenMinute,
+    Meal? meal,
     double? grams,
     double? cups,
   });

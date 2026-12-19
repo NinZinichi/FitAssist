@@ -1,3 +1,4 @@
+import '../../../core/utils/ph_date.dart';
 import '../../profile/domain/user_profile.dart';
 import 'nutrition_models.dart';
 
@@ -62,6 +63,36 @@ abstract final class NutritionRules {
   }
 
   /// How a log's amount is shown: "1 cup (155 g)" or "150 g".
+  // ---- Time eaten (step 2.7e): minutes after midnight, Philippine time ----
+
+  /// The Philippine clock time of [now], in minutes after midnight.
+  static int minuteOf(DateTime now) {
+    final manila = now.toUtc().add(PhDate.offset);
+    return manila.hour * 60 + manila.minute;
+  }
+
+  /// "9:23 pm", "12:05 am".
+  static String timeText(int minute) {
+    final h = minute ~/ 60, m = minute % 60;
+    final h12 = h % 12 == 0 ? 12 : h % 12;
+    return '$h12:${m.toString().padLeft(2, '0')} ${h < 12 ? 'am' : 'pm'}';
+  }
+
+  /// "21:23" for the database.
+  static String timeToDb(int minute) =>
+      '${(minute ~/ 60).toString().padLeft(2, '0')}:'
+      '${(minute % 60).toString().padLeft(2, '0')}';
+
+  /// "21:23:00" from the database.
+  static int timeFromDb(String s) {
+    final p = s.split(':');
+    return int.parse(p[0]) * 60 + int.parse(p[1]);
+  }
+
+  /// A time later than now on today's date is not allowed.
+  static bool timeIsLater(DateTime date, int minute, DateTime now) =>
+      sameDay(date, PhDate.today(now)) && minute > minuteOf(now);
+
   static String amountText(double grams, double? cups) => cups == null
       ? gramsText(grams)
       : '${cupsText(cups)} (${gramsText(grams)})';

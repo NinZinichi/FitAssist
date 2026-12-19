@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../onboarding/domain/onboarding_options.dart';
+import '../../../onboarding/presentation/widgets/choice_widgets.dart';
 import '../../../profile/domain/user_profile.dart';
 import '../../../profile/presentation/widgets/profile_widgets.dart';
 import '../../domain/nutrition_controller.dart';
@@ -664,21 +665,28 @@ class FoodLogRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // "Breakfast · 9:23 pm", then the Filipino name (Allen,
+                  // 2026-12-19). The amount shows when the row is opened.
                   Text(
-                    log.foodName,
+                    [
+                      if (log.meal != null) log.meal!.label,
+                      NutritionRules.timeText(log.eatenMinute),
+                    ].join(' · '),
+                    key: Key('food-log-when-${log.id}'),
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    log.displayName,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    NutritionRules.amountText(log.grams, log.cups),
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
                     ),
                   ),
                 ],
@@ -811,6 +819,38 @@ class AllergenPills extends StatelessWidget {
           fontWeight: FontWeight.w700,
         ),
       ),
+    );
+  }
+}
+
+/// Breakfast · Lunch · Dinner · Snack pills (step 2.7e). Selected: white
+/// outline and white text, like every choice pill in the app.
+class MealPills extends StatelessWidget {
+  const MealPills({super.key, required this.selected, required this.onPick});
+
+  /// Empty only for an old log made before meals existed.
+  final Meal? selected;
+  final ValueChanged<Meal> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (final m in Meal.values) ...[
+          if (m != Meal.values.first) const SizedBox(width: 6),
+          Expanded(
+            child: PillChoice(
+              key: Key('meal-${m.code}'),
+              label: m.label,
+              selected: m == selected,
+              height: 40,
+              fontSize: 12.5,
+              sidePadding: 4,
+              onTap: () => onPick(m),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

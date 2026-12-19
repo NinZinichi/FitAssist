@@ -117,6 +117,7 @@ class PillChoice extends StatelessWidget {
     this.height = 48,
     this.fontSize = 14,
     this.trailing,
+    this.sidePadding = 14,
   });
 
   final String label;
@@ -126,6 +127,9 @@ class PillChoice extends StatelessWidget {
   final double height;
   final double fontSize;
   final Widget? trailing;
+
+  /// Space left and right of the label (smaller for 4 pills in a row).
+  final double sidePadding;
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +157,7 @@ class PillChoice extends StatelessWidget {
               child: SizedBox(
                 height: height,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: EdgeInsets.symmetric(horizontal: sidePadding),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,

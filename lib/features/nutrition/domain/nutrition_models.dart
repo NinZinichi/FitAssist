@@ -109,6 +109,8 @@ class FoodLog {
     this.cupGrams,
     required this.per100,
     required this.totals,
+    this.meal,
+    this.eatenMinute = 0,
   });
 
   final int id;
@@ -130,6 +132,17 @@ class FoodLog {
   final double? cupGrams;
   final Nutrients per100;
   final Nutrients totals;
+
+  /// Breakfast, lunch, dinner or snack (step 2.7e); empty on logs made
+  /// before meals existed.
+  final Meal? meal;
+
+  /// Philippine clock time eaten, as minutes after midnight (0 to 1439).
+  final int eatenMinute;
+
+  /// The name shown on food log rows: the Filipino name when the food has
+  /// one (Allen, 2026-12-19), otherwise the English name.
+  String get displayName => foodAltName ?? foodName;
 
   bool get foodRemoved => foodId == null;
   bool get canUseCups => cupGrams != null;
@@ -211,4 +224,42 @@ class FoodAllergens {
   final List<String> mayContain;
 
   bool get isEmpty => contains.isEmpty && mayContain.isEmpty;
+}
+
+/// The meal a food was eaten at (step 2.7e, Allen, 2026-12-19).
+enum Meal {
+  breakfast('Breakfast'),
+  lunch('Lunch'),
+  dinner('Dinner'),
+  snack('Snack');
+
+  const Meal(this.label);
+  final String label;
+
+  /// The database value (breakfast, lunch, dinner, snack).
+  String get code => name;
+
+  static Meal? fromCode(String? code) {
+    for (final m in values) {
+      if (m.code == code) return m;
+    }
+    return null;
+  }
+
+  /// The meal picked for you by the clock (minutes after midnight):
+  /// 4:00-10:59 am breakfast, 11:00 am-3:59 pm lunch, 4:00-5:59 pm snack,
+  /// 6:00 pm-3:59 am dinner.
+  static Meal forMinute(int minute) {
+    if (minute >= 4 * 60 && minute < 11 * 60) return breakfast;
+    if (minute >= 11 * 60 && minute < 16 * 60) return lunch;
+    if (minute >= 16 * 60 && minute < 18 * 60) return snack;
+    return dinner;
+  }
+}
+
+/// A new log opened from the search: the food and the meal picked there.
+class NewFoodLog {
+  const NewFoodLog(this.food, this.meal);
+  final Food food;
+  final Meal meal;
 }

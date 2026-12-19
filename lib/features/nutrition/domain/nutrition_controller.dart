@@ -38,6 +38,9 @@ class NutritionController extends ChangeNotifier {
 
   DateTime get today => PhDate.today(now());
 
+  /// The Philippine clock time now, in minutes after midnight.
+  int get nowMinute => NutritionRules.minuteOf(now());
+
   /// This week's logs (Sunday to Saturday).
   List<FoodLog> get weekLogs => _weekLogs;
 
@@ -125,19 +128,37 @@ class NutritionController extends ChangeNotifier {
   Future<FoodLog> add({
     required Food food,
     required DateTime date,
+    required Meal meal,
+    required int eatenMinute,
     double? grams,
     double? cups,
   }) => _change(
-    () => repo.addLog(foodId: food.id, date: date, grams: grams, cups: cups),
+    () => repo.addLog(
+      foodId: food.id,
+      date: date,
+      meal: meal,
+      eatenMinute: eatenMinute,
+      grams: grams,
+      cups: cups,
+    ),
   );
 
   Future<FoodLog> update({
     required FoodLog log,
     required DateTime date,
+    required int eatenMinute,
+    Meal? meal,
     double? grams,
     double? cups,
   }) => _change(
-    () => repo.updateLog(id: log.id, date: date, grams: grams, cups: cups),
+    () => repo.updateLog(
+      id: log.id,
+      date: date,
+      eatenMinute: eatenMinute,
+      meal: meal,
+      grams: grams,
+      cups: cups,
+    ),
   );
 
   Future<void> delete(FoodLog log) => _change(() => repo.deleteLog(log.id));

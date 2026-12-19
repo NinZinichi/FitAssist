@@ -76,7 +76,7 @@ begin
   insert into test_results(test, pass, note) values ('A food with no tags returns empty lists (not missing)',
     c = '{}' and mc = '{}', coalesce(c::text, 'null') || ' / ' || coalesce(mc::text, 'null'));
 
-  insert into public.food_logs (user_id, food_id, logged_date, grams) values (ua, m016, public.ph_today(), 100);
+  insert into public.food_logs (meal, user_id, food_id, logged_date, grams) values ('lunch', ua, m016, public.ph_today(), 100);
   select r.contains_allergens into c from public.recent_foods() r where r.id = m016;
   insert into test_results(test, pass, note) values ('Recent foods return the tags too', c = array['eggs', 'dairy'],
     coalesce(c::text, 'none'));

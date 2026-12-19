@@ -96,8 +96,8 @@ begin
   -- ================= RECENT FOODS =================
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
-  insert into public.food_logs (food_id, grams) values (a001, 100);
-  insert into public.food_logs (food_id, cups) values (a020, 1);
+  insert into public.food_logs (meal, food_id, grams) values ('lunch', a001, 100);
+  insert into public.food_logs (meal, food_id, cups) values ('lunch', a020, 1);
   execute 'reset role';
   -- created_at is not a column users may send; set the order by hand (as the owner).
   update public.food_logs set created_at = now() - interval '2 minutes' where user_id = ua and food_id = a020;
@@ -137,10 +137,10 @@ begin
   end;
   insert into test_results(test, pass, note) values ('An edit cannot move a log to a future date', ok, msg);
 
-  insert into public.food_logs (food_id, grams, logged_date) values (a001, 100, today - 3) returning id into fl2;
+  insert into public.food_logs (meal, food_id, grams, logged_date) values ('lunch', a001, 100, today - 3) returning id into fl2;
   insert into test_results(test, pass, note) values ('A log on the sign-up day is accepted', fl2 is not null, 'ok');
   begin
-    insert into public.food_logs (food_id, grams, logged_date) values (a001, 100, today - 4);
+    insert into public.food_logs (meal, food_id, grams, logged_date) values ('lunch', a001, 100, today - 4);
     ok := false; msg := 'was accepted';
   exception when others then ok := sqlerrm = 'Cannot log food before the day you signed up'; msg := sqlerrm;
   end;
@@ -155,13 +155,13 @@ begin
 
   -- ================= CUPS =================
   begin
-    insert into public.food_logs (food_id, cups) values (a020, 0.3);
+    insert into public.food_logs (meal, food_id, cups) values ('lunch', a020, 0.3);
     ok := false; msg := 'was accepted';
   exception when check_violation then ok := true; msg := 'refused';
   end;
   insert into test_results(test, pass, note) values ('Cups go in quarter steps (0.3 cup refused)', ok, msg);
 
-  insert into public.food_logs (food_id, cups) values (a020, 0.75) returning id into fl2;
+  insert into public.food_logs (meal, food_id, cups) values ('lunch', a020, 0.75) returning id into fl2;
   select * into t from public.food_logs where id = fl2;
   insert into test_results(test, pass, note) values ('¾ cup of A020 = 116.28 g = 150 kcal',
     t.grams = 116.28 and round(t.energy_kcal) = 150, t.grams || ' g, ' || round(t.energy_kcal, 2) || ' kcal');
@@ -178,7 +178,7 @@ begin
   delete from public.food_logs where id = fl2;
 
   -- ================= MISSING VALUES =================
-  insert into public.food_logs (food_id, grams) values (nofib, 100) returning id into fl2;
+  insert into public.food_logs (meal, food_id, grams) values ('lunch', nofib, 100) returning id into fl2;
   select * into t from public.food_logs where id = fl2;
   insert into test_results(test, pass, note) values ('A food with no fiber value: the log''s fiber stays empty, not 0',
     t.fiber_per_100 is null and t.fiber_g is null, coalesce(t.fiber_g::text, 'empty'));
@@ -189,7 +189,7 @@ begin
   insert into public.foods (name, food_group, energy_kcal, protein_g, fat_g, carbs_g)
   values ('TEST food to delete', 'T', 200, 10, 5, 20) returning id into tfood;
   execute 'set local role authenticated';
-  insert into public.food_logs (food_id, grams) values (tfood, 50) returning id into fl2;
+  insert into public.food_logs (meal, food_id, grams) values ('lunch', tfood, 50) returning id into fl2;
   execute 'reset role';
   delete from public.foods where id = tfood;
   execute 'set local role authenticated';
