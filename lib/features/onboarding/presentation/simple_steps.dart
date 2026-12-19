@@ -128,10 +128,10 @@ class _FitnessStepState extends State<FitnessStep> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionLabel('Your Dumbbells (kg)'),
+                const SectionLabel('Your Dumbbells'),
                 const SizedBox(height: 4),
                 const Text(
-                  'Tap every weight you own.',
+                  'Weight of one dumbbell. Tap every weight you own.',
                   style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
                 ),
                 const SizedBox(height: 10),

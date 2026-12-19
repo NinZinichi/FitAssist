@@ -285,6 +285,21 @@ begin
   insert into test_results(test, pass, note) values ('Dumbbell weight saved on dumbbell sets', n > 0 and msg = '5.00',
     n || ' sets at ' || coalesce(msg, '-') || ' kg');
 
+  -- Dumbbell count (1 or 2, Allen 2026-12-19) copied onto each dumbbell set; none on bodyweight sets.
+  select count(*) filter (where s.dumbbell_kg is not null and s.dumbbell_count = e.dumbbell_count),
+         count(*) filter (where s.dumbbell_kg is not null),
+         count(*) filter (where s.dumbbell_kg is null and s.dumbbell_count is not null)
+    into n, plan, pd
+  from public.workout_sets s join public.exercises e on e.id = s.exercise_id where s.workout_log_id = logv.id;
+  insert into test_results(test, pass, note) values ('Each dumbbell set keeps how many dumbbells (copied that day)',
+    n = plan and n > 0 and pd = 0, n || ' of ' || plan || ' dumbbell sets; ' || pd || ' bodyweight sets with a count');
+
+  select count(*) filter (where dumbbell_count = 1), count(*) filter (where dumbbell_count = 2),
+         count(*) filter (where uses_dumbbell <> (dumbbell_count is not null))
+    into n, plan, pd from public.exercises;
+  insert into test_results(test, pass, note) values ('Exercises: 8 use 1 dumbbell, 13 use 2, bodyweight none',
+    n = 8 and plan = 13 and pd = 0, n || ' / ' || plan || ' / ' || pd || ' wrong');
+
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin

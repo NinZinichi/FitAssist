@@ -8,6 +8,7 @@ import 'package:fitassist/features/workout/domain/workout_controller.dart';
 import 'package:fitassist/features/workout/domain/workout_models.dart';
 import 'package:fitassist/features/workout/domain/workout_rules.dart';
 import 'package:fitassist/features/workout/domain/workout_session.dart';
+import 'package:fitassist/features/workout/presentation/widgets/workout_cards.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -1023,6 +1024,8 @@ void main() {
       expect(textOf(tester, const Key('plan-title')), 'Routine 1 of 2');
       expect(textOf(tester, const Key('plan-subtitle')), 'TEST Arms Day');
       await tapKey(tester, const Key('start-workout'));
+      // The routine list says how many dumbbells (Allen, 2026-12-19).
+      expect(find.textContaining('• 2 dumbbells'), findsOneWidget);
       await tapKey(tester, const Key('preview-start'));
       expect(find.byKey(const Key('kg-5')), findsOneWidget);
       expect(find.byKey(const Key('kg-10')), findsOneWidget);
@@ -1030,8 +1033,18 @@ void main() {
       bool selected(String kg) =>
           tester.widget<PillChoice>(find.byKey(Key('kg-$kg'))).selected;
       expect(selected('10'), isTrue);
+      expect(textOf(tester, const Key('dumbbell-line')), '2 dumbbells · 10 kg');
+      // Change the weight mid-exercise: the line follows.
       await tapNow(tester, const Key('kg-5'));
       expect(selected('5'), isTrue);
+      expect(textOf(tester, const Key('dumbbell-line')), '2 dumbbells · 5 kg');
+    });
+
+    test('Dumbbell labels: count + weight per dumbbell, no "each"', () {
+      expect(dumbbellText(2, 5), '2 dumbbells · 5 kg');
+      expect(dumbbellText(1, 7.5), '1 dumbbell · 7.5 kg');
+      expect(dumbbellText(null, 5), '5 kg');
+      expect(dumbbellCountText(1), '1 dumbbell');
     });
   });
 

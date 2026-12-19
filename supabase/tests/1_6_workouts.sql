@@ -141,7 +141,7 @@ begin
   execute 'set local role authenticated';
 
   begin
-    insert into public.exercises (name, uses_dumbbell) values ('TEST Exercise A', true) returning id into ex1;
+    insert into public.exercises (name, uses_dumbbell, dumbbell_count) values ('TEST Exercise A', true, 2) returning id into ex1;
     insert into public.exercises (name) values ('TEST Exercise B') returning id into ex2;
     update public.exercises set instructions = 'TEST instructions' where id = ex2;
     ok := true; msg := 'added 2, changed 1';

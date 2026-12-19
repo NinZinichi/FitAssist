@@ -244,7 +244,8 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                                           ),
                                           Text(
                                             '${line.planLabel} • '
-                                            '${line.muscleGroup}',
+                                            '${line.muscleGroup}'
+                                            '${line.dumbbellCount == null ? '' : ' • ${dumbbellCountText(line.dumbbellCount!)}'}',
                                             style: const TextStyle(
                                               color: AppColors.textMuted,
                                               fontSize: 12.5,

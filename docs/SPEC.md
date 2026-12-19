@@ -57,7 +57,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 
 - **Activity level** factors: 1.2 / 1.375 / 1.55 / 1.725.
 - **Fitness level**: Beginner / Intermediate / Advanced (chosen by the user; no assessment).
-- **Equipment**: bodyweight, or bodyweight + dumbbells. With dumbbells the user lists the weights they own (e.g., 2, 5, 10 kg). Used for:
+- **Equipment**: bodyweight, or bodyweight + dumbbells. With dumbbells the user lists the weights they own (e.g., 2, 5, 10 kg), each the weight of **one** dumbbell ("Weight of one dumbbell. Tap every weight you own."). Used for:
   1. a weight picker on dumbbell sets, limited to their dumbbells, last-used weight pre-selected;
   2. saving the weight used per set (for progress/reports).
   Not used for suggested weights or calories.
@@ -125,7 +125,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
     - **Holds**: tap Start; the countdown starts at the top of the range. At 0 the phone **rings** (its own notification sound; quiet when the phone is on silent; **no vibration**) and the full time is saved. "Stop" early saves the seconds really held (at least 1 s). The rest timer rings the same way when it ends; there is no rest after the last set.
     - **No skips**: reps go down to 1, not 0; there is no skip-exercise button.
     - **"‹ Previous set"** goes back to change a number.
-    - **Dumbbells**: only the user's own dumbbells (from onboarding) can be picked; the weight used last time for that exercise is chosen first, else the lightest.
+    - **Dumbbells**: only the user's own dumbbells (from onboarding) can be picked; the weight used last time for that exercise is chosen first, else the lightest. The weight can be changed on any set (it carries to the next sets of that exercise). **Each dumbbell exercise uses 1 or 2 dumbbells** (Allen approved the list, 2026-12-19; the coach's PDF does not say): 1 = Goblet Squat, Sumo Squat, Overhead Triceps Extension, Pullover, Weighted Crunch, Single-Leg Calf Raise, Single-Arm Row, Concentration Curl; 2 = the other 13. Shown as "**2 dumbbells · 5 kg**" on the set screen (the weight is always **per dumbbell**; no "each", Allen 2026-12-19), "• 2 dumbbells" in the routine list, and "12 reps · 2 × 5 kg" in a finished workout. Stored in `exercises.dumbbell_count`; each saved set keeps a copy (`workout_sets.dumbbell_count`). The app assumes the user owns a pair of each weight. [NEXT] adjustable dumbbells (plates only, no handle weight: dumbbell weight = 2 × plates on one end; Allen, 2026-12-19).
     - **✕ / Back** asks "End workout? Nothing will be saved." Until then the workout is kept on the phone (closing the app and opening it again continues it, "Continue workout"); timers use real time.
     - The screen stays on during a workout.
     - **Workout Complete** shows kcal burned (worked out by the database), minutes, body weight and MET.

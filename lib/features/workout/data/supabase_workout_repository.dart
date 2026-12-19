@@ -38,7 +38,7 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
           .select(
             'id, fitness_level, equipment, day_number, title, '
             'routine_exercises(id, position, muscle_group, sets, target_min, '
-            'target_max, unit, per_side, exercises(id, name, uses_dumbbell))',
+            'target_max, unit, per_side, exercises(id, name, uses_dumbbell, dumbbell_count))',
           )
           .eq('fitness_level', level)
           .eq('equipment', equipment)
@@ -93,6 +93,7 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
           exerciseId: (x['exercises']['id'] as num).toInt(),
           name: x['exercises']['name'] as String,
           usesDumbbell: x['exercises']['uses_dumbbell'] == true,
+          dumbbellCount: (x['exercises']['dumbbell_count'] as num?)?.toInt(),
           muscleGroup: x['muscle_group'] as String,
           sets: (x['sets'] as num).toInt(),
           targetMin: (x['target_min'] as num).toInt(),
@@ -145,7 +146,7 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
         .from('workout_sets')
         .select(
           'position, set_number, exercise_name, unit, actual_value, '
-          'dumbbell_kg, per_side',
+          'dumbbell_kg, dumbbell_count, per_side',
         )
         .eq('workout_log_id', logId)
         .order('position', ascending: true)
@@ -159,6 +160,7 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
           unit: r['unit'] as String,
           value: (r['actual_value'] as num).toInt(),
           dumbbellKg: (r['dumbbell_kg'] as num?)?.toDouble(),
+          dumbbellCount: (r['dumbbell_count'] as num?)?.toInt(),
           perSide: r['per_side'] as String?,
         ),
     ];

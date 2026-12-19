@@ -16,6 +16,18 @@ final _whole = NumberFormat('#,##0');
 
 String kcalText(double kcal) => _whole.format(kcal.round());
 
+/// "2 dumbbells · 5 kg" / "1 dumbbell · 5 kg": the weight is always per
+/// dumbbell (Allen, 2026-12-19: no "each"). Without a count: "5 kg".
+String dumbbellText(int? count, double kg) {
+  final w = '${BodyMath.trim1(kg)} kg';
+  if (count == null) return w;
+  return '$count ${count == 1 ? 'dumbbell' : 'dumbbells'} · $w';
+}
+
+/// "2 dumbbells" (routine list).
+String dumbbellCountText(int count) =>
+    '$count ${count == 1 ? 'dumbbell' : 'dumbbells'}';
+
 /// "28 min" (real time spent).
 String minutesText(Duration d) => '${d.inMinutes} min';
 
@@ -412,7 +424,9 @@ class _WorkoutDetailsState extends State<_WorkoutDetails> {
               .map(
                 (s) => s.dumbbellKg == null
                     ? '${s.value} $unit'
-                    : '${s.value} $unit @ ${BodyMath.trim1(s.dumbbellKg!)} kg',
+                    : '${s.value} $unit · '
+                          '${s.dumbbellCount == null ? '' : '${s.dumbbellCount} × '}'
+                          '${BodyMath.trim1(s.dumbbellKg!)} kg',
               )
               .join(', ')
         : '${g.map((s) => s.value).join(', ')} $unit';

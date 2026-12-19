@@ -64,6 +64,7 @@ abstract final class TestRoutines {
     exerciseId: 20,
     name: 'TEST Curl',
     usesDumbbell: true,
+    dumbbellCount: 2,
     muscleGroup: 'Biceps',
     sets: 2,
     targetMin: 10,
@@ -265,6 +266,9 @@ class FakeWorkoutRepository implements WorkoutRepository {
           unit: routineLines[s['routine_exercise_id']]!.unit,
           value: s['actual_value'] as int,
           dumbbellKg: s['dumbbell_kg'] as double?,
+          dumbbellCount: s['dumbbell_kg'] == null
+              ? null
+              : routineLines[s['routine_exercise_id']]!.dumbbellCount,
           perSide: routineLines[s['routine_exercise_id']]!.perSide,
         ),
     ];

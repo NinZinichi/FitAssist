@@ -9,6 +9,7 @@ class RoutineLine {
     required this.exerciseId,
     required this.name,
     required this.usesDumbbell,
+    this.dumbbellCount,
     required this.muscleGroup,
     required this.sets,
     required this.targetMin,
@@ -23,6 +24,10 @@ class RoutineLine {
   final int exerciseId;
   final String name;
   final bool usesDumbbell;
+
+  /// Dumbbells used at once: 1 or 2 (Allen, 2026-12-19); null for
+  /// bodyweight.
+  final int? dumbbellCount;
   final String muscleGroup;
   final int sets;
   final int targetMin;
@@ -59,6 +64,7 @@ class RoutineLine {
     'exercise_id': exerciseId,
     'name': name,
     'uses_dumbbell': usesDumbbell,
+    'dumbbell_count': dumbbellCount,
     'muscle_group': muscleGroup,
     'sets': sets,
     'target_min': targetMin,
@@ -73,6 +79,7 @@ class RoutineLine {
     exerciseId: (j['exercise_id'] as num).toInt(),
     name: j['name'] as String,
     usesDumbbell: j['uses_dumbbell'] == true,
+    dumbbellCount: (j['dumbbell_count'] as num?)?.toInt(),
     muscleGroup: j['muscle_group'] as String,
     sets: (j['sets'] as num).toInt(),
     targetMin: (j['target_min'] as num).toInt(),
@@ -317,6 +324,7 @@ class WorkoutSetRecord {
     required this.unit,
     required this.value,
     this.dumbbellKg,
+    this.dumbbellCount,
     this.perSide,
   });
 
@@ -326,5 +334,6 @@ class WorkoutSetRecord {
   final String unit;
   final int value;
   final double? dumbbellKg;
+  final int? dumbbellCount;
   final String? perSide;
 }

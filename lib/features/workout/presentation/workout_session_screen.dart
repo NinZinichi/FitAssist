@@ -440,16 +440,24 @@ class _SetView extends StatelessWidget {
                   _RepsControls(session: s, controller: controller),
                 if (kg != null) ...[
                   const SizedBox(height: 26),
-                  const Text(
-                    'Dumbbell',
+                  // "2 dumbbells · 5 kg" (per dumbbell; Allen, 2026-12-19).
+                  Text(
+                    dumbbellText(line.dumbbellCount, kg),
+                    key: const Key('dumbbell-line'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: AppColors.accent,
-                      fontSize: 12,
+                      fontSize: 15,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 2),
+                  const Text(
+                    'Tap a weight to change it any time.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+                  ),
+                  const SizedBox(height: 10),
                   Wrap(
                     alignment: WrapAlignment.center,
                     spacing: 8,
