@@ -1,3 +1,4 @@
+import '../../../core/utils/dumbbell_plates.dart';
 import '../../../core/utils/ph_date.dart';
 import 'body_math.dart';
 import 'onboarding_options.dart';
@@ -90,7 +91,13 @@ class SignUpDraft {
   // Step 4
   String? fitnessLevel;
   String? equipment;
+
+  /// Fixed or adjustable dumbbells (DumbbellKinds); null = not chosen.
+  String? dumbbellKind;
   List<double> dumbbells = [];
+
+  /// Adjustable dumbbells: the plates owned (only plates count).
+  List<Plate> plates = [];
   int? daysPerWeek;
 
   // Step 5
@@ -203,8 +210,15 @@ class SignUpDraft {
       case 4:
         if (fitnessLevel == null) return 'Choose your fitness level';
         if (equipment == null) return 'Choose your workout equipment';
-        if (equipment == Equipments.dumbbells && dumbbells.isEmpty) {
-          return 'Pick at least one dumbbell weight you own';
+        if (equipment == Equipments.dumbbells) {
+          // No choice yet counts as fixed dumbbells.
+          if (dumbbellKind != DumbbellKinds.adjustable && dumbbells.isEmpty) {
+            return 'Pick at least one dumbbell weight you own';
+          }
+          if (dumbbellKind == DumbbellKinds.adjustable) {
+            final p = DumbbellPlates.problem(plates);
+            if (p != null) return p;
+          }
         }
         if (daysPerWeek == null) return 'Choose how many days a week';
       case 5:
@@ -244,7 +258,9 @@ class SignUpDraft {
     'activity': activityFactor,
     'level': fitnessLevel,
     'equipment': equipment,
+    'dumbbellKind': dumbbellKind,
     'dumbbells': dumbbells,
+    'plates': [for (final p in plates) p.toJson()],
     'days': daysPerWeek,
     'pain': painAreas.toList(),
     'noPain': noPain,
@@ -277,9 +293,14 @@ class SignUpDraft {
     d.activityFactor = (j['activity'] as num?)?.toDouble();
     d.fitnessLevel = j['level'] as String?;
     d.equipment = j['equipment'] as String?;
+    d.dumbbellKind = j['dumbbellKind'] as String?;
     d.dumbbells = [
       for (final w in (j['dumbbells'] as List? ?? const []))
         (w as num).toDouble(),
+    ];
+    d.plates = [
+      for (final p in (j['plates'] as List? ?? const []))
+        Plate.fromJson((p as Map).cast<String, Object?>()),
     ];
     d.daysPerWeek = (j['days'] as num?)?.toInt();
     d.painAreas = {...(j['pain'] as List? ?? const []).cast<String>()};

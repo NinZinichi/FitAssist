@@ -146,6 +146,7 @@ abstract final class TestRoutines {
     int days = 7,
     int day = 1,
     DateTime? from,
+    List<Plate> plates = const [],
   }) => WorkoutProgram(
     onboardingCompleted: true,
     level: 'intermediate',
@@ -154,7 +155,8 @@ abstract final class TestRoutines {
     schedule: schedule('intermediate', days),
     programDay: day,
     programDayFrom: from,
-    dumbbells: const [5, 10],
+    dumbbells: plates.isEmpty ? const [5, 10] : const [],
+    plates: plates,
     routines: const [intermediate1, intermediate2],
   );
 

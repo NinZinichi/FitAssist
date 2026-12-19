@@ -1,6 +1,10 @@
 /// Workout data as the app uses it (SPEC section 4).
 library;
 
+import '../../../core/utils/dumbbell_plates.dart';
+
+export '../../../core/utils/dumbbell_plates.dart' show Plate;
+
 /// One exercise line of a coach's routine, e.g. "Reverse Lunge, 3 × 10 each leg".
 class RoutineLine {
   const RoutineLine({
@@ -153,6 +157,7 @@ class WorkoutProgram {
     this.programDay = 1,
     this.programDayFrom,
     this.dumbbells = const [],
+    this.plates = const [],
     this.routines = const [],
   });
 
@@ -175,8 +180,12 @@ class WorkoutProgram {
   /// the rest days in between. Null = any day.
   final DateTime? programDayFrom;
 
-  /// The user's own dumbbells (kg), lightest first.
+  /// The user's own dumbbells (kg), lightest first (fixed dumbbells).
   final List<double> dumbbells;
+
+  /// Adjustable dumbbells: the plates owned (Allen, 2026-12-19). Not empty
+  /// = adjustable; the weights come from the plates.
+  final List<Plate> plates;
 
   /// The routines of the user's level and equipment, by day number.
   final List<Routine> routines;

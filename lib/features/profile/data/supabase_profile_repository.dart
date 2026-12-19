@@ -6,6 +6,7 @@ import '../../../core/utils/ph_date.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../onboarding/domain/onboarding_options.dart';
 import '../../onboarding/domain/onboarding_repository.dart';
+import '../../../core/utils/dumbbell_plates.dart';
 import '../../onboarding/domain/sign_up_draft.dart';
 import '../domain/profile_repository.dart';
 import '../domain/user_profile.dart';
@@ -84,10 +85,15 @@ class SupabaseProfileRepository implements ProfileRepository {
       activityFactor: (p['activity_factor'] as num?)?.toDouble(),
       fitnessLevel: p['fitness_level'] as String?,
       equipment: p['equipment'] as String?,
+      dumbbellKind: p['dumbbell_kind'] as String?,
       dumbbells: [
         for (final w in (p['dumbbell_weights_kg'] as List? ?? const []))
           (w as num).toDouble(),
       ]..sort(),
+      plates: [
+        for (final x in (p['dumbbell_plates'] as List? ?? const []))
+          Plate.fromJson((x as Map).cast<String, Object?>()),
+      ],
       daysPerWeek: (p['days_per_week'] as num?)?.toInt(),
       goal: p['goal'] as String?,
       painAreas: {for (final r in pains) r['pain_area'] as String},
@@ -178,17 +184,25 @@ class SupabaseProfileRepository implements ProfileRepository {
     required String level,
     required String equipment,
     required List<double> dumbbells,
+    String? dumbbellKind,
+    List<Plate> plates = const [],
     required int daysPerWeek,
-  }) => _run(
-    () => _update({
+  }) => _run(() {
+    final has = equipment == Equipments.dumbbells;
+    final adjustable = has && dumbbellKind == DumbbellKinds.adjustable;
+    return _update({
       'fitness_level': level,
       'equipment': equipment,
-      'dumbbell_weights_kg': equipment == Equipments.dumbbells
-          ? dumbbells
-          : const <double>[],
+      'dumbbell_kind': has
+          ? (adjustable ? DumbbellKinds.adjustable : DumbbellKinds.fixed)
+          : null,
+      'dumbbell_weights_kg': has && !adjustable ? dumbbells : const <double>[],
+      'dumbbell_plates': adjustable
+          ? [for (final x in plates) x.toJson()]
+          : const [],
       'days_per_week': daysPerWeek,
-    }),
-  );
+    });
+  });
 
   @override
   Future<void> saveGoal(String goal) => _run(() => _update({'goal': goal}));

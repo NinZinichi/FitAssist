@@ -24,7 +24,8 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
         .from('profiles')
         .select(
           'fitness_level, equipment, days_per_week, '
-          'dumbbell_weights_kg, onboarding_completed, program_day, '
+          'dumbbell_weights_kg, dumbbell_kind, dumbbell_plates, '
+          'onboarding_completed, program_day, '
           'program_day_from',
         )
         .eq('id', _uid)
@@ -80,6 +81,12 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
         for (final w in (p['dumbbell_weights_kg'] as List? ?? const []))
           (w as num).toDouble(),
       ]..sort(),
+      plates: p['dumbbell_kind'] == 'adjustable'
+          ? [
+              for (final x in (p['dumbbell_plates'] as List? ?? const []))
+                Plate.fromJson((x as Map).cast<String, Object?>()),
+            ]
+          : const [],
       routines: routines,
     );
   });

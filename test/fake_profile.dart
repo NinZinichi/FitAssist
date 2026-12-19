@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:fitassist/core/utils/dumbbell_plates.dart';
 import 'package:fitassist/core/utils/ph_date.dart';
 import 'package:fitassist/features/auth/domain/auth_repository.dart';
 import 'package:fitassist/features/onboarding/domain/sign_up_draft.dart';
@@ -79,6 +80,9 @@ class FakeProfileRepository implements ProfileRepository {
     String? fitnessLevel,
     String? equipment,
     List<double>? dumbbells,
+    String? dumbbellKind,
+    bool clearKind = false,
+    List<Plate>? plates,
     int? daysPerWeek,
     String? goal,
     Set<String>? painAreas,
@@ -104,6 +108,8 @@ class FakeProfileRepository implements ProfileRepository {
       fitnessLevel: fitnessLevel ?? p.fitnessLevel,
       equipment: equipment ?? p.equipment,
       dumbbells: dumbbells ?? p.dumbbells,
+      dumbbellKind: clearKind ? null : (dumbbellKind ?? p.dumbbellKind),
+      plates: plates ?? p.plates,
       daysPerWeek: daysPerWeek ?? p.daysPerWeek,
       goal: goal ?? p.goal,
       painAreas: painAreas ?? p.painAreas,
@@ -201,13 +207,20 @@ class FakeProfileRepository implements ProfileRepository {
     required String level,
     required String equipment,
     required List<double> dumbbells,
+    String? dumbbellKind,
+    List<Plate> plates = const [],
     required int daysPerWeek,
   }) async {
     _check('saveFitness');
+    final has = equipment == 'dumbbells';
+    final adjustable = has && dumbbellKind == 'adjustable';
     profile = _copy(
       fitnessLevel: level,
       equipment: equipment,
-      dumbbells: equipment == 'dumbbells' ? dumbbells : const [],
+      dumbbellKind: has ? (adjustable ? 'adjustable' : 'fixed') : null,
+      clearKind: !has,
+      plates: adjustable ? [...plates] : const [],
+      dumbbells: has && !adjustable ? dumbbells : const [],
       daysPerWeek: daysPerWeek,
     );
   }
@@ -240,6 +253,8 @@ class FakeProfileRepository implements ProfileRepository {
       fitnessLevel: d.fitnessLevel,
       equipment: d.equipment,
       dumbbells: d.dumbbells,
+      dumbbellKind: d.dumbbellKind,
+      plates: d.plates,
       daysPerWeek: d.daysPerWeek,
       goal: d.goal,
       painAreas: d.noPain ? {} : {...d.painAreas},

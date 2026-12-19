@@ -119,6 +119,8 @@ class ProfileEditor extends ChangeNotifier implements StepHost {
             level: d.fitnessLevel!,
             equipment: d.equipment!,
             dumbbells: d.dumbbells,
+            dumbbellKind: d.dumbbellKind,
+            plates: d.plates,
             daysPerWeek: d.daysPerWeek!,
           );
         case ProfileSections.conditions:

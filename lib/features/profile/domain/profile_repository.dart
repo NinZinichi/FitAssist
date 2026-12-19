@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../../core/utils/dumbbell_plates.dart';
 import '../../onboarding/domain/sign_up_draft.dart';
 import 'user_profile.dart';
 
@@ -42,6 +43,8 @@ abstract class ProfileRepository {
     required String level,
     required String equipment,
     required List<double> dumbbells,
+    String? dumbbellKind,
+    List<Plate> plates = const [],
     required int daysPerWeek,
   });
 

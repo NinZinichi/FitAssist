@@ -15,7 +15,10 @@ class SupabaseOnboardingRepository implements OnboardingRepository {
 
   @override
   Future<void> saveAnswers(SignUpDraft d) => _run(() async {
-    final dumbbells = d.equipment == Equipments.dumbbells
+    final hasDumbbells = d.equipment == Equipments.dumbbells;
+    final adjustable =
+        hasDumbbells && d.dumbbellKind == DumbbellKinds.adjustable;
+    final dumbbells = hasDumbbells && !adjustable
         ? d.dumbbells
         : const <double>[];
     await _client.rpc<dynamic>(
@@ -29,6 +32,12 @@ class SupabaseOnboardingRepository implements OnboardingRepository {
         'p_fitness_level': d.fitnessLevel,
         'p_equipment': d.equipment,
         'p_dumbbell_weights_kg': dumbbells,
+        'p_dumbbell_kind': hasDumbbells
+            ? (adjustable ? DumbbellKinds.adjustable : DumbbellKinds.fixed)
+            : null,
+        'p_dumbbell_plates': adjustable
+            ? [for (final p in d.plates) p.toJson()]
+            : const [],
         'p_days_per_week': d.daysPerWeek,
         'p_goal': d.goal,
         'p_pain_areas': d.noPain ? const <String>[] : d.painAreas.toList(),

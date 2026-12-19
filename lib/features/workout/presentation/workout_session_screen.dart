@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/dumbbell_plates.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/gradient_text.dart';
 import '../../../core/widgets/secondary_button.dart';
@@ -452,30 +453,58 @@ class _SetView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  const Text(
-                    'Tap a weight to change it any time.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.textFaint, fontSize: 12),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final w in s.dumbbells)
-                        SizedBox(
-                          width: 84,
-                          child: PillChoice(
-                            key: Key('kg-${BodyMath.trim1(w)}'),
-                            label: '${BodyMath.trim1(w)} kg',
-                            height: 42,
-                            selected: w == kg,
-                            onTap: () => controller.update((s) => s.setKg(w)),
+                  if (s.adjustable) ...[
+                    // Adjustable dumbbells: the plates on each end
+                    // (Allen, 2026-12-19; only plates count).
+                    Text(
+                      'Each end: ${DumbbellPlates.endText(s.platesFor(s.step) ?? const [])}',
+                      key: const Key('plates-line'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Tap − or + to change the weight any time.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textFaint,
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _PlateStepper(session: s, controller: controller, kg: kg),
+                  ] else ...[
+                    const Text(
+                      'Tap a weight to change it any time.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textFaint,
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final w in s.optionsFor(line))
+                          SizedBox(
+                            width: 84,
+                            child: PillChoice(
+                              key: Key('kg-${BodyMath.trim1(w)}'),
+                              label: '${BodyMath.trim1(w)} kg',
+                              height: 42,
+                              selected: w == kg,
+                              onTap: () => controller.update((s) => s.setKg(w)),
+                            ),
                           ),
-                        ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                 ],
               ],
             ),
@@ -778,6 +807,55 @@ class _CompleteView extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Adjustable dumbbells: − / + steps through every weight the plates can
+/// make for this exercise (lightest first).
+class _PlateStepper extends StatelessWidget {
+  const _PlateStepper({
+    required this.session,
+    required this.controller,
+    required this.kg,
+  });
+  final WorkoutSession session;
+  final WorkoutController controller;
+  final double kg;
+
+  @override
+  Widget build(BuildContext context) {
+    final options = session.optionsFor(session.step.line);
+    final i = options.indexOf(kg);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _RoundButton(
+          key: const Key('kg-down'),
+          icon: Icons.remove,
+          label: 'Lighter',
+          onTap: i > 0
+              ? () => controller.update((s) => s.setKg(options[i - 1]))
+              : null,
+        ),
+        SizedBox(
+          width: 120,
+          child: Text(
+            '${DumbbellPlates.kg(kg)} kg',
+            key: const Key('kg-value'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          ),
+        ),
+        _RoundButton(
+          key: const Key('kg-up'),
+          icon: Icons.add,
+          label: 'Heavier',
+          onTap: i >= 0 && i < options.length - 1
+              ? () => controller.update((s) => s.setKg(options[i + 1]))
+              : null,
+        ),
+      ],
     );
   }
 }

@@ -118,7 +118,7 @@ begin
 
   update public.profiles set sex = 'female', birthdate = (today - interval '30 years')::date, height_cm = 160,
     activity_factor = 1.375, goal = 'general_fitness', fitness_level = 'intermediate', equipment = 'dumbbells',
-    dumbbell_weights_kg = '{5,10}', days_per_week = 4
+    dumbbell_kind = 'fixed', dumbbell_weights_kg = '{5,10}', days_per_week = 4
   where id = ub;
   update public.profiles set sex = 'male', birthdate = (today - interval '28 years')::date, height_cm = 175,
     activity_factor = 1.725, goal = 'muscle_gain', fitness_level = 'advanced', equipment = 'bodyweight', days_per_week = 7
@@ -345,9 +345,9 @@ begin
   exception when others then msg := sqlerrm;
   end;
   -- Changing equipment keeps the place (Day 3 rest, so Day 4 from d0+3).
-  update public.profiles set equipment = 'bodyweight' where id = ub;
+  update public.profiles set equipment = 'bodyweight', dumbbell_kind = null, dumbbell_weights_kg = '{}' where id = ub;
   select program_day, program_day_from into pd, pf from public.profiles where id = ub;
-  update public.profiles set equipment = 'dumbbells' where id = ub;
+  update public.profiles set equipment = 'dumbbells', dumbbell_kind = 'fixed', dumbbell_weights_kg = '{5,10}' where id = ub;
   execute 'reset role';
   insert into test_results(test, pass, note) values ('Day 2 Routine 2 with own dumbbells is saved', msg = 'saved', msg);
   insert into test_results(test, pass, note) values ('Changing equipment keeps the place (Day 4)',

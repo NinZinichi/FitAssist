@@ -139,6 +139,7 @@ class WorkoutController extends ChangeNotifier {
       order: order,
       startedAt: now().toUtc(),
       dumbbells: program.dumbbells,
+      plates: program.plates,
       lastUsedKg: last,
     );
     await _persist();

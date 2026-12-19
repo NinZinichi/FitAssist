@@ -1,3 +1,4 @@
+import '../../../core/utils/dumbbell_plates.dart';
 import '../../../core/utils/ph_date.dart';
 import '../../auth/domain/contact_number.dart';
 import '../../onboarding/domain/body_math.dart';
@@ -21,7 +22,9 @@ class UserProfile {
     this.activityFactor,
     this.fitnessLevel,
     this.equipment,
+    this.dumbbellKind,
     this.dumbbells = const [],
+    this.plates = const [],
     this.daysPerWeek,
     this.goal,
     this.painAreas = const {},
@@ -49,6 +52,12 @@ class UserProfile {
   final String? fitnessLevel;
   final String? equipment;
   final List<double> dumbbells;
+
+  /// fixed or adjustable (DumbbellKinds); null without dumbbells.
+  final String? dumbbellKind;
+
+  /// Adjustable dumbbells: the plates owned.
+  final List<Plate> plates;
   final int? daysPerWeek;
   final String? goal;
   final Set<String> painAreas;
@@ -117,7 +126,11 @@ class UserProfile {
     if (daysPerWeek != null) '$daysPerWeek Days / Week',
   ].join(' • ');
 
-  String get dumbbellsLine => '${dumbbells.map(kgText).join(', ')} kg';
+  String get dumbbellsLine => DumbbellPlates.ownedText(
+    adjustable: dumbbellKind == DumbbellKinds.adjustable,
+    weights: dumbbells,
+    plates: plates,
+  );
 
   /// "1 Pain area • 2 Allergies", or "None".
   String get conditionsLine {
@@ -148,7 +161,9 @@ class UserProfile {
       ..activityFactor = activityFactor
       ..fitnessLevel = fitnessLevel
       ..equipment = equipment
+      ..dumbbellKind = dumbbellKind
       ..dumbbells = [...dumbbells]
+      ..plates = [...plates]
       ..daysPerWeek = daysPerWeek
       ..goal = goal
       ..painAreas = {...painAreas}

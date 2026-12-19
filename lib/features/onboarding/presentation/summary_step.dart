@@ -10,6 +10,7 @@ import '../../../core/widgets/step_progress.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../auth/presentation/verify_code_screen.dart';
 import '../../auth/presentation/widgets/auth_page.dart';
+import '../../../core/utils/dumbbell_plates.dart';
 import '../domain/body_math.dart';
 import '../domain/onboarding_options.dart';
 import '../domain/sign_up_draft.dart';
@@ -163,7 +164,14 @@ class _SummaryStepState extends State<SummaryStep> {
               ),
               if (dumbbells) ...[
                 const Divider(height: 28),
-                _Line('Dumbbells', '${d.dumbbells.map(kgText).join(', ')} kg'),
+                _Line(
+                  'Dumbbells',
+                  DumbbellPlates.ownedText(
+                    adjustable: d.dumbbellKind == DumbbellKinds.adjustable,
+                    weights: d.dumbbells,
+                    plates: d.plates,
+                  ),
+                ),
               ],
               const Divider(height: 28),
               _Line('Primary Goal', labelOf(Goals.all, d.goal)),

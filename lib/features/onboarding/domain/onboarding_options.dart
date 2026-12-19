@@ -59,6 +59,17 @@ abstract final class Equipments {
   ];
 }
 
+/// Fixed dumbbells (one weight each) or adjustable ones (plates on a
+/// handle; only the plates count). Allen, 2026-12-19.
+abstract final class DumbbellKinds {
+  static const fixed = 'fixed';
+  static const adjustable = 'adjustable';
+  static const all = [
+    Choice(fixed, 'Fixed weights'),
+    Choice(adjustable, 'Adjustable (plates)'),
+  ];
+}
+
 /// Quick picks for "which dumbbells do you own" (kg). Users can add others.
 abstract final class DumbbellWeights {
   static const quickPicks = [1.0, 2.0, 3.0, 5.0, 8.0, 10.0, 12.0, 15.0, 20.0];

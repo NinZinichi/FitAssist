@@ -1,3 +1,4 @@
+import '../../../core/utils/dumbbell_plates.dart';
 import 'workout_models.dart';
 import 'workout_rules.dart';
 
@@ -31,6 +32,7 @@ class WorkoutSession {
     required this.order,
     required this.startedAt,
     this.dumbbells = const [],
+    this.plates = const [],
     Map<int, double>? lastUsedKg,
     this.stepIndex = 0,
     this.phase = SessionPhase.set,
@@ -62,6 +64,24 @@ class WorkoutSession {
   /// Real start: when the first set opened.
   final DateTime startedAt;
   final List<double> dumbbells;
+
+  /// Adjustable dumbbells: the plates owned (empty = fixed dumbbells).
+  final List<Plate> plates;
+
+  bool get adjustable => plates.isNotEmpty;
+
+  /// Weights that can be picked on [line] (kg), lightest first: the own
+  /// dumbbells, or every weight the plates make for this many dumbbells.
+  List<double> optionsFor(RoutineLine line) => adjustable
+      ? DumbbellPlates.weights(plates, line.dumbbellCount ?? 1)
+      : dumbbells;
+
+  /// Adjustable: the plates on one end for set [s], e.g. [2, 1.25].
+  List<double>? platesFor(SessionStep s) {
+    final kg = kgFor(s);
+    if (!adjustable || kg == null) return null;
+    return DumbbellPlates.perEnd(plates, s.line.dumbbellCount ?? 1, kg);
+  }
 
   /// Dumbbell used last time per exercise id.
   final Map<int, double> lastUsedKg;
@@ -111,7 +131,7 @@ class WorkoutSession {
       if (before != null) return before;
     }
     return WorkoutRules.defaultDumbbell(
-      dumbbells,
+      optionsFor(s.line),
       lastUsedKg[s.line.exerciseId],
     );
   }
@@ -127,7 +147,7 @@ class WorkoutSession {
   }
 
   void setKg(double kg) {
-    if (dumbbells.contains(kg)) kgs[step.key] = kg;
+    if (optionsFor(step.line).contains(kg)) kgs[step.key] = kg;
   }
 
   // ---------- holds ----------
@@ -244,6 +264,7 @@ class WorkoutSession {
           'routine_exercise_id': s.line.id,
           'actual_value': values[s.key],
           'dumbbell_kg': s.line.usesDumbbell ? kgs[s.key] : null,
+          if (adjustable && s.line.usesDumbbell) 'plates_per_end': platesFor(s),
         },
   ];
 
@@ -254,6 +275,7 @@ class WorkoutSession {
     'order': order,
     'started_at': startedAt.toUtc().toIso8601String(),
     'dumbbells': dumbbells,
+    'plates': [for (final p in plates) p.toJson()],
     'last_used_kg': {for (final e in lastUsedKg.entries) '${e.key}': e.value},
     'step_index': stepIndex,
     'phase': phase.name,
@@ -280,6 +302,10 @@ class WorkoutSession {
       dumbbells: [
         for (final d in (j['dumbbells'] as List? ?? const []))
           (d as num).toDouble(),
+      ],
+      plates: [
+        for (final p in (j['plates'] as List? ?? const []))
+          Plate.fromJson((p as Map).cast<String, Object?>()),
       ],
       lastUsedKg: {
         for (final e in ((j['last_used_kg'] as Map?) ?? const {}).entries)

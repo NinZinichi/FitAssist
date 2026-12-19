@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/dumbbell_plates.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../../onboarding/domain/body_math.dart';
 import '../../../onboarding/domain/onboarding_options.dart';
@@ -19,7 +20,7 @@ String kcalText(double kcal) => _whole.format(kcal.round());
 /// "2 dumbbells · 5 kg" / "1 dumbbell · 5 kg": the weight is always per
 /// dumbbell (Allen, 2026-12-19: no "each"). Without a count: "5 kg".
 String dumbbellText(int? count, double kg) {
-  final w = '${BodyMath.trim1(kg)} kg';
+  final w = '${DumbbellPlates.kg(kg)} kg';
   if (count == null) return w;
   return '$count ${count == 1 ? 'dumbbell' : 'dumbbells'} · $w';
 }
@@ -426,7 +427,7 @@ class _WorkoutDetailsState extends State<_WorkoutDetails> {
                     ? '${s.value} $unit'
                     : '${s.value} $unit · '
                           '${s.dumbbellCount == null ? '' : '${s.dumbbellCount} × '}'
-                          '${BodyMath.trim1(s.dumbbellKg!)} kg',
+                          '${DumbbellPlates.kg(s.dumbbellKg!)} kg',
               )
               .join(', ')
         : '${g.map((s) => s.value).join(', ')} $unit';

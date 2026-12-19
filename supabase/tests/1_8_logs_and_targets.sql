@@ -52,7 +52,7 @@ begin
 
   -- TEST B: female, 30 y, 170 cm, 45 kg (BMI 15.6), activity 1.725, fat loss, advanced dumbbells.
   update public.profiles set sex = 'female', birthdate = (today - interval '30 years')::date, height_cm = 170,
-    activity_factor = 1.725, goal = 'fat_loss', fitness_level = 'advanced', equipment = 'dumbbells', dumbbell_weights_kg = '{5,10}' where id = ub;
+    activity_factor = 1.725, goal = 'fat_loss', fitness_level = 'advanced', equipment = 'dumbbells', dumbbell_kind = 'fixed', dumbbell_weights_kg = '{5,10}' where id = ub;
   insert into public.body_weights (user_id, weight_kg, recorded_on) values (ub, 45, today);
 
   -- ================= DAILY TARGETS =================

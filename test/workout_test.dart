@@ -1040,6 +1040,49 @@ void main() {
       expect(textOf(tester, const Key('dumbbell-line')), '2 dumbbells · 5 kg');
     });
 
+    testWidgets('Adjustable dumbbells: − / + through the plate weights', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository()..signedIn = true;
+      final repo = FakeWorkoutRepository(
+        program: TestRoutines.dumbbellProgram(
+          plates: const [Plate(2, 4), Plate(1.25, 4)],
+        ),
+      );
+      await startApp(
+        tester,
+        auth: auth,
+        workout: repo,
+        workoutClock: FakeClock(wednesdayMorning()),
+      );
+      await tapKey(tester, const Key('start-workout'));
+      await tapKey(tester, const Key('preview-start'));
+      // TEST Curl uses 2 dumbbells: 4 ends, one plate of each size per end.
+      expect(
+        textOf(tester, const Key('dumbbell-line')),
+        '2 dumbbells · 2.5 kg',
+      );
+      expect(textOf(tester, const Key('plates-line')), 'Each end: 1.25 kg');
+      expect(find.byKey(const Key('kg-5')), findsNothing); // no fixed pills
+      await tapNow(tester, const Key('kg-up'));
+      expect(textOf(tester, const Key('kg-value')), '4 kg');
+      expect(textOf(tester, const Key('plates-line')), 'Each end: 2 kg');
+      await tapNow(tester, const Key('kg-up'));
+      expect(
+        textOf(tester, const Key('dumbbell-line')),
+        '2 dumbbells · 6.5 kg',
+      );
+      expect(
+        textOf(tester, const Key('plates-line')),
+        'Each end: 2 kg + 1.25 kg',
+      );
+      // 6.5 kg is the heaviest: + does nothing now.
+      await tapNow(tester, const Key('kg-up'));
+      expect(textOf(tester, const Key('kg-value')), '6.5 kg');
+      await tapNow(tester, const Key('kg-down'));
+      expect(textOf(tester, const Key('kg-value')), '4 kg');
+    });
+
     test('Dumbbell labels: count + weight per dumbbell, no "each"', () {
       expect(dumbbellText(2, 5), '2 dumbbells · 5 kg');
       expect(dumbbellText(1, 7.5), '1 dumbbell · 7.5 kg');

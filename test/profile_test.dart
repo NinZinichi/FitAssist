@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:fitassist/core/utils/dumbbell_plates.dart';
 import 'package:fitassist/core/utils/ph_date.dart';
 import 'package:fitassist/features/auth/domain/auth_repository.dart';
 import 'package:fitassist/features/auth/domain/pin_lock.dart';
@@ -295,6 +296,34 @@ void main() {
       expect(find.text('Change days per week?'), findsNothing);
       expect(repo.profile.equipment, 'dumbbells');
       expect(repo.profile.dumbbells, [5]);
+    });
+
+    testWidgets('Adjustable dumbbells: plates and pieces are saved', (
+      tester,
+    ) async {
+      final repo = await openHome(tester);
+      await openProfile(tester);
+      await tapKey(tester, const Key('row-fitness'));
+      await tapText(tester, 'Bodyweight + Dumbbells');
+      await tapKey(tester, const Key('kind-adjustable'));
+      await tapText(tester, 'Save Changes');
+      // No plates yet: not saved.
+      expect(find.text('Add the plates you own'), findsWidgets);
+      await tapKey(tester, const Key('plate-2'));
+      await tapKey(tester, const Key('plate-1.25'));
+      expect(textOf(tester, const Key('plate-count-2')), '4 pieces');
+      expect(
+        textOf(tester, const Key('plates-two')),
+        'Two dumbbells: 2.5 to 6.5 kg (3 weights)',
+      );
+      await tapKey(tester, const Key('plate-more-2'));
+      expect(textOf(tester, const Key('plate-count-2')), '5 pieces');
+      await tapText(tester, 'Save Changes');
+      expect(repo.profile.equipment, 'dumbbells');
+      expect(repo.profile.dumbbellKind, 'adjustable');
+      expect(repo.profile.plates, const [Plate(2, 5), Plate(1.25, 4)]);
+      expect(repo.profile.dumbbells, isEmpty);
+      expect(repo.profile.dumbbellsLine, 'Adjustable: 2 kg × 5, 1.25 kg × 4');
     });
 
     testWidgets('Conditions: "None" grays out the others; saves', (

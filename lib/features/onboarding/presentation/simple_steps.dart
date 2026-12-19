@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../domain/onboarding_options.dart';
+import 'plates_panel.dart';
 import 'step_host.dart';
 import 'onboarding_frame.dart';
 import 'widgets/choice_widgets.dart';
@@ -116,80 +117,110 @@ class _FitnessStepState extends State<FitnessStep> {
                   height: 56,
                   fontSize: 13.5,
                   selected: d.equipment == e.value,
-                  onTap: () => flow.edit((d) => d.equipment = e.value),
+                  onTap: () => flow.edit((d) {
+                    d.equipment = e.value;
+                    if (e.value == Equipments.dumbbells) {
+                      d.dumbbellKind ??= DumbbellKinds.fixed;
+                    }
+                  }),
                 ),
               ),
             ],
           ],
         ),
         if (dumbbells) ...[
-          const SizedBox(height: 16),
-          Panel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SectionLabel('Your Dumbbells'),
-                const SizedBox(height: 4),
-                const Text(
-                  'Weight of one dumbbell. Tap every weight you own.',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final w in [...DumbbellWeights.quickPicks, ...extra])
-                      PillChoice(
-                        key: Key('dumbbell-${_kg(w)}'),
-                        label: '${_kg(w)} kg',
-                        height: 38,
-                        fontSize: 13,
-                        selected: d.dumbbells.contains(w),
-                        onTap: () => _toggle(w),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const Key('dumbbell-custom'),
-                        controller: _custom,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: 'Other weight, e.g. 7.5',
-                          isDense: true,
-                          errorText: _customError,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 13,
-                          ),
-                        ),
-                        onSubmitted: (_) => _addCustom(),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      height: 46,
-                      child: OutlinedButton(
-                        key: const Key('dumbbell-add'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(72, 46),
-                        ),
-                        onPressed: _addCustom,
-                        child: const Text('Add'),
-                      ),
-                    ),
-                  ],
+          const SizedBox(height: 12),
+          // Fixed or adjustable dumbbells (Allen, 2026-12-19).
+          Row(
+            children: [
+              for (final k in DumbbellKinds.all) ...[
+                if (k != DumbbellKinds.all.first) const SizedBox(width: 10),
+                Expanded(
+                  child: PillChoice(
+                    key: Key('kind-${k.value}'),
+                    label: k.label,
+                    height: 44,
+                    fontSize: 13,
+                    selected: d.dumbbellKind == k.value,
+                    onTap: () => flow.edit((d) => d.dumbbellKind = k.value),
+                  ),
                 ),
               ],
-            ),
+            ],
           ),
+          const SizedBox(height: 12),
+          if (d.dumbbellKind == DumbbellKinds.adjustable)
+            PlatesPanel(flow: flow)
+          else
+            Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionLabel('Your Dumbbells'),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Weight of one dumbbell. Tap every weight you own.',
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final w in [...DumbbellWeights.quickPicks, ...extra])
+                        PillChoice(
+                          key: Key('dumbbell-${_kg(w)}'),
+                          label: '${_kg(w)} kg',
+                          height: 38,
+                          fontSize: 13,
+                          selected: d.dumbbells.contains(w),
+                          onTap: () => _toggle(w),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          key: const Key('dumbbell-custom'),
+                          controller: _custom,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Other weight, e.g. 7.5',
+                            isDense: true,
+                            errorText: _customError,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 13,
+                            ),
+                          ),
+                          onSubmitted: (_) => _addCustom(),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        height: 46,
+                        child: OutlinedButton(
+                          key: const Key('dumbbell-add'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(72, 46),
+                          ),
+                          onPressed: _addCustom,
+                          child: const Text('Add'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
         ],
         const SizedBox(height: 20),
         const SectionLabel('Weekly Schedule Availability'),
