@@ -205,7 +205,7 @@ class _MacroText extends StatelessWidget {
   );
 }
 
-/// Today's food log with "+".
+/// Today's food log with "+"; only the 3 newest foods (the rest are in View Log).
 class _FoodLogCard extends StatelessWidget {
   const _FoodLogCard({required this.controller});
   final NutritionController controller;
@@ -216,6 +216,7 @@ class _FoodLogCard extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final logs = controller.todayLogs;
+        const shown = 3;
         return InfoCard(
           key: const Key('food-log-card'),
           padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
@@ -271,12 +272,29 @@ class _FoodLogCard extends StatelessWidget {
                     style: TextStyle(color: AppColors.textMuted, fontSize: 13),
                   ),
                 )
-              else
-                for (final l in logs)
+              else ...[
+                // Only the 3 newest foods (Allen, 2026-12-19); the rest are
+                // in View Log.
+                for (final l in logs.reversed.take(shown))
                   FoodLogRow(
                     log: l,
                     onTap: () => context.push(AppRoutes.foodLog, extra: l),
                   ),
+                if (logs.length > shown)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, left: 2),
+                    child: Text(
+                      '${logs.length - shown} more '
+                      '${logs.length - shown == 1 ? 'food' : 'foods'} today. '
+                      'Tap View Log to see all.',
+                      key: const Key('food-log-more'),
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ),
+              ],
             ],
           ),
         );

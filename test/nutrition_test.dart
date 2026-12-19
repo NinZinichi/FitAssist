@@ -418,6 +418,68 @@ void main() {
     });
   });
 
+  group('Food Log card', () {
+    testWidgets('Shows only the 3 newest foods; the rest are in View Log', (
+      tester,
+    ) async {
+      final ids = <int>[];
+      await _open(
+        tester,
+        setUp: (r) {
+          for (var i = 0; i < 5; i++) {
+            ids.add(r.seed(TestFoods.banana, _wed, grams: 100.0 + i).id);
+          }
+        },
+      );
+      final card = find.byKey(const Key('food-log-card'));
+      Finder row(int id) =>
+          find.descendant(of: card, matching: find.byKey(Key('food-log-$id')));
+      // Newest first: the last 3 logged.
+      for (final id in ids.sublist(2)) {
+        expect(row(id), findsOneWidget);
+      }
+      for (final id in ids.sublist(0, 2)) {
+        expect(row(id), findsNothing);
+      }
+      expect(
+        tester.getTopLeft(row(ids[4])).dy,
+        lessThan(tester.getTopLeft(row(ids[2])).dy),
+      );
+      expect(
+        _text(tester, const Key('food-log-more')),
+        '2 more foods today. Tap View Log to see all.',
+      );
+
+      // View Log still lists all 5 (the button is below the cards).
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('open-view-log')),
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('meals-screen')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tapKey(tester, const Key('open-view-log'));
+      for (final id in ids) {
+        expect(find.byKey(Key('food-log-$id')), findsOneWidget);
+      }
+    });
+
+    testWidgets('3 foods or fewer: no "more" line', (tester) async {
+      await _open(
+        tester,
+        setUp: (r) {
+          for (var i = 0; i < 3; i++) {
+            r.seed(TestFoods.banana, _wed, grams: 100);
+          }
+        },
+      );
+      expect(find.byKey(const Key('food-log-more')), findsNothing);
+    });
+  });
+
   group('Allergen pills', () {
     Future<FakeNutritionRepository> openWithCustard(
       WidgetTester tester, {
