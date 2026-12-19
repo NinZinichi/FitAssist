@@ -291,6 +291,7 @@ class WorkoutLog {
     required this.date,
     required this.dayNumber,
     this.programDay,
+    this.workoutDay,
     required this.level,
     required this.equipment,
     this.routineTitle,
@@ -309,6 +310,13 @@ class WorkoutLog {
 
   /// Program day (1-7) this workout was (Allen, 2026-12-19).
   final int? programDay;
+
+  /// "Day N" of that day (rest days not counted), kept by the database.
+  final int? workoutDay;
+
+  /// "Day 4" (Allen, 2026-12-19), or "Routine 2" for a workout without one.
+  String get dayLabel =>
+      workoutDay == null ? 'Routine $dayNumber' : 'Day $workoutDay';
   final String level;
   final String equipment;
   final String? routineTitle;

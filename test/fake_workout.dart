@@ -230,6 +230,7 @@ class FakeWorkoutRepository implements WorkoutRepository {
       date: PhDate.today(start),
       dayNumber: dayNumber,
       programDay: program.programDay,
+      workoutDay: program.workoutNumber(program.programDay),
       level: program.level ?? 'beginner',
       equipment: equipment,
       startedAt: start,

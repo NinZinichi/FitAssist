@@ -170,6 +170,8 @@ begin
   insert into test_results(test, pass, note) values ('Skipped Day 3 waits: done 2 days late, it is still Day 3', ok, msg);
   insert into test_results(test, pass, note) values ('Then Day 4 rests the next day; Day 5 is from the day after',
     pd = 5 and pf = d0 + 6, 'Day ' || pd || ' from d0+' || (pf - d0));
+  insert into test_results(test, pass, note) values ('Program day 3 is saved as "Day 2" (rest days not counted; snapshot)',
+    logv.workout_day = 2, 'Day ' || coalesce(logv.workout_day::text, '-'));
 
   -- Day 5 started 23:50 and finished 00:10: counts for the day it was started.
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);

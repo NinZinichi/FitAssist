@@ -760,7 +760,7 @@ class _CompleteView extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'Routine ${log.dayNumber}'
+                '${log.dayLabel}'
                 '${log.routineTitle == null ? '' : ' • ${log.routineTitle}'}',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AppColors.textMuted),

@@ -137,6 +137,7 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
     date: PhDate.fromDb(r['logged_date'] as String),
     dayNumber: (r['day_number'] as num).toInt(),
     programDay: (r['program_day'] as num?)?.toInt(),
+    workoutDay: (r['workout_day'] as num?)?.toInt(),
     level: r['fitness_level'] as String,
     equipment: r['equipment'] as String,
     routineTitle: r['routine_title'] as String?,

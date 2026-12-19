@@ -356,7 +356,7 @@ class _WorkoutDetailsState extends State<_WorkoutDetails> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Routine ${log.dayNumber}',
+            log.dayLabel,
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
           ),
           if (log.routineTitle != null)

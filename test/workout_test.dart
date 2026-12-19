@@ -1153,6 +1153,9 @@ void main() {
       );
       await tapKey(tester, const Key('cal-day-14'));
       expect(find.byKey(const Key('workout-details')), findsOneWidget);
+      // "Day 1", not "Routine 1" (Allen, 2026-12-19).
+      expect(find.text('Day 1'), findsOneWidget);
+      expect(find.text('Routine 1'), findsNothing);
       expect(find.text('TEST Squat'), findsOneWidget);
       expect(find.text('10, 9 reps'), findsOneWidget);
       expect(find.text('105 kcal'), findsOneWidget);

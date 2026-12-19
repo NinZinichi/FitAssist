@@ -174,7 +174,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                 children: [
                                   Text(
                                     '${DateFormat('EEE, MMM d').format(l.date)}'
-                                    ' • Routine ${l.dayNumber}',
+                                    ' • ${l.dayLabel}',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
                                     ),
