@@ -11,6 +11,7 @@ import '../../../core/widgets/secondary_button.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../auth/presentation/widgets/auth_page.dart';
 import '../../onboarding/presentation/widgets/choice_widgets.dart';
+import '../../profile/data/profile_providers.dart';
 import '../../profile/presentation/profile_dialogs.dart';
 import '../data/nutrition_providers.dart';
 import '../domain/nutrition_controller.dart';
@@ -49,6 +50,9 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
   String? _error;
   String? _gramsError;
 
+  /// Allergen tags: from the food (new log) or looked up for an edit.
+  FoodAllergens _allergens = FoodAllergens.none;
+
   bool get _isEdit => widget.log != null;
   // A new log uses the food; an edit uses the log's saved copies.
   Food? get _food => widget.food;
@@ -59,11 +63,24 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
   double? get _cupGrams =>
       _food != null ? _food!.cupGrams : widget.log!.cupGrams;
 
+  // Tags are only a hint: if they cannot load, the screen works without them.
+  Future<void> _loadAllergens(int foodId) async {
+    try {
+      final a = await _controller.allergensOf(foodId);
+      if (mounted) setState(() => _allergens = a);
+    } on Object {
+      return;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _controller = ref.read(nutritionControllerProvider);
     final log = widget.log;
+    _allergens = widget.food?.allergens ?? FoodAllergens.none;
+    final foodId = log?.foodId;
+    if (log != null && foodId != null) _loadAllergens(foodId);
     _date = log?.date ?? _controller.today;
     _useCups = _cupGrams != null && (log == null || log.cups != null);
     _cups = log?.cups ?? 1;
@@ -238,6 +255,16 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
               color: AppColors.textMuted,
               fontStyle: FontStyle.italic,
             ),
+          ),
+        ],
+        if (!_allergens.isEmpty) ...[
+          const SizedBox(height: 8),
+          AllergenPills(
+            key: const Key('log-allergens'),
+            allergens: _allergens,
+            userAllergens:
+                ref.read(profileControllerProvider).profile?.allergens ??
+                const {},
           ),
         ],
         if (log != null && log.foodRemoved) ...[

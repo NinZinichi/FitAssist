@@ -18,6 +18,7 @@ class Food {
     this.sugarsG,
     this.sodiumMg,
     this.cupGrams,
+    this.allergens = FoodAllergens.none,
   });
 
   final int id;
@@ -39,6 +40,9 @@ class Food {
 
   /// Grams in one cup; only white rice A020 has one (formula 8).
   final double? cupGrams;
+
+  /// Allergen tags (food_allergens; SPEC section 5).
+  final FoodAllergens allergens;
 
   bool get usesCups => cupGrams != null;
 
@@ -190,4 +194,21 @@ class PeriodData {
     if (logged.isEmpty) return 0;
     return logged.fold<double>(0, (s, d) => s + d.kcal) / logged.length;
   }
+}
+
+/// A food's allergen tags (table food_allergens), as allergen codes
+/// (seafood, eggs, dairy, peanuts, soy_gluten) in the app's list order.
+/// No tag does not mean "safe", only that none is known (SPEC section 5).
+class FoodAllergens {
+  const FoodAllergens({this.contains = const [], this.mayContain = const []});
+
+  static const none = FoodAllergens();
+
+  /// The group or the name says it: "Contains" pill.
+  final List<String> contains;
+
+  /// Usually has it, recipes differ: "May contain" pill.
+  final List<String> mayContain;
+
+  bool get isEmpty => contains.isEmpty && mayContain.isEmpty;
 }

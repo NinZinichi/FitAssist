@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../onboarding/domain/onboarding_options.dart';
 import '../../../profile/domain/user_profile.dart';
 import '../../../profile/presentation/widgets/profile_widgets.dart';
 import '../../domain/nutrition_controller.dart';
@@ -730,6 +731,84 @@ class AddRoundButton extends StatelessWidget {
             height: 36,
             child: Icon(Icons.add, size: 22, color: AppColors.text),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A food's allergen tags (SPEC section 5): a "Contains" line and a
+/// "May contain" line, one pill per allergen. Pills are a yellow outline
+/// with yellow text (Allen, 2026-12-19); one that matches the user's own
+/// allergy is red with a ⚠. No tags: nothing is shown (that is not "safe").
+class AllergenPills extends StatelessWidget {
+  const AllergenPills({
+    super.key,
+    required this.allergens,
+    this.userAllergens = const {},
+  });
+
+  final FoodAllergens allergens;
+
+  /// The user's own allergy codes (profile).
+  final Set<String> userAllergens;
+
+  static String label(String code) {
+    for (final c in Allergens.all) {
+      if (c.value == code) return c.label;
+    }
+    return code;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (allergens.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (allergens.contains.isNotEmpty)
+          _line('Contains', 'contains', allergens.contains),
+        if (allergens.contains.isNotEmpty && allergens.mayContain.isNotEmpty)
+          const SizedBox(height: 4),
+        if (allergens.mayContain.isNotEmpty)
+          _line('May contain', 'may-contain', allergens.mayContain),
+      ],
+    );
+  }
+
+  Widget _line(String title, String key, List<String> codes) => Wrap(
+    key: Key('allergens-$key'),
+    spacing: 5,
+    runSpacing: 4,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      Text(
+        title,
+        style: const TextStyle(
+          color: AppColors.textMuted,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      for (final code in codes) _pill(code, userAllergens.contains(code)),
+    ],
+  );
+
+  Widget _pill(String code, bool mine) {
+    final color = mine ? AppColors.error : AppColors.allergen;
+    return Container(
+      key: Key('allergen-$code${mine ? '-mine' : ''}'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color, width: 1.2),
+      ),
+      child: Text(
+        '${mine ? '⚠ ' : ''}${label(code)}',
+        style: TextStyle(
+          color: color,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );

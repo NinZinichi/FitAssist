@@ -30,7 +30,10 @@ class FakeProfileRepository implements ProfileRepository {
   /// Weight saved per call to saveBody.
   final weightsSaved = <double>[];
 
-  static UserProfile juan({bool answered = true}) {
+  static UserProfile juan({
+    bool answered = true,
+    Set<String> allergens = const {},
+  }) {
     final today = PhDate.today();
     final birth = PhDate.day(today.year - 25, 1, 1);
     if (!answered) {
@@ -57,6 +60,7 @@ class FakeProfileRepository implements ProfileRepository {
       equipment: 'bodyweight',
       daysPerWeek: 4,
       goal: 'fat_loss',
+      allergens: allergens,
       onboardingCompleted: true,
     );
   }

@@ -49,6 +49,21 @@ abstract final class TestFoods {
     sodiumMg: 1,
   );
 
+  /// Has made-up allergen tags (not in [all], so other tests do not change).
+  static const custard = Food(
+    id: 4,
+    name: 'TEST Custard, baked',
+    altName: 'TEST Leche flan',
+    kcal: 150,
+    proteinG: 5,
+    fatG: 6,
+    carbsG: 20,
+    allergens: FoodAllergens(
+      contains: ['eggs', 'dairy'],
+      mayContain: ['soy_gluten'],
+    ),
+  );
+
   static const all = [rice, chicken, banana];
 }
 
@@ -148,6 +163,15 @@ class FakeNutritionRepository implements NutritionRepository {
       if (out.length == 10) break;
     }
     return out;
+  }
+
+  @override
+  Future<FoodAllergens> foodAllergens(int foodId) async {
+    _check('allergens');
+    for (final f in foods) {
+      if (f.id == foodId) return f.allergens;
+    }
+    return FoodAllergens.none;
   }
 
   @override

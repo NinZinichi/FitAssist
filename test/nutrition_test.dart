@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:fitassist/core/theme/app_colors.dart';
 import 'package:fitassist/core/utils/ph_date.dart';
 import 'package:fitassist/features/auth/domain/auth_repository.dart';
 import 'package:fitassist/features/nutrition/domain/nutrition_controller.dart';
@@ -11,6 +12,7 @@ import 'package:fitassist/features/profile/domain/user_profile.dart';
 import 'app_test_helpers.dart';
 import 'fake_auth_repository.dart';
 import 'fake_nutrition.dart';
+import 'fake_profile.dart';
 import 'fake_workout.dart';
 
 /// Wednesday 2026-12-16 in the Philippines; the week is Sun 13 – Sat 19.
@@ -30,6 +32,7 @@ Future<(FakeNutritionRepository, FakeClock)> _open(
   WidgetTester tester, {
   void Function(FakeNutritionRepository repo)? setUp,
   bool meals = true,
+  Set<String> allergies = const {},
 }) async {
   final clock = FakeClock(wednesdayMorning());
   final repo = FakeNutritionRepository(
@@ -38,7 +41,16 @@ Future<(FakeNutritionRepository, FakeClock)> _open(
   );
   setUp?.call(repo);
   final auth = FakeAuthRepository()..signedIn = true;
-  await startApp(tester, auth: auth, workoutClock: clock, nutrition: repo);
+  await startApp(
+    tester,
+    auth: auth,
+    workoutClock: clock,
+    nutrition: repo,
+    profile: FakeProfileRepository(
+      auth: auth,
+      profile: FakeProfileRepository.juan(allergens: allergies),
+    ),
+  );
   if (meals) await tapKey(tester, const Key('tab-meals'));
   return (repo, clock);
 }
@@ -403,6 +415,122 @@ void main() {
       repo.offline = false;
       await tapKey(tester, const Key('save-food-log'));
       expect(repo.logs, hasLength(1));
+    });
+  });
+
+  group('Allergen pills', () {
+    Future<FakeNutritionRepository> openWithCustard(
+      WidgetTester tester, {
+      Set<String> allergies = const {},
+      void Function(FakeNutritionRepository r)? setUp,
+    }) async {
+      final (repo, _) = await _open(
+        tester,
+        allergies: allergies,
+        setUp: (r) {
+          r.foods.add(TestFoods.custard);
+          setUp?.call(r);
+        },
+      );
+      return repo;
+    }
+
+    Finder inside(Key parent, Key child) =>
+        find.descendant(of: find.byKey(parent), matching: find.byKey(child));
+
+    testWidgets('Search: "Contains" and "May contain" lines, yellow pills', (
+      tester,
+    ) async {
+      await openWithCustard(tester);
+      await tapKey(tester, const Key('add-food'));
+      await _search(tester, 'custard');
+      const row = Key('food-4');
+      expect(inside(row, const Key('allergens-contains')), findsOneWidget);
+      expect(inside(row, const Key('allergen-eggs')), findsOneWidget);
+      expect(inside(row, const Key('allergen-dairy')), findsOneWidget);
+      expect(inside(row, const Key('allergens-may-contain')), findsOneWidget);
+      expect(inside(row, const Key('allergen-soy_gluten')), findsOneWidget);
+      expect(find.text('Contains'), findsOneWidget);
+      expect(find.text('May contain'), findsOneWidget);
+      expect(find.text('Soy / Gluten'), findsOneWidget);
+
+      // Yellow outline and yellow text; nothing red without an allergy.
+      final box = tester.widget<Container>(
+        find.byKey(const Key('allergen-eggs')),
+      );
+      final border = (box.decoration! as BoxDecoration).border! as Border;
+      expect(border.top.color, AppColors.allergen);
+      expect(
+        tester.widget<Text>(find.text('Eggs')).style!.color,
+        AppColors.allergen,
+      );
+      expect(find.textContaining('⚠'), findsNothing);
+    });
+
+    testWidgets('A food with no tags shows no pills (not "safe")', (
+      tester,
+    ) async {
+      await openWithCustard(tester);
+      await tapKey(tester, const Key('add-food'));
+      await _search(tester, 'banana');
+      expect(find.text('TEST Banana, ripe'), findsOneWidget);
+      expect(find.text('Contains'), findsNothing);
+      expect(find.text('May contain'), findsNothing);
+      expect(find.textContaining('safe'), findsNothing);
+    });
+
+    testWidgets('My own allergy: red pill with ⚠, the others stay yellow', (
+      tester,
+    ) async {
+      await openWithCustard(tester, allergies: {'eggs'});
+      await tapKey(tester, const Key('add-food'));
+      await _search(tester, 'custard');
+      expect(find.byKey(const Key('allergen-eggs-mine')), findsOneWidget);
+      expect(find.byKey(const Key('allergen-eggs')), findsNothing);
+      final mine = tester.widget<Text>(find.text('⚠ Eggs'));
+      expect(mine.style!.color, AppColors.error);
+      expect(
+        tester.widget<Text>(find.text('Dairy')).style!.color,
+        AppColors.allergen,
+      );
+
+      // The log screen shows the same pills.
+      await tapText(tester, 'TEST Custard, baked');
+      expect(find.byKey(const Key('log-allergens')), findsOneWidget);
+      expect(find.text('⚠ Eggs'), findsOneWidget);
+      expect(find.text('Dairy'), findsOneWidget);
+    });
+
+    testWidgets('Editing a log looks up the food\'s pills', (tester) async {
+      late FoodLog log;
+      final repo = await openWithCustard(
+        tester,
+        allergies: {'dairy'},
+        setUp: (r) => log = r.seed(TestFoods.custard, _wed, grams: 100),
+      );
+      await tapKey(tester, Key('food-log-${log.id}'));
+      expect(find.text('Edit Food Log'), findsOneWidget);
+      expect(repo.calls, contains('allergens'));
+      expect(find.text('⚠ Dairy'), findsOneWidget);
+      expect(find.text('Eggs'), findsOneWidget);
+    });
+
+    testWidgets('Pills that cannot load: the edit screen still works', (
+      tester,
+    ) async {
+      late FoodLog log;
+      final repo = await openWithCustard(
+        tester,
+        setUp: (r) => log = r.seed(TestFoods.custard, _wed, grams: 100),
+      );
+      repo.offline = true;
+      await tapKey(tester, Key('food-log-${log.id}'));
+      expect(find.text('Edit Food Log'), findsOneWidget);
+      expect(find.byKey(const Key('log-allergens')), findsNothing);
+      repo.offline = false;
+      await type(tester, 'grams', '120');
+      await tapKey(tester, const Key('save-food-log'));
+      expect(repo.logs.single.grams, 120);
     });
   });
 

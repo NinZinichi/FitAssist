@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/back_pill.dart';
 import '../../../core/widgets/gradient_text.dart';
 import '../../auth/domain/auth_repository.dart';
+import '../../profile/data/profile_providers.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
 import '../data/nutrition_providers.dart';
 import '../domain/nutrition_models.dart';
@@ -205,6 +206,8 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
               ? 'Type at least 2 letters to search. Foods you log will show '
                     'here next time.'
               : 'Recent foods');
+    final mine =
+        ref.read(profileControllerProvider).profile?.allergens ?? const {};
     return ListView(
       key: const Key('search-results'),
       padding: const EdgeInsets.only(bottom: 24),
@@ -224,7 +227,11 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
         for (final f in foods)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: FoodResultTile(food: f, onTap: () => _pick(f)),
+            child: FoodResultTile(
+              food: f,
+              userAllergens: mine,
+              onTap: () => _pick(f),
+            ),
           ),
       ],
     );
@@ -234,9 +241,17 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
 /// One search result: name, Filipino name, "129 kcal / 100 g" (and
 /// "200 kcal / cup" for rice A020).
 class FoodResultTile extends StatelessWidget {
-  const FoodResultTile({super.key, required this.food, required this.onTap});
+  const FoodResultTile({
+    super.key,
+    required this.food,
+    required this.onTap,
+    this.userAllergens = const {},
+  });
   final Food food;
   final VoidCallback onTap;
+
+  /// The user's own allergy codes: those pills turn red.
+  final Set<String> userAllergens;
 
   @override
   Widget build(BuildContext context) {
@@ -281,6 +296,13 @@ class FoodResultTile extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+                if (!food.allergens.isEmpty) ...[
+                  const SizedBox(height: 6),
+                  AllergenPills(
+                    allergens: food.allergens,
+                    userAllergens: userAllergens,
+                  ),
+                ],
               ],
             ),
           ),

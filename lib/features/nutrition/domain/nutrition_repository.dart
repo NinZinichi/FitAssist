@@ -15,6 +15,9 @@ abstract class NutritionRepository {
   /// The user's last 10 different foods logged, newest first.
   Future<List<Food>> recentFoods();
 
+  /// One food's allergen tags (table food_allergens), for editing a log.
+  Future<FoodAllergens> foodAllergens(int foodId);
+
   /// The first day food can be logged: the Philippine date of sign-up.
   Future<DateTime?> firstLogDay();
 

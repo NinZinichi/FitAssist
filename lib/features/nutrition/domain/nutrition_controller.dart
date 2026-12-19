@@ -120,6 +120,8 @@ class NutritionController extends ChangeNotifier {
 
   Future<List<Food>> recent() => repo.recentFoods();
 
+  Future<FoodAllergens> allergensOf(int foodId) => repo.foodAllergens(foodId);
+
   Future<FoodLog> add({
     required Food food,
     required DateTime date,

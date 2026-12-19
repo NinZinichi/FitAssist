@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/ph_date.dart';
 import '../../auth/domain/auth_repository.dart';
+import '../../onboarding/domain/onboarding_options.dart';
 import '../../profile/domain/user_profile.dart';
 import '../domain/nutrition_models.dart';
 import '../domain/nutrition_repository.dart';
@@ -40,6 +41,31 @@ class SupabaseNutritionRepository implements NutritionRepository {
     final rows = await _client.rpc<List<dynamic>>('recent_foods');
     return [for (final r in rows) foodFromRow((r as Map).cast())];
   });
+
+  @override
+  Future<FoodAllergens> foodAllergens(int foodId) => _run(() async {
+    final rows = await _client
+        .from('food_allergens')
+        .select('allergen, certainty')
+        .eq('food_id', foodId);
+    return allergensFromRows([for (final r in rows) r]);
+  });
+
+  /// Rows of food_allergens, in the app's allergy list order.
+  static FoodAllergens allergensFromRows(List<Map<String, dynamic>> rows) {
+    final order = [for (final c in Allergens.all) c.value];
+    List<String> pick(String certainty) => [
+      for (final code in order)
+        if (rows.any(
+          (r) => r['allergen'] == code && r['certainty'] == certainty,
+        ))
+          code,
+    ];
+    return FoodAllergens(
+      contains: pick('contains'),
+      mayContain: pick('may_contain'),
+    );
+  }
 
   @override
   Future<DateTime?> firstLogDay() => _run(() async {
@@ -140,6 +166,9 @@ class SupabaseNutritionRepository implements NutritionRepository {
   static double _num(Object? v) => (v as num).toDouble();
   static double? _opt(Object? v) => (v as num?)?.toDouble();
 
+  static List<String> _codes(Object? v) =>
+      v == null ? const [] : [for (final c in v as List) c as String];
+
   static Food foodFromRow(Map<String, dynamic> r) => Food(
     id: (r['id'] as num).toInt(),
     fctId: r['fct_id'] as String?,
@@ -154,6 +183,10 @@ class SupabaseNutritionRepository implements NutritionRepository {
     sugarsG: _opt(r['sugars_g']),
     sodiumMg: _opt(r['sodium_mg']),
     cupGrams: _opt(r['cup_grams']),
+    allergens: FoodAllergens(
+      contains: _codes(r['contains_allergens']),
+      mayContain: _codes(r['may_contain_allergens']),
+    ),
   );
 
   static FoodLog logFromRow(Map<String, dynamic> r) => FoodLog(
