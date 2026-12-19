@@ -543,6 +543,37 @@ void main() {
       );
     });
 
+    testWidgets('View Log Day: the latest food is on top', (tester) async {
+      final ids = <int>[];
+      await _open(
+        tester,
+        setUp: (r) {
+          for (final minute in [8 * 60, 9 * 60 + 30, 7 * 60]) {
+            ids.add(
+              r.seed(TestFoods.banana, _wed, grams: 100, minute: minute).id,
+            );
+          }
+        },
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('open-view-log')),
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('meals-screen')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tapKey(tester, const Key('open-view-log'));
+      await tapText(tester, 'Day');
+      double top(int id) =>
+          tester.getTopLeft(find.byKey(Key('food-log-$id'))).dy;
+      // 9:30, then 8:00, then 7:00.
+      expect(top(ids[1]), lessThan(top(ids[0])));
+      expect(top(ids[0]), lessThan(top(ids[2])));
+    });
+
     test('The server refuses a later time today', () async {
       final repo = FakeNutritionRepository(now: wednesdayMorning);
       await expectLater(

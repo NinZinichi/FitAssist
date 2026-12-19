@@ -153,7 +153,8 @@ class _DayList extends StatelessWidget {
               ),
             )
           else ...[
-            for (final l in data.logs)
+            // Latest first (Allen, 2026-12-19), like the Meals card.
+            for (final l in data.logs.reversed)
               FoodLogRow(
                 log: l,
                 onTap: () => context.push(AppRoutes.foodLog, extra: l),
