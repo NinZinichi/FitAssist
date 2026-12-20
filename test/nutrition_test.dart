@@ -877,7 +877,7 @@ void main() {
       );
     }
 
-    testWidgets('Week (default), Day and Month; no future', (tester) async {
+    testWidgets('Week (default) and Month; no Day; no future', (tester) async {
       await _open(tester, setUp: week);
       expect(find.byKey(const Key('chart-view-week')), findsOneWidget);
       expect(
@@ -893,18 +893,8 @@ void main() {
         isNull,
       );
 
-      await tapKey(tester, const Key('chart-day'));
-      expect(_text(tester, const Key('chart-label')), 'Today');
-      expect(_text(tester, const Key('chart-day-kcal')), '90');
-      expect(find.text('/ 2,046 kcal'), findsOneWidget);
-      await tapKey(tester, const Key('chart-back'));
-      expect(_text(tester, const Key('chart-label')), 'Yesterday');
-      expect(_text(tester, const Key('chart-day-kcal')), '520');
-      // No target was saved that day: says so, no made-up number.
-      expect(
-        find.text('No daily target was saved for this day.'),
-        findsOneWidget,
-      );
+      // Week and Month only: no Day on the chart card (Allen, 2026-12-20).
+      expect(find.byKey(const Key('chart-day')), findsNothing);
 
       await tapKey(tester, const Key('chart-month'));
       expect(_text(tester, const Key('chart-label')), 'December 2026');

@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../onboarding/domain/onboarding_options.dart';
 import '../../../onboarding/presentation/widgets/choice_widgets.dart';
-import '../../../profile/domain/user_profile.dart';
 import '../../../profile/presentation/widgets/profile_widgets.dart';
 import '../../domain/nutrition_controller.dart';
 import '../../domain/nutrition_models.dart';
@@ -94,74 +93,20 @@ class CaloriesRing extends StatelessWidget {
   }
 }
 
-/// "Protein  68 / 112 g" with a thin white bar.
-class MacroBar extends StatelessWidget {
-  const MacroBar({
-    super.key,
-    required this.label,
-    required this.eaten,
-    this.target,
-    this.valueKey,
-  });
-
-  final String label;
-  final double eaten;
-  final double? target;
-  final Key? valueKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = target?.roundToDouble();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 12.5,
-                ),
-              ),
-            ),
-            Text(
-              t == null
-                  ? '${whole(eaten)} g'
-                  : '${whole(eaten)} / ${whole(t)} g',
-              key: valueKey,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: NutritionRules.fill(eaten.roundToDouble(), t),
-            minHeight: 6,
-            backgroundColor: AppColors.track,
-            color: AppColors.text,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Day | Week | Month switch.
+/// Day | Week | Month switch ([options] picks which ones show).
 class PeriodToggle extends StatelessWidget {
   const PeriodToggle({
     super.key,
     required this.value,
     required this.onChanged,
     this.keyPrefix = 'period',
+    this.options = Period.values,
   });
 
   final Period value;
   final ValueChanged<Period> onChanged;
   final String keyPrefix;
+  final List<Period> options;
 
   static const _labels = {
     Period.day: 'Day',
@@ -179,7 +124,7 @@ class PeriodToggle extends StatelessWidget {
       ),
       child: Row(
         children: [
-          for (final p in Period.values)
+          for (final p in options)
             Expanded(
               child: Semantics(
                 button: true,
@@ -516,6 +461,8 @@ class _CaloriesChartCardState extends State<CaloriesChartCard>
                 value: period,
                 onChanged: setPeriod,
                 keyPrefix: 'chart',
+                // Week and Month only (Allen, 2026-12-20).
+                options: const [Period.week, Period.month],
               ),
               const SizedBox(height: 4),
               PeriodArrows(
@@ -552,55 +499,13 @@ class _CaloriesChartCardState extends State<CaloriesChartCard>
                       child: Center(child: CircularProgressIndicator()),
                     );
                   }
-                  return d.period == Period.day
-                      ? _DayChart(data: d)
-                      : _BarsChart(data: d, today: today);
+                  return _BarsChart(data: d, today: today);
                 },
               ),
             ],
           ),
         );
       },
-    );
-  }
-}
-
-class _DayChart extends StatelessWidget {
-  const _DayChart({required this.data});
-  final PeriodData data;
-
-  @override
-  Widget build(BuildContext context) {
-    final day = data.days.first;
-    final DailyTarget? t = data.targets[day.date];
-    return Column(
-      key: const Key('chart-view-day'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 6),
-        Center(
-          child: CaloriesRing(
-            eaten: day.kcal,
-            target: t?.calories,
-            size: 140,
-            valueKey: const Key('chart-day-kcal'),
-          ),
-        ),
-        if (t == null) ...[
-          const SizedBox(height: 8),
-          const Text(
-            'No daily target was saved for this day.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textFaint, fontSize: 11.5),
-          ),
-        ],
-        const SizedBox(height: 14),
-        MacroBar(label: 'Protein', eaten: day.proteinG, target: t?.proteinG),
-        const SizedBox(height: 10),
-        MacroBar(label: 'Carbs', eaten: day.carbsG, target: t?.carbsG),
-        const SizedBox(height: 10),
-        MacroBar(label: 'Fat', eaten: day.fatG, target: t?.fatG),
-      ],
     );
   }
 }
