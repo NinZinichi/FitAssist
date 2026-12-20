@@ -332,12 +332,14 @@ class _RecommendedCardState extends State<_RecommendedCard> {
                   ),
                 )
               else ...[
-                // Today's mix: same 3 all day, new 3 each day (Allen,
-                // 2026-12-20).
-                for (final d in NutritionRules.dailyMix(
+                // Rule 3: the top 5 for your biggest gap, then today's mix
+                // (same 3 all day, new 3 each day; Allen, 2026-12-20).
+                for (final d in NutritionRules.cardMeals(
                   fit,
-                  widget.nutrition.today,
-                  widget.nutrition.auth.currentUserId ?? '',
+                  target: widget.profile.target,
+                  eaten: widget.nutrition.todayTotal,
+                  today: widget.nutrition.today,
+                  userId: widget.nutrition.auth.currentUserId ?? '',
                 ).take(_shown))
                   _DishRow(dish: d, onAdd: () => _log(d)),
                 if (fit.length > _shown)

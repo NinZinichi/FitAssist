@@ -316,3 +316,20 @@ class NewDishLog {
   final Dish dish;
   final Meal meal;
 }
+
+/// Protein, carbs and fat (rule 3 of Recommended Meals).
+enum Macro {
+  protein('Protein'),
+  carbs('Carbs'),
+  fat('Fat');
+
+  const Macro(this.label);
+  final String label;
+
+  /// This nutrient's grams in [n].
+  double of(Nutrients n) => switch (this) {
+    protein => n.proteinG,
+    carbs => n.carbsG,
+    fat => n.fatG,
+  };
+}

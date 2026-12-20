@@ -782,6 +782,113 @@ void main() {
       expect(ids(day, 'user-b'), isNot(ids(day, 'user-a')));
     });
 
+    test('Rule 3: the biggest gap picks the top 5, then the daily mix', () {
+      const target = DailyTarget(
+        calories: 2000,
+        proteinG: 100,
+        fatG: 50,
+        carbsG: 250,
+        goal: 'fat_loss',
+      );
+      DayTotal ate(double p, double c, double f) =>
+          DayTotal(date: _wed, proteinG: p, carbsG: c, fatG: f, count: 1);
+      // Protein 10%, carbs 60%, fat 40%: protein is furthest behind.
+      expect(
+        NutritionRules.biggestGap(target, ate(10, 150, 20)),
+        Macro.protein,
+      );
+      // Fat 10% is lowest.
+      expect(NutritionRules.biggestGap(target, ate(50, 150, 5)), Macro.fat);
+      // A tie (all 20%): protein first, then carbs, then fat.
+      expect(NutritionRules.biggestGap(target, ate(20, 50, 10)), Macro.protein);
+      expect(NutritionRules.biggestGap(target, ate(50, 50, 10)), Macro.carbs);
+      // No gap: nothing eaten, every target reached, or no target.
+      expect(NutritionRules.biggestGap(target, ate(0, 0, 0)), isNull);
+      expect(NutritionRules.biggestGap(target, ate(100, 260, 50)), isNull);
+      expect(NutritionRules.biggestGap(null, ate(10, 10, 10)), isNull);
+
+      // 8 meals with 1 to 8 g of protein per serving (meal 8 has the most).
+      final meals = [
+        for (var i = 1; i <= 8; i++)
+          Dish(
+            id: i,
+            name: 'TEST Meal $i',
+            servingGrams: 100,
+            per100: Nutrients(
+              kcal: 100,
+              proteinG: i.toDouble(),
+              carbsG: 1,
+              fatG: 1,
+            ),
+          ),
+      ];
+      List<int> card(DayTotal eaten) => [
+        for (final d in NutritionRules.cardMeals(
+          meals,
+          target: target,
+          eaten: eaten,
+          today: _wed,
+          userId: 'user-a',
+        ))
+          d.id,
+      ];
+      // Protein gap: only the 5 highest in protein (meals 4 to 8), in
+      // today's mix.
+      final gap = card(ate(10, 150, 20));
+      expect(gap.toSet(), {4, 5, 6, 7, 8});
+      expect(gap, [
+        for (final d in NutritionRules.dailyMix(
+          meals.where((m) => m.id >= 4).toList(),
+          _wed,
+          'user-a',
+        ))
+          d.id,
+      ]);
+      // No gap yet (nothing eaten): today's mix of all 8.
+      expect(card(ate(0, 0, 0)).toSet(), {1, 2, 3, 4, 5, 6, 7, 8});
+    });
+
+    testWidgets('Card: low on protein shows high-protein meals', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        setUp: (r) {
+          // Custard 300 g: protein 15 / 112 = 13%, carbs 60 / 272 = 22%,
+          // fat 18 / 57 = 32%: protein is furthest behind.
+          r.foods.add(TestFoods.custard);
+          r.seed(TestFoods.custard, _wed, grams: 300);
+          // 4 more meals with little protein (1 to 4 g a serving).
+          for (var i = 4; i <= 7; i++) {
+            r.dishes.add(
+              Dish(
+                id: i,
+                name: 'TEST Low $i',
+                servingGrams: 100,
+                per100: Nutrients(
+                  kcal: 100,
+                  proteinG: (i - 3).toDouble(),
+                  carbsG: 10,
+                  fatG: 2,
+                ),
+              ),
+            );
+          }
+        },
+      );
+      // Top 5 in protein: feast 50, soup 12, omelet 12, Low 7 (4 g),
+      // Low 6 (3 g). Low 4 and Low 5 are never on the card.
+      for (final id in [4, 5]) {
+        expect(find.byKey(Key('recommended-dish-$id')), findsNothing);
+      }
+      final rows = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('recommended-dish-'),
+      );
+      expect(rows, findsNWidgets(3));
+    });
+
     testWidgets('Card below the Food Log; button inside opens the list', (
       tester,
     ) async {
