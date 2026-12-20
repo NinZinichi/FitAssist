@@ -70,9 +70,10 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
               const SizedBox(height: 18),
               CaloriesConsumedCard(nutrition: nutrition, profile: profile),
               const SizedBox(height: 14),
-              CaloriesChartCard(controller: nutrition),
-              const SizedBox(height: 14),
+              // Order (Allen, 2026-12-20): Calories Consumed, Food Log, chart.
               _FoodLogCard(controller: nutrition),
+              const SizedBox(height: 14),
+              CaloriesChartCard(controller: nutrition),
             ],
           ),
         ),
