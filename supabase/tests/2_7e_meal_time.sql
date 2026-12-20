@@ -77,10 +77,10 @@ begin
   insert into test_results(test, pass, note) values ('Today: a time later than now is refused', ok, msg);
 
   -- Edit meal and time.
-  update public.food_logs set meal = 'lunch', eaten_time = '07:30' where id = fl;
+  update public.food_logs set meal = 'lunch', eaten_time = '00:00' where id = fl;   -- midnight: never later than now (was 7:30, which failed before 7:30 am)
   select meal, eaten_time into m, t from public.food_logs where id = fl;
-  insert into test_results(test, pass, note) values ('Meal and time can be edited (lunch, 7:30 am)',
-    m = 'lunch' and t = '07:30', m || ' ' || t::text);
+  insert into test_results(test, pass, note) values ('Meal and time can be edited (lunch, 12:00 am)',
+    m = 'lunch' and t = '00:00', m || ' ' || t::text);
 
   if now_ph::time < '22:58' then
     begin
@@ -104,7 +104,7 @@ begin
   update public.food_logs set grams = 150 where id = fl;
   select meal, eaten_time into m, t from public.food_logs where id = fl;
   insert into test_results(test, pass, note) values ('Editing the grams keeps the meal and time',
-    m = 'lunch' and t = '07:30', m || ' ' || t::text);
+    m = 'lunch' and t = '00:00', m || ' ' || t::text);
 
   execute 'reset role';
 

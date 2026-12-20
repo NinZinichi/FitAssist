@@ -1,6 +1,6 @@
 # FitAssist — System Specification
 
-Source of truth for features. Last updated: 2026-12-20 (step 2.8: Reports tab and PDF).
+Source of truth for features. Last updated: 2026-12-21 (step 2.9: AI coach).
 Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later · **[OPEN]** question not yet answered.
 
 ---
@@ -80,7 +80,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 
 **Home** (step 2.5; mockup 08): "Hey, [first name]!" with the profile photo (or initials) top-right, which opens Profile & Settings; the "Set up your PIN" card; the **Fitness Profile** card (height, latest weight, BMI + group, days/week, equipment, age, level badge; tap = Physical Characteristics) (no Log Weight button: removed 2026-12-19 by Allen; weight is changed in Physical Characteristics); **Calories Today**: eaten today (food log) out of today's target from the database (formulas 2–5), plus protein, carbs and fat targets. Since 2.6, below the Fitness Profile card (placed like mockup 08): **Today's plan** (today's workout day, "Day 2" with "11 exercises • 33 sets", Start workout; "Workout in progress" with Continue workout; "Workout done today ✓" with real minutes and kcal; "Rest day • Next: [day], Day N"; accounts without answers see "Finish your fitness profile") and **Workout Overview** (this week, Sunday to Saturday: workouts, kcal burned, minutes; 0 when empty). **No estimated minutes or calories before a workout** (Allen, 2026-12-18): the mockup's "16 mins • 165 Calories Burned" would be guesses; calories appear only after Workout Complete, from the database. Since 2.7, below Workout Overview (placed like mockup 08): a row with the **Calories Consumed Today** ring on the left (eaten from the food log out of today's target; tap = Meals tab) and four pills on the right where the mockup has Breakfast / Lunch / Dinner / Snack (FitAssist has no meal types): **Protein, Carbs, Fat** ("41 / 112 g", eaten out of target) and **+ Log food** (opens the food search); then **Weekly Calories** (this week Sunday to Saturday from the food log, today's bar white, "Avg N kcal" over the days with food). This replaces the 2.5 "Calories Today" card. Over the target the ring stays full and shows the real number (no warning color).
 
-**Bottom tab bar** (since 2.6, like the mockup): Home, Workout, Meals, Coach, Reports; the chosen tab is a white pill; no line on top (no thin outlines). Tabs whose part is not built yet show a plain "Coming in step 2.x" page (only Coach since 2.8). Back on another tab goes to Home.
+**Bottom tab bar** (since 2.6, like the mockup): Home, Workout, Meals, Coach, Reports; the chosen tab is a white pill; no line on top (no thin outlines). Every tab is built since 2.9 (the "Coming in step 2.x" page is gone). Back on another tab goes to Home.
 
 ## 4. Workouts
 - Coach's programs: **Beginner (1 routine), Intermediate (2), Advanced (3)**, each in a bodyweight and a dumbbell version → **12 routines**. Source: `Workout-Alternatives-FitAssist.pdf`.
@@ -205,6 +205,7 @@ All app math must use exactly these. Change them only by updating this section.
 | 6 | **Food nutrients** = value per 100 g × grams eaten ÷ 100 | Nutrients of a logged food | DOST-FNRI PhilFCT (values per 100 g edible portion) |
 | 7 | **Calories burned** = MET × kg × hours (MET 3.0 bodyweight, 3.5 dumbbell) | Workout calorie burn | 2024 Adult Compendium of Physical Activities |
 | 8 | **Rice cup grams** = 200 kcal × 100 ÷ kcal per 100 g (A020: 20000 ÷ 129 = 155.04 g); **grams logged** = cups × cup grams | Grams of white rice in a cup | Team decision (Allen, 2026-12-17): 1 cup = 200 kcal; to be confirmed by the dietitian |
+| 9 | **Burn time** = kcal ÷ (MET × kg) hours (MET 3.0 bodyweight, 3.5 dumbbell); e.g. 300 kcal, 70 kg, bodyweight: 300 ÷ 210 = 1.43 h ≈ 1 h 26 min | Time needed to burn an amount of calories (AI coach) | Formula 7 turned around (Allen, 2026-12-21) |
 
 Notes: age = full years from birthdate on the Philippine date. Weight = latest weight as of that day. Rounding: BMI 1 decimal; calories and grams to whole numbers when shown.
 
@@ -229,12 +230,26 @@ Built in step 2.8 (decisions by Allen, 2026-12-20). Mockup 12 is used for colors
   - The PDF reloads the profile first, so the newest weight and allergies are used.
 
 ## 8. AI coach
-- English and Tagalog.
-- Context: profile, pain areas, allergies, workout plan, food log. Short context, concise replies.
-- RAG plus general knowledge; fitness and nutrition only; no medical diagnosis; cannot change plans.
-- **Chat history postponed**: no `chat_sessions` / `chat_messages` tables yet.
+Built in step 2.9 (Allen's choices, 2026-12-21). Mockup 11 is used for colors and layout only.
+- **Coach tab**: title "AI Coach" only (the mockup's "Safety & Allergy Filtered" line and the **Safe Meals / Safe Exercises** quick buttons are removed, Allen 2026-12-21); chat bubbles (the user's solid #2D2FA4 on the right, the coach's #1C1A26 on the left); "Typing…" while waiting; the text box "Ask FitAssist AI Coach..." with a send arrow; a small gray "Not medical advice."; empty state = a plain gray line "Ask about your workouts, meals or targets."; problems (busy, limits, no internet) = a gray line, no bubble.
+- **No chat history**: nothing is saved. The last **6 messages** on screen go along with each question so follow-ups make sense; leaving the Coach tab (or another account signing in) clears the chat. No `chat_sessions` / `chat_messages` tables.
+- **Languages**: the coach replies in the user's language (English, Tagalog or Taglish).
+- **Limits**: questions up to **500 characters**; replies about 150 words; **20 questions per user per day** (Philippine day; only answered questions count; the number is the `COACH_DAILY_LIMIT` secret, so it can change without code once the real Gemini limit is known).
+- **How a question is answered** (Edge Function `coach`; the app never talks to Gemini):
+  1. Checks: signed in, not an admin ("Admin accounts use the Web Admin, not the coach."), question 1–500 characters, under the daily limit.
+  2. **The user's data** (read as the user, so the safety rules apply): first name, age, sex, weight, height, BMI and group, goal, level, equipment (dumbbells), days per week, allergies and foods to avoid, pain areas, today's target and eaten (kcal, protein, carbs, fat with %), today's foods, the last 6 days' food totals, the last 7 days' workouts, and today's workout (done / Day N with its exercises / rest day and the next workout day). **Never sent**: email, contact number, birthdate (only age), last name, photo.
+  3. **Biggest gap and meals** (same rules as the Recommended Meals card, section 5): the meals with none of the user's allergies or avoided foods whose 1 serving fits the calories left; with a gap, the 5 with the most of that nutrient.
+  4. **Single FNRI foods** (Allen's choice B, 2026-12-21): with a gap, the 5 foods with the most of that nutrient per 100 g whose 100 g fits the calories left, with no allergy tag of the user's (Contains or May contain) and not avoided, from everyday food groups only (cereals, starchy roots, nuts / dried beans / seeds, vegetables, fruits, meat, fish and shellfish, eggs, milk, mixed dishes; left out: fats and oils, sugar and sweets, condiments, drinks, alcohol, baby foods, miscellaneous; found while building: otherwise sugar and gelatin powder came first). Because values are per 100 g, dried foods often come first; the coach is told to say "dried" and "per 100 g". Can be refined after testing.
+  5. **Foods named in the question** (`coach_foods_in_question()`): a food is named when the first part of its English or Filipino name is a word in the question ("rice", "tuyo"); up to 2 per name (rice A020 with its cup value first), 6 in all; with all FNRI values and its allergen tags, and a warning when it has the user's allergy or is avoided. Nutrient words ("protein", "fat") are not food names.
+  6. **Burn time** (formula 9) and the user's burn rate (formula 7) are worked out by the function, for any "300 kcal"-style amount in the question; Gemini never does health math.
+  7. **RAG** (keyword search, Allen's choice A): `search_rag_documents()` finds the **3 active notes** in `rag_documents` sharing the most words with the question (very common English and Tagalog words ignored). With no match, Gemini may use general knowledge within the rules (Allen's choice E).
+  8. Gemini gets the coach rules plus all of the above, and replies.
+- **Coach rules** (sent every time): fitness, nutrition and the app only; use only the numbers given (no own math); "per 100 g", "no data" for missing values; **no diagnosis** (chest pain, trouble breathing, fainting, dizziness, a new injury, illness or medicine → stop and see a doctor); never suggest the user's allergens or avoided foods and warn when asked about one; **no replacement exercises** until the coach's list exists; cannot change plans, targets, profile or logs (says where in the app to change them); kind about weight and food; the user's language; about 150 words.
+- **Problems** (shown as they are): "The coach is busy right now. Try again in a minute." (Gemini down, slow, per-minute limit, or no key) · "The coach has reached today's limit. Try again tomorrow." (Gemini's free daily limit) · "You've used your 20 questions today. Try again tomorrow." · "The coach can't answer that one. Try asking another way." (Gemini blocked it) · "Could not reach the coach. Check your internet connection and try again."
+- **RAG documents** (`rag_documents`, Allen's name, 2026-12-21): one row per short note: **name** (the note's name tag, e.g. `protein-per-goal`: lowercase words with dashes, never changes, so loading the notes again updates the same note instead of adding a copy), **title**, **body** (the note sent to Gemini), **source** (where it comes from), **active** (off = kept but not used), updated_at, and a hidden word list for the search made by the database. Signed-in users can read the notes (like foods and dishes); **only the admin can add, edit, switch off or delete** them. **Made to be easily edited from the Web Admin later** (Allen, 2026-12-21; section 9): an edit is used on the very next question, no extra step. The first **22 notes** are taken from this spec (`supabase/seed/rag_documents.sql`, source = the SPEC section), written with everyday English and Tagalog words so the keyword search finds them; public guides (Pinggang Pinoy, WHO) only when the team or the dietitian gives the text.
+- **Key and model**: the Gemini key is only in Supabase secrets (`GEMINI_API_KEY`, set by Allen; never in the app or the repo). Model: `GEMINI_MODEL` secret, default `gemini-3.5-flash-lite`, chosen by its free daily limit in Google AI Studio.
 - Free Gemini tier with made-up data only while testing (free-tier inputs may be used by Google). A paid key is needed before real users.
-- [LATER] Which knowledge documents feed RAG, and how they are loaded.
+- **Limitations** (for the paper and the defense): keyword search misses a question with no shared words (semantic / vector search with embeddings was considered and can be added later without changing the table); the coach is only as right as the notes, targets (still waiting for the dietitian) and food logs; allergen tags are the team's reading of names; no pain rules or replacements yet, so no exercise safety filtering; Gemini is told to use only our numbers but cannot be made 100% sure to.
 
 ## 9. Web Admin
 - Login checked against the admin role.
@@ -243,12 +258,13 @@ Built in step 2.8 (decisions by Allen, 2026-12-20). Mockup 12 is used for colors
 - **CRUD**: foods, dishes (ingredient picker with live totals), exercises, routines, pain rules.
 - **Dishes page** (Allen, 2026-12-20): group members with the admin role add, edit and delete dishes: name, Filipino name, and ingredients (search an FNRI food, type its grams); the kcal, macros and allergens per serving update while typing (worked out by the database, never typed). Until the page exists, dishes are changed with database commands.
 - **Food allergen tags**: on a food's page, each allergen (Seafood / Fish, Eggs, Dairy, Peanuts, Soy / Gluten) set to **Contains**, **May contain** or off (table `food_allergens`; the database already allows only the admin to change them, step 2.7c).
+- **RAG Documents page** (Allen, 2026-12-21: the coach's notes must be easy to edit here): list, search, add, edit, switch on/off and delete the notes in `rag_documents` (name, title, body, source, active); the name must be lowercase words with dashes and unique; an edit is used on the coach's next question. The database already allows only the admin to change them (step 2.9).
 - Admin profile and password. Table page size 10 / 25 / 50.
 
 ## 10. Security
 - RLS on every table.
 - Users see only their own data and can't change their own role.
-- Everyone signed in can read foods, dishes and workouts; only the admin can change them.
+- Everyone signed in can read foods, dishes, workouts and the coach's RAG notes; only the admin can change them.
 - No secret keys in the app or the repo.
 
 ## 11. UI
@@ -266,4 +282,4 @@ Built in step 2.8 (decisions by Allen, 2026-12-20). Mockup 12 is used for colors
 - Supabase project creation (guided during setup step 1.2)
 - ~~Rest-day rule~~ decided 2026-12-18: the program table (section 4; skipped workout days wait, 2026-12-19)
 - Admin creation / sign-up page
-- RAG knowledge documents and loading
+- ~~RAG knowledge documents and loading~~ decided 2026-12-21: table `rag_documents`, notes from this spec, keyword search (section 8)

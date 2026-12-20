@@ -49,7 +49,9 @@ Write-Host '== 3) Supabase security advisor ==' -ForegroundColor Cyan
 # Known and intended (see docs/PROGRESS.md): signed-in users may call is_admin() and ensure_daily_target();
 # both only act for the person calling them. Step 2.4: anyone may call email_is_taken() (yes/no only)
 # and search_foods_public() (public FNRI food names only), Allen's decisions 2026-12-18.
-$intended = @('is_admin', 'ensure_daily_target', 'email_is_taken', 'search_foods_public')
+# Step 2.9: signed-in users may call coach_count_question() (only adds 1 to the caller's own
+# question count for today; users cannot write the count themselves).
+$intended = @('is_admin', 'ensure_daily_target', 'email_is_taken', 'search_foods_public', 'coach_count_question')
 $json = (& supabase db advisors --remote --type security 2>$null) | Out-String
 $start = $json.IndexOf('{')
 if ($start -lt 0) {

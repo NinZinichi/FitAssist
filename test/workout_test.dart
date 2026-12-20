@@ -669,7 +669,7 @@ void main() {
       expect(find.byKey(const Key('meals-screen')), findsOneWidget);
       expect(find.text('Coming in step 2.7'), findsNothing);
       await tapKey(tester, const Key('tab-coach'));
-      expect(find.text('Coming in step 2.9'), findsOneWidget);
+      expect(find.byKey(const Key('coach-screen')), findsOneWidget);
       await tapKey(tester, const Key('tab-reports'));
       expect(find.byKey(const Key('reports-screen')), findsOneWidget);
       await tapKey(tester, const Key('tab-workout'));

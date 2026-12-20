@@ -1,8 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:material_ui/material_ui.dart';
-
 import '../../admin/admin_start_screen.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/domain/pin_lock.dart';
@@ -13,6 +11,7 @@ import '../../features/auth/presentation/log_in_screen.dart';
 import '../../features/auth/presentation/new_password_screen.dart';
 import '../../features/auth/presentation/verify_code_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
+import '../../features/coach/presentation/coach_screen.dart';
 import '../../features/nutrition/domain/nutrition_models.dart';
 import '../../features/nutrition/presentation/food_log_screen.dart';
 import '../../features/nutrition/presentation/food_search_screen.dart';
@@ -174,11 +173,7 @@ GoRouter buildRouter({
             routes: [
               GoRoute(
                 path: AppRoutes.coach,
-                builder: (context, state) => const ComingSoonScreen(
-                  title: 'Coach',
-                  icon: Icons.smart_toy,
-                  step: '2.9',
-                ),
+                builder: (context, state) => const CoachScreen(),
               ),
             ],
           ),

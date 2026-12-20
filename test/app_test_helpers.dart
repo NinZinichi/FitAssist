@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:fitassist/core/router/app_router.dart';
 import 'package:fitassist/features/auth/data/auth_providers.dart';
 import 'package:fitassist/features/auth/domain/pin_lock.dart';
+import 'package:fitassist/features/coach/data/coach_providers.dart';
 import 'package:fitassist/features/nutrition/data/nutrition_providers.dart';
 import 'package:fitassist/features/nutrition/domain/nutrition_controller.dart';
 import 'package:fitassist/features/onboarding/data/onboarding_providers.dart';
@@ -17,6 +18,7 @@ import 'package:fitassist/features/workout/domain/workout_controller.dart';
 import 'package:fitassist/main.dart';
 
 import 'fake_auth_repository.dart';
+import 'fake_coach.dart';
 import 'fake_nutrition.dart';
 import 'fake_onboarding.dart';
 import 'fake_pin.dart';
@@ -39,6 +41,7 @@ Future<FakeAuthRepository> startApp(
   FakeWorkoutDevice? device,
   FakeClock? workoutClock,
   FakeNutritionRepository? nutrition,
+  FakeCoachRepository? coach,
   bool settle = true,
   List<Override> extraOverrides = const [],
 }) async {
@@ -91,6 +94,9 @@ Future<FakeAuthRepository> startApp(
             auth: fake,
             now: workoutClock?.call,
           ),
+        ),
+        coachRepositoryProvider.overrideWithValue(
+          coach ?? FakeCoachRepository(),
         ),
         ...extraOverrides,
       ],

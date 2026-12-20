@@ -1,15 +1,20 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/coach/data/coach_providers.dart';
 import '../theme/app_colors.dart';
 
 /// The bottom tab bar (mockup): Home, Workout, Meals, Coach, Reports.
 /// The chosen tab is a white pill with a black icon. The phone's Back key
-/// on another tab goes to Home first.
-class AppShell extends StatelessWidget {
+/// on another tab goes to Home first. Leaving the Coach tab clears its chat
+/// (no chat history, SPEC section 8).
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
+
+  static const coachTab = 3;
 
   static const tabs = [
     (Icons.home_outlined, Icons.home, 'Home'),
@@ -20,11 +25,18 @@ class AppShell extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    void goTo(int i, {bool initialLocation = false}) {
+      if (shell.currentIndex == coachTab && i != coachTab) {
+        ref.read(coachControllerProvider).clear();
+      }
+      shell.goBranch(i, initialLocation: initialLocation);
+    }
+
     return PopScope(
       canPop: shell.currentIndex == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) shell.goBranch(0);
+        if (!didPop) goTo(0);
       },
       child: Scaffold(
         body: shell,
@@ -43,10 +55,8 @@ class AppShell extends StatelessWidget {
                       icon: shell.currentIndex == i ? tabs[i].$2 : tabs[i].$1,
                       label: tabs[i].$3,
                       selected: shell.currentIndex == i,
-                      onTap: () => shell.goBranch(
-                        i,
-                        initialLocation: i == shell.currentIndex,
-                      ),
+                      onTap: () =>
+                          goTo(i, initialLocation: i == shell.currentIndex),
                     ),
                 ],
               ),
@@ -99,62 +109,6 @@ class _TabButton extends StatelessWidget {
                 color: selected ? AppColors.background : AppColors.textMuted,
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A tab that is built in a later step.
-class ComingSoonScreen extends StatelessWidget {
-  const ComingSoonScreen({
-    super.key,
-    required this.title,
-    required this.icon,
-    required this.step,
-  });
-
-  final String title;
-  final IconData icon;
-  final String step;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 24),
-                  const SizedBox(width: 10),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                ],
-              ),
-              Expanded(
-                child: Center(
-                  child: Text(
-                    'Coming in step $step',
-                    key: Key('coming-${title.toLowerCase()}'),
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 15,
-                    ),
-                  ),
-                ),
-              ),
-            ],
           ),
         ),
       ),
