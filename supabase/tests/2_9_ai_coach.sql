@@ -1,5 +1,5 @@
 -- Step 2.9 checks, AI coach: the RAG notes table (rag_documents) and its keyword search, the
--- questions-per-day counter (coach_usage), and the two FNRI food lookups the coach uses.
+-- questions-per-day counter (coach_usage), and the FNRI lookup for foods named in a question.
 -- Creates pretend users and TEST notes, checks while acting as them, then deletes them.
 -- Run: supabase db query --remote --yes -o table -f supabase/tests/2_9_ai_coach.sql
 
@@ -181,26 +181,12 @@ begin
   insert into test_results(test, pass, note) values ('A food''s allergen tags come with it (leche flan: contains eggs)',
     coalesce(ok, false), coalesce(msg, 'none'));
 
-  select count(*) into n from public.coach_top_foods('protein', 300);
-  select bool_and(f.energy_kcal <= 300) into ok from public.coach_top_foods('protein', 300) f;
-  insert into test_results(test, pass, note) values ('Top protein foods: 5, each 100 g within the calories left', n = 5 and ok, n || ' foods');
-
-  select count(*) into n from public.coach_top_foods('protein', null) f
-  where exists (select 1 from public.food_allergens a where a.food_id = f.id and a.allergen = 'eggs');
-  insert into test_results(test, pass, note) values ('Top foods leave out the user''s allergy (eggs, contains or may contain)', n = 0, n || ' with eggs');
-
-  select count(*) into n from public.coach_top_foods('carbs', null) f where f.fct_id = 'A020';
-  select n + count(*) into n from public.coach_top_foods('carbs', 200) f where f.fct_id = 'A020';
-  insert into test_results(test, pass, note) values ('Top foods leave out the user''s foods to avoid', n = 0, n || ' found');
-
-  select (select max(protein_g) from public.coach_top_foods('protein', 400)) >= (select min(protein_g) from public.coach_top_foods('protein', 400))
-     and (select protein_g from public.coach_top_foods('protein', 400) limit 1) = (select max(protein_g) from public.coach_top_foods('protein', 400))
-    into ok;
-  insert into test_results(test, pass, note) values ('Top foods are ordered by the nutrient, most first', ok, '');
-
-  select count(*) into n from public.coach_top_foods('sugar', null);
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('Only protein, carbs or fat can be asked for', n = 0, n || ' foods');
+
+  -- Food ideas come from the recommended meals only (Allen, 2026-12-21): no single-food ranking.
+  select count(*) into n from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+  where s.nspname = 'public' and p.proname = 'coach_top_foods';
+  insert into test_results(test, pass, note) values ('No single-food ranking for the coach (meals only)', n = 0, n || ' found');
 
   -- ================= CLEAN UP =================
   delete from auth.users where id = ua;

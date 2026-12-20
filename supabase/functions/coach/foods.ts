@@ -1,9 +1,7 @@
-// FNRI foods for the coach: foods named in the question, and (when the user is behind on a nutrient)
-// the 5 foods with the most of it per 100 g that fit the calories left (Allen's choice B).
-// Both lists come from the foods table (DOST-FNRI values per 100 g); allergies are marked or left out.
+// FNRI foods named in the question ("tuyo", "rice"), with their real values per 100 g from the foods
+// table and a warning when one has the user's allergy or is a food they avoid. The coach's own food
+// ideas come from the recommended meals only (Allen, 2026-12-21), not from this table.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-
-export type Macro = "protein" | "carbs" | "fat";
 
 type FoodRow = {
   id: number;
@@ -62,17 +60,4 @@ export async function namedFoodLines(
       `carbs ${g(f.carbs_g)}, fat ${g(f.fat_g)}, fiber ${g(f.fiber_g)}, sugars ${g(f.sugars_g)}, sodium ${g(f.sodium_mg, "mg")}.` +
       `${cup}${tags ? ` Allergen tags: ${tags}.` : ""}${warn}`;
   });
-}
-
-/** The 5 everyday foods with the most of [macro] per 100 g that fit [kcalLeft] (allergies left out). */
-export async function topFoodLines(db: SupabaseClient, macro: Macro, kcalLeft: number | null): Promise<string[]> {
-  const { data, error } = await db.rpc("coach_top_foods", { p_nutrient: macro, p_max_kcal: kcalLeft });
-  if (error) {
-    console.error("coach_top_foods failed:", error.message);
-    return [];
-  }
-  return ((data ?? []) as FoodRow[]).map((f) =>
-    `- ${foodName(f)} [FNRI ${f.fct_id ?? "-"}], per 100 g: ${Math.round(f.energy_kcal)} kcal, ` +
-    `protein ${g(f.protein_g)}, carbs ${g(f.carbs_g)}, fat ${g(f.fat_g)}`
-  );
 }

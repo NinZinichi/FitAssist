@@ -3,7 +3,9 @@
 // calories and grams to whole numbers. Never sent: email, contact number, birthdate, photo, last name.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { burnLines } from "./burn.ts";
-import { type Macro, namedFoodLines, topFoodLines } from "./foods.ts";
+import { namedFoodLines } from "./foods.ts";
+
+type Macro = "protein" | "carbs" | "fat";
 
 const GOALS: Record<string, string> = {
   fat_loss: "fat loss",
@@ -242,17 +244,9 @@ export async function buildContext(db: SupabaseClient, userId: string, question:
         meals.map((m) =>
           `- ${m.label}: 1 serving = ${r0(m.grams)} g, ${r0(m.kcal)} kcal, protein ${r0(m.protein)} g, carbs ${r0(m.carbs)} g, fat ${r0(m.fat)} g`
         ).join("\n")
-      : "RECOMMENDED MEALS THAT FIT: none fit the calories left today.",
+      : "RECOMMENDED MEALS THAT FIT: none fit the calories left today. Say so plainly; do not suggest other dishes or single foods.",
   );
-  if (gap) {
-    const foods = await topFoodLines(db, gap, kcalLeft);
-    if (foods.length) {
-      lines.push(
-        `SINGLE FNRI FOODS WITH THE MOST ${gap.toUpperCase()} PER 100 G (100 g fits the calories left; no allergies or avoided foods):\n` +
-          foods.join("\n"),
-      );
-    }
-  }
+  // Food ideas come from the recommended meals only (Allen, 2026-12-21): no single-food suggestions.
 
   const named = await namedFoodLines(db, question, allergyCodes, allergyName, avoidedIds);
   if (named.length) lines.push(`FOODS NAMED IN THE QUESTION (FNRI table):\n${named.join("\n")}`);
