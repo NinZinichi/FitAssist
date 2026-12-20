@@ -22,6 +22,9 @@ abstract final class AppRoutes {
   /// The PDF report preview (2.8; extra: a ReportPdfFile).
   static const reportPdf = '/report-pdf';
 
+  /// Every workout of the Reports period (extra: a ReportWorkoutsArgs).
+  static const reportWorkouts = '/report-workouts';
+
   // Workouts (2.6), shown above the tab bar
   static const workoutProgram = '/workout-program';
   static const workoutSession = '/workout-session';

@@ -128,8 +128,8 @@ abstract final class ReportPdf {
             pw.TableRow(
               decoration: pw.BoxDecoration(color: shade),
               repeat: true,
-            children: [for (final h in head) cell(h, bold: true)],
-          ),
+              children: [for (final h in head) cell(h, bold: true)],
+            ),
           for (var i = 0; i < rows.length; i++)
             pw.TableRow(
               children: [

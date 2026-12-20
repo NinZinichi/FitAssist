@@ -342,6 +342,62 @@ void main() {
       );
     });
 
+    testWidgets('Month: only the 3 newest workouts, then View All Workouts', (
+      tester,
+    ) async {
+      final (_, workouts, _) = await _open(tester);
+      // 3 or fewer: no button (this week has 2).
+      expect(find.byKey(const Key('report-view-all-workouts')), findsNothing);
+      // Two more TEST workouts: Dec 2 and Dec 4, 30 min each (105 kcal).
+      workouts.addLog(PhDate.day(2026, 12, 2), minutes: 30);
+      workouts.addLog(PhDate.day(2026, 12, 4), minutes: 30);
+      await tapKey(tester, const Key('report-month'));
+      Finder rows() => find.descendant(
+        of: find.byKey(const Key('report-breakdown')),
+        matching: find.textContaining('Dec'),
+      );
+      expect(rows(), findsNWidgets(3));
+      expect(tester.widget<Text>(rows().first).data, startsWith('Wed, Dec 16'));
+      expect(tester.widget<Text>(rows().last).data, startsWith('Thu, Dec 10'));
+      expect(
+        tester.widget<Text>(find.byKey(const Key('report-workouts-more'))).data,
+        '2 more workouts. Tap View All Workouts to see all.',
+      );
+      // Total still counts all 5: 105 + 70 + 35 + 105 + 105.
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('report-breakdown-total')))
+            .data,
+        '420 kcal · 120 min',
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('report-view-all-workouts')),
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('reports-screen')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tapKey(tester, const Key('report-view-all-workouts'));
+      expect(find.byKey(const Key('report-workouts-screen')), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('report-workouts-period')))
+            .data,
+        'December 2026 · 5 workouts',
+      );
+      expect(rows(), findsNWidgets(5));
+      expect(tester.widget<Text>(rows().last).data, startsWith('Wed, Dec 2'));
+      expect(find.byKey(const Key('report-view-all-workouts')), findsNothing);
+      expect(find.text('420 kcal · 120 min'), findsOneWidget);
+      // A row still opens its details.
+      await tester.tap(rows().last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('workout-details')), findsOneWidget);
+    });
+
     testWidgets('A workout row opens its details', (tester) async {
       await _open(tester);
       await tapText(tester, '70 kcal · 20 min');

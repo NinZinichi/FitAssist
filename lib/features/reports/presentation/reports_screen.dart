@@ -255,6 +255,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       data: d,
                       period: _period,
                       controller: _workouts,
+                      periodText: periodLabel(_period, _anchor, today),
                     );
                   },
                 ),
@@ -319,11 +320,13 @@ class _ReportBody extends StatelessWidget {
     required this.data,
     required this.period,
     required this.controller,
+    required this.periodText,
   });
 
   final ReportData data;
   final Period period;
   final WorkoutController controller;
+  final String periodText;
 
   @override
   Widget build(BuildContext context) {
@@ -370,7 +373,15 @@ class _ReportBody extends StatelessWidget {
             key: const Key('report-no-workouts'),
           )
         else
-          _Breakdown(data: data, controller: controller),
+          WorkoutBreakdownCard(
+            data: data,
+            controller: controller,
+            limit: WorkoutBreakdownCard.shownOnTab,
+            onViewAll: () => context.push(
+              AppRoutes.reportWorkouts,
+              extra: ReportWorkoutsArgs(data, periodText),
+            ),
+          ),
         _Heading(day ? 'Macros' : 'Average Daily Macros'),
         if (!f)
           _GrayLine(
@@ -486,21 +497,48 @@ class _Macro extends StatelessWidget {
   );
 }
 
+/// What the View All Workouts page shows.
+class ReportWorkoutsArgs {
+  const ReportWorkoutsArgs(this.data, this.periodText);
+  final ReportData data;
+
+  /// "Dec 13 – 19", "December 2026".
+  final String periodText;
+}
+
 /// One row per workout, newest first, then Total (Allen, 2026-12-20).
-class _Breakdown extends StatelessWidget {
-  const _Breakdown({required this.data, required this.controller});
+/// On the Reports tab only the 3 newest show ([limit]); a View All
+/// Workouts button inside the card opens the whole list (Allen,
+/// 2026-12-20). Total always counts every workout of the period.
+class WorkoutBreakdownCard extends StatelessWidget {
+  const WorkoutBreakdownCard({
+    super.key,
+    required this.data,
+    required this.controller,
+    this.limit,
+    this.onViewAll,
+  });
+
+  /// Workouts shown on the Reports tab.
+  static const shownOnTab = 3;
+
   final ReportData data;
   final WorkoutController controller;
+  final int? limit;
+  final VoidCallback? onViewAll;
 
   @override
   Widget build(BuildContext context) {
+    final all = data.workouts;
+    final shown = limit == null ? all : all.take(limit!).toList();
+    final hidden = all.length - shown.length;
     return InfoCard(
       key: const Key('report-breakdown'),
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final l in data.workouts)
+          for (final l in shown)
             InkWell(
               key: Key('report-workout-${l.id}'),
               borderRadius: BorderRadius.circular(14),
@@ -567,6 +605,45 @@ class _Breakdown extends StatelessWidget {
               ],
             ),
           ),
+          if (hidden > 0 && onViewAll != null) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
+              child: Text(
+                '$hidden more ${hidden == 1 ? 'workout' : 'workouts'}. '
+                'Tap View All Workouts to see all.',
+                key: const Key('report-workouts-more'),
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 12.5,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            // Inside the card, like the Food Log's View Log button.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Material(
+                color: AppColors.buttonFill,
+                shape: const StadiumBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: const Key('report-view-all-workouts'),
+                  onTap: onViewAll,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 14),
+                    child: Text(
+                      'View All Workouts',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
