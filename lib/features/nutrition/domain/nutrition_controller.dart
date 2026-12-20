@@ -150,6 +150,7 @@ class NutritionController extends ChangeNotifier {
     Meal? meal,
     double? grams,
     double? cups,
+    double? servings,
   }) => _change(
     () => repo.updateLog(
       id: log.id,
@@ -158,6 +159,30 @@ class NutritionController extends ChangeNotifier {
       meal: meal,
       grams: grams,
       cups: cups,
+      servings: servings,
+    ),
+  );
+
+  /// Dishes with none of the user's allergies (the server filters them);
+  /// the Recommended Meals screen keeps the ones that fit.
+  Future<List<Dish>> recommended() => repo.recommendedDishes();
+
+  Future<FoodAllergens> dishAllergensOf(int dishId) =>
+      repo.dishAllergens(dishId);
+
+  Future<FoodLog> addDish({
+    required Dish dish,
+    required DateTime date,
+    required Meal meal,
+    required int eatenMinute,
+    required double servings,
+  }) => _change(
+    () => repo.addDishLog(
+      dishId: dish.id,
+      date: date,
+      meal: meal,
+      eatenMinute: eatenMinute,
+      servings: servings,
     ),
   );
 

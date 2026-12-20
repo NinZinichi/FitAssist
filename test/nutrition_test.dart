@@ -215,8 +215,8 @@ void main() {
         expect(_text(tester, const Key('consumed-Fat')), '0 / 57 g');
         expect(find.byKey(const Key('food-log-empty')), findsOneWidget);
         expect(find.byKey(const Key('chart-card')), findsOneWidget);
-        // No dishes yet (step 1.7).
-        expect(find.textContaining('Recommended'), findsNothing);
+        // Recommended Meals card (step 2.7l) with its button inside.
+        expect(find.byKey(const Key('recommended-card')), findsOneWidget);
       },
     );
 
@@ -279,6 +279,11 @@ void main() {
       // Back on the Meals tab with the new row and totals.
       expect(find.byKey(const Key('meals-screen')), findsOneWidget);
       expect(find.text('390 kcal'), findsWidgets);
+      await tester.drag(
+        find.byKey(const Key('meals-screen')),
+        const Offset(0, 1500),
+      );
+      await tester.pumpAndSettle();
       expect(_text(tester, const Key('consumed-kcal')), '390 / 2,046 kcal');
       expect(_text(tester, const Key('consumed-Protein')), '38 / 112 g');
       // Macro bars: protein red, carbs green, fat yellow; filled by
@@ -690,6 +695,196 @@ void main() {
           ),
         ),
       );
+    });
+  });
+
+  group('Recommended Meals', () {
+    test('Servings text and fitting the calories left', () {
+      expect(NutritionRules.servingsText(1), '1 serving');
+      expect(NutritionRules.servingsText(1.5), '1½ servings');
+      expect(NutritionRules.servingsText(0.5), '½ serving');
+      expect(NutritionRules.servingsText(10), '10 servings');
+      // TEST soup: 200 g serving × 80 kcal / 100 g = 160 kcal.
+      expect(TestDishes.soup.perServing.kcal, 160);
+      expect(NutritionRules.fitsCaloriesLeft(TestDishes.soup, 160), isTrue);
+      expect(NutritionRules.fitsCaloriesLeft(TestDishes.soup, 159), isFalse);
+      // No target worked out: calories are not checked.
+      expect(NutritionRules.fitsCaloriesLeft(TestDishes.feast, null), isTrue);
+    });
+
+    testWidgets('Card below the Food Log; button inside opens the list', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        // 300 g chicken = 780 kcal eaten; 2,046 − 780 = 1,266 kcal left.
+        setUp: (r) => r.seed(TestFoods.chicken, _wed, grams: 300),
+      );
+      final log = tester.getTopLeft(find.byKey(const Key('food-log-card')));
+      final card = tester.getTopLeft(find.byKey(const Key('recommended-card')));
+      final chart = tester.getTopLeft(find.byKey(const Key('chart-card')));
+      expect(card.dy, greaterThan(log.dy));
+      expect(chart.dy, greaterThan(card.dy));
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('recommended-card')),
+          matching: find.byKey(const Key('browse-recommendations')),
+        ),
+        findsOneWidget,
+      );
+
+      await tapKey(tester, const Key('browse-recommendations'));
+      expect(find.byKey(const Key('recommended-meals')), findsOneWidget);
+      expect(
+        _text(tester, const Key('dishes-intro')),
+        contains('1,266 kcal you have left today'),
+      );
+      // Soup (160) and omelet (300) fit; the 1,500 kcal feast does not.
+      expect(find.byKey(const Key('dish-1')), findsOneWidget);
+      expect(find.byKey(const Key('dish-2')), findsOneWidget);
+      expect(find.byKey(const Key('dish-3')), findsNothing);
+      expect(
+        _text(tester, const Key('dish-1-kcal')),
+        '160 kcal · 1 serving (200 g)',
+      );
+      // The omelet's allergen pill shows.
+      expect(find.text('Eggs'), findsOneWidget);
+    });
+
+    testWidgets('My allergies: dishes with them are not shown', (tester) async {
+      await _open(
+        tester,
+        allergies: {'eggs', 'peanuts'},
+        setUp: (r) => r.userAllergies = {'eggs', 'peanuts'},
+      );
+      await tapKey(tester, const Key('browse-recommendations'));
+      expect(find.byKey(const Key('dish-1')), findsOneWidget);
+      expect(find.byKey(const Key('dish-2')), findsNothing); // eggs
+      expect(find.byKey(const Key('dish-3')), findsNothing); // may: peanuts
+    });
+
+    testWidgets('Nothing fits: says so', (tester) async {
+      await _open(
+        tester,
+        // 800 g chicken = 2,080 kcal: past the 2,046 target, 0 left.
+        setUp: (r) => r.seed(TestFoods.chicken, _wed, grams: 800),
+      );
+      await tapKey(tester, const Key('browse-recommendations'));
+      expect(
+        find.text('No meal fits the calories you have left today.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('"+" opens Log Meal; servings, save, edit, delete', (
+      tester,
+    ) async {
+      final (repo, _) = await _open(tester);
+      await tapKey(tester, const Key('browse-recommendations'));
+      await tapKey(tester, const Key('log-dish-1'));
+      expect(find.text('Log Meal'), findsOneWidget);
+      expect(_text(tester, const Key('log-food-name')), 'TEST Chicken soup');
+      expect(_text(tester, const Key('per-serving')), '160 kcal / serving');
+      expect(_text(tester, const Key('servings-value')), '1 serving');
+      expect(find.byKey(const Key('grams')), findsNothing); // servings only
+      expect(_text(tester, const Key('preview-kcal')), '160 kcal');
+      // 10:00 am: Breakfast is picked by the clock.
+      expect(
+        tester
+            .widget<PillChoice>(find.byKey(const Key('meal-breakfast')))
+            .selected,
+        isTrue,
+      );
+
+      await tapKey(tester, const Key('servings-minus'));
+      expect(_text(tester, const Key('servings-value')), '½ serving');
+      // Cannot go below ½.
+      final minus = tester.widget<Opacity>(
+        find
+            .descendant(
+              of: find.byKey(const Key('servings-minus')),
+              matching: find.byType(Opacity),
+            )
+            .first,
+      );
+      expect(minus.opacity, 0.35);
+      await tapKey(tester, const Key('servings-quick-1.5'));
+      expect(_text(tester, const Key('servings-value')), '1½ servings');
+      expect(_text(tester, const Key('preview-kcal')), '240 kcal');
+
+      await tapKey(tester, const Key('save-food-log'));
+      expect(repo.logs, hasLength(1));
+      final saved = repo.logs.first;
+      expect(saved.isDish, isTrue);
+      expect(saved.servings, 1.5);
+      expect(saved.grams, 300); // 1.5 × 200 g
+      expect(saved.meal, Meal.breakfast);
+      // Back on the Meals tab (the list closes too), counted in the totals.
+      expect(find.byKey(const Key('meals-screen')), findsOneWidget);
+      expect(find.text('TEST Tinola'), findsOneWidget);
+      expect(_text(tester, const Key('consumed-kcal')), '240 / 2,046 kcal');
+
+      // Edit: servings change; the database works out the grams.
+      await tapText(tester, 'TEST Tinola');
+      expect(find.text('Edit Food Log'), findsOneWidget);
+      expect(_text(tester, const Key('servings-value')), '1½ servings');
+      await tapKey(tester, const Key('servings-plus'));
+      await tapKey(tester, const Key('save-food-log'));
+      expect(repo.logs.first.servings, 2);
+      expect(repo.logs.first.grams, 400);
+      await tester.drag(
+        find.byKey(const Key('meals-screen')),
+        const Offset(0, 1500),
+      );
+      await tester.pumpAndSettle();
+      expect(_text(tester, const Key('consumed-kcal')), '320 / 2,046 kcal');
+
+      // Delete asks first.
+      await tapText(tester, 'TEST Tinola');
+      await tapKey(tester, const Key('delete-food-log'));
+      expect(find.text('Delete this meal?'), findsOneWidget);
+      expect(find.textContaining('TEST Tinola (2 servings)'), findsOneWidget);
+      await tapText(tester, 'Delete');
+      expect(repo.logs, isEmpty);
+    });
+
+    testWidgets('A dish deleted later: its log keeps its values', (
+      tester,
+    ) async {
+      final (repo, _) = await _open(
+        tester,
+        setUp: (r) {
+          r.seedDish(TestDishes.soup, _wed, minute: 8 * 60);
+          r.dishes.clear();
+        },
+      );
+      final l = repo.logs.first;
+      repo.logs[0] = FoodLog(
+        id: l.id,
+        date: l.date,
+        foodId: null,
+        foodName: l.foodName,
+        foodAltName: l.foodAltName,
+        grams: l.grams,
+        per100: l.per100,
+        totals: l.totals,
+        meal: l.meal,
+        eatenMinute: l.eatenMinute,
+        servings: l.servings,
+        servingGrams: l.servingGrams,
+      );
+      await tester.drag(
+        find.byKey(const Key('meals-screen')),
+        const Offset(0, 400),
+      );
+      await tester.pumpAndSettle();
+      await tapText(tester, 'TEST Tinola');
+      expect(find.byKey(const Key('food-removed-note')), findsOneWidget);
+      expect(
+        _text(tester, const Key('food-removed-note')),
+        startsWith('No longer a recommended meal'),
+      );
+      expect(_text(tester, const Key('per-serving')), '160 kcal / serving');
     });
   });
 

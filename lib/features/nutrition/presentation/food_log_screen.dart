@@ -27,11 +27,19 @@ import 'widgets/meal_widgets.dart';
 /// numbers are worked out by the database. An edit changes only the
 /// amount and the date; Delete asks first.
 class FoodLogScreen extends ConsumerStatefulWidget {
-  const FoodLogScreen({super.key, this.food, this.meal, this.log})
-    : assert((food == null) != (log == null));
+  const FoodLogScreen({super.key, this.food, this.dish, this.meal, this.log})
+    : assert(
+        (food != null ? 1 : 0) +
+                (dish != null ? 1 : 0) +
+                (log != null ? 1 : 0) ==
+            1,
+      );
 
   /// A new log of this food.
   final Food? food;
+
+  /// A new log of this recommended meal, in servings (step 2.7l).
+  final Dish? dish;
 
   /// The meal picked on the search screen (new log).
   final Meal? meal;
@@ -48,6 +56,9 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
   late final TextEditingController _grams;
   late bool _useCups;
   late double _cups;
+
+  /// Servings of a dish (step 2.7l).
+  late double _servings;
   late DateTime _date;
 
   /// Meal and time eaten (step 2.7e); an old log may have no meal.
@@ -62,19 +73,32 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
   FoodAllergens _allergens = FoodAllergens.none;
 
   bool get _isEdit => widget.log != null;
-  // A new log uses the food; an edit uses the log's saved copies.
+
+  /// A dish is logged in servings, not grams (step 2.7l).
+  bool get _isDish => widget.dish != null || (widget.log?.isDish ?? false);
+
+  // A new log uses the food or dish; an edit uses the log's saved copies.
   Food? get _food => widget.food;
-  String get _name => _food?.name ?? widget.log!.foodName;
-  String? get _altName =>
-      _food != null ? _food!.altName : widget.log!.foodAltName;
-  Nutrients get _per100 => _food?.per100 ?? widget.log!.per100;
+  Dish? get _dish => widget.dish;
+  String get _name => _food?.name ?? _dish?.name ?? widget.log!.foodName;
+  String? get _altName => _food != null
+      ? _food!.altName
+      : _dish != null
+      ? _dish!.altName
+      : widget.log!.foodAltName;
+  Nutrients get _per100 => _food?.per100 ?? _dish?.per100 ?? widget.log!.per100;
   double? get _cupGrams =>
-      _food != null ? _food!.cupGrams : widget.log!.cupGrams;
+      _isDish ? null : (_food != null ? _food!.cupGrams : widget.log!.cupGrams);
+
+  /// Grams in one serving (dish only).
+  double get _servingGrams => _dish?.servingGrams ?? widget.log!.servingGrams!;
 
   // Tags are only a hint: if they cannot load, the screen works without them.
-  Future<void> _loadAllergens(int foodId) async {
+  Future<void> _loadAllergens(int id, {bool dish = false}) async {
     try {
-      final a = await _controller.allergensOf(foodId);
+      final a = dish
+          ? await _controller.dishAllergensOf(id)
+          : await _controller.allergensOf(id);
       if (mounted) setState(() => _allergens = a);
     } on Object {
       return;
@@ -86,9 +110,13 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
     super.initState();
     _controller = ref.read(nutritionControllerProvider);
     final log = widget.log;
-    _allergens = widget.food?.allergens ?? FoodAllergens.none;
+    _allergens =
+        widget.food?.allergens ?? widget.dish?.allergens ?? FoodAllergens.none;
     final foodId = log?.foodId;
+    final dishId = log?.dishId;
     if (log != null && foodId != null) _loadAllergens(foodId);
+    if (log != null && dishId != null) _loadAllergens(dishId, dish: true);
+    _servings = log?.servings ?? 1;
     _date = log?.date ?? _controller.today;
     // An old log keeps "no meal" until the user picks one (no guessing).
     _meal = log != null
@@ -119,6 +147,7 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
 
   /// Grams for the preview, or null when the box is not filled in right.
   double? get _previewGrams {
+    if (_isDish) return _servings * _servingGrams;
     if (_useCups) return NutritionRules.cupsToGrams(_cups, _cupGrams!);
     final log = widget.log;
     if (log != null && log.cups == null && !_amountTouched) return log.grams;
@@ -163,7 +192,9 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
   Future<void> _save() async {
     double? grams;
     double? cups;
-    if (_useCups) {
+    if (_isDish) {
+      // Servings only: the database works out the grams.
+    } else if (_useCups) {
       cups = _cups;
     } else {
       final log = widget.log;
@@ -208,6 +239,15 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
           meal: meal,
           grams: grams,
           cups: cups,
+          servings: _isDish ? _servings : null,
+        );
+      } else if (_dish != null) {
+        await _controller.addDish(
+          dish: _dish!,
+          date: _date,
+          meal: meal!,
+          eatenMinute: _minute,
+          servings: _servings,
         );
       } else {
         await _controller.add(
@@ -234,9 +274,9 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
     final log = widget.log!;
     final ok = await confirmDialog(
       context,
-      title: 'Delete this food?',
+      title: _isDish ? 'Delete this meal?' : 'Delete this food?',
       message:
-          '${log.foodName} (${NutritionRules.amountText(log.grams, log.cups)}) '
+          '${log.displayName} (${_isDish ? NutritionRules.servingsText(log.servings!) : NutritionRules.amountText(log.grams, log.cups)}) '
           'will be removed from your food log. This cannot be undone.',
       confirmLabel: 'Delete',
     );
@@ -282,7 +322,7 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
       ],
     ];
     return AuthPage(
-      title: _isEdit ? 'Edit Food Log' : 'Log Food',
+      title: _isEdit ? 'Edit Food Log' : (_isDish ? 'Log Meal' : 'Log Food'),
       onBack: () => context.pop(),
       bottom: bottom,
       children: [
@@ -313,15 +353,21 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
         ],
         if (log != null && log.foodRemoved) ...[
           const SizedBox(height: 6),
-          const Text(
-            'No longer in the food list. This log keeps the values saved '
-            'when you logged it.',
+          Text(
+            _isDish
+                ? 'No longer a recommended meal. This log keeps the values '
+                      'saved when you logged it.'
+                : 'No longer in the food list. This log keeps the values '
+                      'saved when you logged it.',
             key: Key('food-removed-note'),
             style: TextStyle(color: AppColors.textFaint, fontSize: 12),
           ),
         ],
         const SizedBox(height: 14),
-        _Per100Panel(per100: _per100, cupGrams: _cupGrams),
+        if (_isDish)
+          _ServingPanel(per100: _per100, servingGrams: _servingGrams)
+        else
+          _Per100Panel(per100: _per100, cupGrams: _cupGrams),
         const SizedBox(height: 18),
         const Text(
           'Meal',
@@ -377,7 +423,13 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
           ),
           const SizedBox(height: 14),
         ],
-        if (_useCups)
+        if (_isDish)
+          _ServingsPicker(
+            servings: _servings,
+            servingGrams: _servingGrams,
+            onChanged: (v) => setState(() => _servings = v),
+          )
+        else if (_useCups)
           _CupsPicker(
             cups: _cups,
             cupGrams: _cupGrams!,
@@ -468,6 +520,135 @@ class _Per100Panel extends StatelessWidget {
   }
 
   static String _g(double v) => '${v.toStringAsFixed(1)} g';
+}
+
+/// A dish's one serving: kcal and macros (formula 6 on its grams).
+class _ServingPanel extends StatelessWidget {
+  const _ServingPanel({required this.per100, required this.servingGrams});
+  final Nutrients per100;
+  final double servingGrams;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = per100.scaled(servingGrams);
+    String g(double v) => '${v.toStringAsFixed(1)} g';
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${whole(s.kcal)} kcal / serving',
+            key: const Key('per-serving'),
+            style: const TextStyle(
+              color: AppColors.accent,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Per serving: protein ${g(s.proteinG)} · carbs '
+            '${g(s.carbsG)} · fat ${g(s.fatG)}',
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
+          Text(
+            '1 serving = ${NutritionRules.gramsText(servingGrams)}',
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Servings eaten: − and + in halves (0.5 to 10), with quick picks.
+class _ServingsPicker extends StatelessWidget {
+  const _ServingsPicker({
+    required this.servings,
+    required this.servingGrams,
+    required this.onChanged,
+  });
+
+  final double servings;
+  final double servingGrams;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    const step = NutritionRules.servingStep;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Servings eaten',
+          style: TextStyle(
+            color: AppColors.accent,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            _RoundButton(
+              key: const Key('servings-minus'),
+              icon: Icons.remove,
+              onTap: servings - step >= NutritionRules.minServings
+                  ? () => onChanged(servings - step)
+                  : null,
+            ),
+            Expanded(
+              child: Column(
+                children: [
+                  Text(
+                    NutritionRules.servingsText(servings),
+                    key: const Key('servings-value'),
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    NutritionRules.gramsText(servings * servingGrams),
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _RoundButton(
+              key: const Key('servings-plus'),
+              icon: Icons.add,
+              onTap: servings + step <= NutritionRules.maxServings
+                  ? () => onChanged(servings + step)
+                  : null,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            for (final q in NutritionRules.quickServings) ...[
+              if (q != NutritionRules.quickServings.first)
+                const SizedBox(width: 8),
+              Expanded(
+                child: PillChoice(
+                  key: Key('servings-quick-$q'),
+                  label: NutritionRules.servingsText(q).split(' ').first,
+                  height: 38,
+                  fontSize: 13,
+                  selected: servings == q,
+                  onTap: () => onChanged(q),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _CupsPicker extends StatelessWidget {

@@ -13,9 +13,8 @@ import 'widgets/meal_widgets.dart';
 
 /// Meals tab (SPEC section 5; mockup 10 without meal types): today's
 /// calories and macros out of today's target, the chart card
-/// (Day | Week | Month), today's food log with "+", and View Log.
-/// Recommended dishes and their Log button wait for the dish list
-/// (step 1.7), so they are not shown.
+/// today's food log with "+" and View Log, Recommended Meals (step 2.7l)
+/// and the chart card (Week | Month).
 class MealsScreen extends ConsumerStatefulWidget {
   const MealsScreen({super.key});
 
@@ -72,6 +71,9 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
               const SizedBox(height: 14),
               // Order (Allen, 2026-12-20): Calories Consumed, Food Log, chart.
               _FoodLogCard(controller: nutrition),
+              const SizedBox(height: 14),
+              // Below the Food Log (Allen, 2026-12-20).
+              const _RecommendedCard(),
               const SizedBox(height: 14),
               CaloriesChartCard(controller: nutrition),
             ],
@@ -220,6 +222,52 @@ class _MacroText extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Recommended Meals card (step 2.7l): the Browse Recommendations button
+/// sits inside the card (Allen, 2026-12-20).
+class _RecommendedCard extends StatelessWidget {
+  const _RecommendedCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return InfoCard(
+      key: const Key('recommended-card'),
+      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Recommended Meals',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 2),
+          const Text(
+            'Meals without your allergies that fit your calories left today.',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+          ),
+          const SizedBox(height: 12),
+          Material(
+            color: AppColors.buttonFill,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: const Key('browse-recommendations'),
+              onTap: () => context.push(AppRoutes.dishes),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 14),
+                child: Text(
+                  'Browse Recommendations',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Today's food log with "+"; only the 3 newest foods (the rest are in View Log).

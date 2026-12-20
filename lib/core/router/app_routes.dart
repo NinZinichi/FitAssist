@@ -31,6 +31,10 @@ abstract final class AppRoutes {
   static const foodLog = '/food-log';
   static const foodViewLog = '/food-view-log';
 
+  /// Recommended Meals (step 2.7l); logging one uses [foodLog] with a
+  /// NewDishLog.
+  static const dishes = '/recommended-meals';
+
   /// One routine's exercises: /workout-routine/2?day=3&view=1.
   /// [workoutDay] titles it "Day 3" (My Program); [view] shows it without
   /// Start (a day that is not up yet, or already done).

@@ -15,6 +15,25 @@ abstract final class NutritionRules {
   static const maxCups = 20.0;
   static const quickCups = [0.5, 1.0, 1.5, 2.0];
 
+  /// Dish servings (step 2.7l): 0.5 to 10, in halves (same as the database).
+  static const servingStep = 0.5;
+  static const minServings = 0.5;
+  static const maxServings = 10.0;
+  static const quickServings = [0.5, 1.0, 1.5, 2.0];
+
+  /// "1 serving", "1½ servings", "½ serving".
+  static String servingsText(double servings) {
+    final whole = servings.floor();
+    final half = servings - whole >= 0.25 ? '½' : '';
+    final number = whole == 0 ? half : '$whole$half';
+    return '$number ${servings <= 1 ? 'serving' : 'servings'}';
+  }
+
+  /// SPEC section 5: a recommended meal's one serving must fit today's
+  /// calories left. With no target worked out, calories are not checked.
+  static bool fitsCaloriesLeft(Dish dish, double? kcalLeft) =>
+      kcalLeft == null || dish.perServing.kcal <= kcalLeft;
+
   static const searchMinLetters = 2;
   static const searchMaxLetters = 60;
 

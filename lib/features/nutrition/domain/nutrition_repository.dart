@@ -40,6 +40,7 @@ abstract class NutritionRepository {
 
   /// Changes a log's amount, date, time and meal only (to use another food, delete it
   /// and log again). Sending [grams] for a cup log makes it a grams log.
+  /// A dish log sends [servings] (the database works out the grams).
   Future<FoodLog> updateLog({
     required int id,
     required DateTime date,
@@ -47,6 +48,25 @@ abstract class NutritionRepository {
     Meal? meal,
     double? grams,
     double? cups,
+    double? servings,
+  });
+
+  /// Recommended meals (`recommended_dishes()`): every dish with none of
+  /// the user's allergies and none of their foods to avoid. The app keeps
+  /// the ones that fit today's calories left.
+  Future<List<Dish>> recommendedDishes();
+
+  /// One dish's allergens (from its ingredients), for editing a dish log.
+  Future<FoodAllergens> dishAllergens(int dishId);
+
+  /// Logs [servings] of a dish; the database copies the dish's values and
+  /// works out the grams (servings × one serving's grams).
+  Future<FoodLog> addDishLog({
+    required int dishId,
+    required DateTime date,
+    required Meal meal,
+    required int eatenMinute,
+    required double servings,
   });
 
   Future<void> deleteLog(int id);

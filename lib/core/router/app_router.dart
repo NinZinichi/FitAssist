@@ -17,6 +17,7 @@ import '../../features/nutrition/domain/nutrition_models.dart';
 import '../../features/nutrition/presentation/food_log_screen.dart';
 import '../../features/nutrition/presentation/food_search_screen.dart';
 import '../../features/nutrition/presentation/meals_screen.dart';
+import '../../features/nutrition/presentation/recommended_meals_screen.dart';
 import '../../features/nutrition/presentation/view_log_screen.dart';
 import '../../features/onboarding/domain/sign_up_flow.dart';
 import '../../features/onboarding/presentation/saving_screen.dart';
@@ -225,19 +226,29 @@ GoRouter buildRouter({
         // Needs the food or the log; without it (e.g. the screen map was
         // rebuilt) go back to the Meals tab.
         redirect: (context, state) =>
-            state.extra is NewFoodLog || state.extra is FoodLog
+            state.extra is NewFoodLog ||
+                state.extra is NewDishLog ||
+                state.extra is FoodLog
             ? null
             : AppRoutes.meals,
         builder: (context, state) {
           final extra = state.extra;
-          return extra is NewFoodLog
-              ? FoodLogScreen(food: extra.food, meal: extra.meal)
-              : FoodLogScreen(log: extra as FoodLog);
+          if (extra is NewFoodLog) {
+            return FoodLogScreen(food: extra.food, meal: extra.meal);
+          }
+          if (extra is NewDishLog) {
+            return FoodLogScreen(dish: extra.dish, meal: extra.meal);
+          }
+          return FoodLogScreen(log: extra as FoodLog);
         },
       ),
       GoRoute(
         path: AppRoutes.foodViewLog,
         builder: (context, state) => const ViewLogScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.dishes,
+        builder: (context, state) => const RecommendedMealsScreen(),
       ),
       GoRoute(
         path: AppRoutes.saving,

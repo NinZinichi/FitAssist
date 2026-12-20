@@ -111,12 +111,22 @@ class FoodLog {
     required this.totals,
     this.meal,
     this.eatenMinute = 0,
+    this.dishId,
+    this.servings,
+    this.servingGrams,
   });
 
   final int id;
 
   /// Philippine date.
   final DateTime date;
+
+  /// A dish log (step 2.7l): the dish (empty when it was deleted later),
+  /// the servings eaten and the grams of one serving copied when it was
+  /// logged. [grams] = servings × serving grams.
+  final int? dishId;
+  final double? servings;
+  final double? servingGrams;
 
   /// Empty when the food was deleted from the list later; the log keeps
   /// its copies.
@@ -144,7 +154,11 @@ class FoodLog {
   /// one (Allen, 2026-12-19), otherwise the English name.
   String get displayName => foodAltName ?? foodName;
 
-  bool get foodRemoved => foodId == null;
+  /// Logged from Recommended Meals, in servings.
+  bool get isDish => servingGrams != null;
+
+  /// The food (or dish) is no longer in the list; the log keeps its copies.
+  bool get foodRemoved => isDish ? dishId == null : foodId == null;
   bool get canUseCups => cupGrams != null;
 }
 
@@ -261,5 +275,44 @@ enum Meal {
 class NewFoodLog {
   const NewFoodLog(this.food, this.meal);
   final Food food;
+  final Meal meal;
+}
+
+/// A recommended meal (step 2.7l, Allen, 2026-12-20): made by the admin from
+/// FNRI foods (its recipe is one serving). The database works out its
+/// values per 100 g, a serving's grams and its allergens from the recipe.
+class Dish {
+  const Dish({
+    required this.id,
+    required this.name,
+    this.altName,
+    required this.servingGrams,
+    required this.per100,
+    this.allergens = FoodAllergens.none,
+  });
+
+  final int id;
+  final String name;
+
+  /// Filipino name.
+  final String? altName;
+
+  /// Grams in one serving (the recipe's grams added up).
+  final double servingGrams;
+  final Nutrients per100;
+  final FoodAllergens allergens;
+
+  /// Filipino name when there is one, like food log rows.
+  String get displayName => altName ?? name;
+
+  /// One serving (formula 6 on the serving's grams).
+  Nutrients get perServing => per100.scaled(servingGrams);
+}
+
+/// A new log opened from Recommended Meals: the dish and the meal picked
+/// by the clock.
+class NewDishLog {
+  const NewDishLog(this.dish, this.meal);
+  final Dish dish;
   final Meal meal;
 }

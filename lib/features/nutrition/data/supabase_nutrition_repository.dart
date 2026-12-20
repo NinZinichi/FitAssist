@@ -21,7 +21,7 @@ class SupabaseNutritionRepository implements NutritionRepository {
       'cup_grams_used, kcal_per_100, protein_per_100, carbs_per_100, '
       'fat_per_100, fiber_per_100, sugars_per_100, sodium_per_100, '
       'energy_kcal, protein_g, carbs_g, fat_g, fiber_g, sugars_g, sodium_mg, '
-      'meal, eaten_time';
+      'meal, eaten_time, dish_id, servings, serving_grams_used';
 
   String get _uid {
     final id = _client.auth.currentUser?.id;
@@ -153,6 +153,7 @@ class SupabaseNutritionRepository implements NutritionRepository {
     Meal? meal,
     double? grams,
     double? cups,
+    double? servings,
   }) => _run(() async {
     final row = await _client
         .from('food_logs')
@@ -160,7 +161,14 @@ class SupabaseNutritionRepository implements NutritionRepository {
           'meal': ?meal?.code,
           'eaten_time': NutritionRules.timeToDb(eatenMinute),
           'logged_date': PhDate.toDb(date),
-          if (cups != null) 'cups': cups else ...{'grams': grams, 'cups': null},
+          if (servings != null)
+            'servings': servings
+          else if (cups != null)
+            'cups': cups
+          else ...{
+            'grams': grams,
+            'cups': null,
+          },
         })
         .eq('id', id)
         .eq('user_id', _uid)
@@ -173,6 +181,70 @@ class SupabaseNutritionRepository implements NutritionRepository {
   Future<void> deleteLog(int id) => _run(() async {
     await _client.from('food_logs').delete().eq('id', id).eq('user_id', _uid);
   });
+
+  @override
+  Future<List<Dish>> recommendedDishes() => _run(() async {
+    final rows = await _client.rpc<List<dynamic>>('recommended_dishes');
+    return [for (final r in rows) dishFromRow((r as Map).cast())];
+  });
+
+  @override
+  Future<FoodAllergens> dishAllergens(int dishId) => _run(() async {
+    Future<List<String>> codes(String certainty) async => _codes(
+      await _client.rpc<dynamic>(
+        'dish_allergen_codes',
+        params: {'p_dish': dishId, 'p_certainty': certainty},
+      ),
+    );
+    return FoodAllergens(
+      contains: await codes('contains'),
+      mayContain: await codes('may_contain'),
+    );
+  });
+
+  @override
+  Future<FoodLog> addDishLog({
+    required int dishId,
+    required DateTime date,
+    required Meal meal,
+    required int eatenMinute,
+    required double servings,
+  }) => _run(() async {
+    final row = await _client
+        .from('food_logs')
+        .insert({
+          'meal': meal.code,
+          'eaten_time': NutritionRules.timeToDb(eatenMinute),
+          'user_id': _uid,
+          'dish_id': dishId,
+          'logged_date': PhDate.toDb(date),
+          // The database works out the grams (servings x one serving).
+          'servings': servings,
+        })
+        .select(_logColumns)
+        .single();
+    return logFromRow(row);
+  });
+
+  static Dish dishFromRow(Map<String, dynamic> r) => Dish(
+    id: (r['id'] as num).toInt(),
+    name: r['name'] as String,
+    altName: r['alt_name'] as String?,
+    servingGrams: _num(r['serving_grams']),
+    per100: Nutrients(
+      kcal: _num(r['kcal_per_100']),
+      proteinG: _num(r['protein_per_100']),
+      carbsG: _num(r['carbs_per_100']),
+      fatG: _num(r['fat_per_100']),
+      fiberG: _opt(r['fiber_per_100']),
+      sugarsG: _opt(r['sugars_per_100']),
+      sodiumMg: _opt(r['sodium_per_100']),
+    ),
+    allergens: FoodAllergens(
+      contains: _codes(r['contains_allergens']),
+      mayContain: _codes(r['may_contain_allergens']),
+    ),
+  );
 
   static double _num(Object? v) => (v as num).toDouble();
   static double? _opt(Object? v) => (v as num?)?.toDouble();
@@ -211,6 +283,9 @@ class SupabaseNutritionRepository implements NutritionRepository {
     cupGrams: _opt(r['cup_grams_used']),
     meal: Meal.fromCode(r['meal'] as String?),
     eatenMinute: NutritionRules.timeFromDb(r['eaten_time'] as String),
+    dishId: (r['dish_id'] as num?)?.toInt(),
+    servings: _opt(r['servings']),
+    servingGrams: _opt(r['serving_grams_used']),
     per100: Nutrients(
       kcal: _num(r['kcal_per_100']),
       proteinG: _num(r['protein_per_100']),
@@ -262,8 +337,11 @@ abstract final class MealMessages {
 
   static const laterTime = 'The time eaten cannot be later than now.';
   static const noMeal = 'Pick a meal: Breakfast, Lunch, Dinner or Snack.';
+  static const dishGone =
+      'This meal is no longer recommended. Pick another one.';
 
   static String fromServer(String message) {
+    if (message.contains('Dish not found')) return dishGone;
     if (message.contains('future date')) return future;
     if (message.contains('before the day you signed up')) return beforeSignUp;
     if (message.contains('cannot be logged in cups')) return noCups;

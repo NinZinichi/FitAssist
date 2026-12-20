@@ -68,6 +68,41 @@ abstract final class TestFoods {
   static const all = [rice, chicken, banana];
 }
 
+/// Made-up TEST dishes (not real meals): 1 serving each.
+abstract final class TestDishes {
+  /// 200 g serving, 80 kcal / 100 g: 160 kcal a serving. No allergens.
+  static const soup = Dish(
+    id: 1,
+    name: 'TEST Chicken soup',
+    altName: 'TEST Tinola',
+    servingGrams: 200,
+    per100: Nutrients(kcal: 80, proteinG: 6, carbsG: 5, fatG: 4),
+  );
+
+  /// 100 g serving, 300 kcal. Contains eggs.
+  static const omelet = Dish(
+    id: 2,
+    name: 'TEST Omelet',
+    altName: 'TEST Torta',
+    servingGrams: 100,
+    per100: Nutrients(kcal: 300, proteinG: 12, carbsG: 2, fatG: 25),
+    allergens: FoodAllergens(contains: ['eggs']),
+  );
+
+  /// 100 g serving, 1,500 kcal: too much for most days left. May contain
+  /// peanuts.
+  static const feast = Dish(
+    id: 3,
+    name: 'TEST Feast',
+    altName: 'TEST Handaan',
+    servingGrams: 100,
+    per100: Nutrients(kcal: 1500, proteinG: 50, carbsG: 150, fatG: 70),
+    allergens: FoodAllergens(mayContain: ['peanuts']),
+  );
+
+  static const all = [soup, omelet, feast];
+}
+
 /// A pretend food server that follows the database's rules: snapshot of
 /// the food's values, formula 6 totals, rice cups (formula 8), no future
 /// date, no date before sign-up, edits change only the amount and date,
@@ -75,12 +110,19 @@ abstract final class TestFoods {
 class FakeNutritionRepository implements NutritionRepository {
   FakeNutritionRepository({
     List<Food>? foods,
+    List<Dish>? dishes,
     this.firstDay,
     DateTime Function()? now,
   }) : foods = [...(foods ?? TestFoods.all)],
+       dishes = [...(dishes ?? TestDishes.all)],
        now = now ?? DateTime.now;
 
   final List<Food> foods;
+  final List<Dish> dishes;
+
+  /// The user's listed allergies, as the server would read them
+  /// (recommended_dishes() leaves out dishes with any of them).
+  Set<String> userAllergies = {};
   final logs = <FoodLog>[];
   final targets = <DateTime, DailyTarget>{};
   DateTime? firstDay;
@@ -267,6 +309,7 @@ class FakeNutritionRepository implements NutritionRepository {
     Meal? meal,
     double? grams,
     double? cups,
+    double? servings,
   }) async {
     _check('update');
     final i = logs.indexWhere((l) => l.id == id);
@@ -277,7 +320,10 @@ class FakeNutritionRepository implements NutritionRepository {
       _checkTime(date, eatenMinute);
     }
     final double g;
-    if (cups != null) {
+    if (old.isDish) {
+      // A dish log is counted in servings of its saved serving grams.
+      g = (servings ?? old.servings!) * old.servingGrams!;
+    } else if (cups != null) {
       if (old.cupGrams == null) throw const AuthFailure(MealMessages.noCups);
       g = cups * old.cupGrams!;
     } else {
@@ -296,6 +342,9 @@ class FakeNutritionRepository implements NutritionRepository {
       totals: old.per100.scaled(g),
       meal: meal ?? old.meal,
       eatenMinute: eatenMinute,
+      dishId: old.dishId,
+      servings: old.isDish ? (servings ?? old.servings) : null,
+      servingGrams: old.servingGrams,
     );
     logs[i] = updated;
     return updated;
@@ -305,6 +354,78 @@ class FakeNutritionRepository implements NutritionRepository {
   Future<void> deleteLog(int id) async {
     _check('delete');
     logs.removeWhere((l) => l.id == id);
+  }
+
+  @override
+  Future<List<Dish>> recommendedDishes() async {
+    _check('dishes');
+    bool safe(Dish d) => ![
+      ...d.allergens.contains,
+      ...d.allergens.mayContain,
+    ].any(userAllergies.contains);
+    return [
+      for (final d in dishes)
+        if (safe(d)) d,
+    ]..sort((a, b) => a.displayName.compareTo(b.displayName));
+  }
+
+  @override
+  Future<FoodAllergens> dishAllergens(int dishId) async {
+    _check('dishAllergens');
+    for (final d in dishes) {
+      if (d.id == dishId) return d.allergens;
+    }
+    return FoodAllergens.none;
+  }
+
+  /// Adds a dish log straight into the pretend database (test set-up).
+  FoodLog seedDish(
+    Dish dish,
+    DateTime date, {
+    double servings = 1,
+    Meal meal = Meal.lunch,
+    int minute = 0,
+  }) {
+    final g = servings * dish.servingGrams;
+    final log = FoodLog(
+      id: _nextId++,
+      date: date,
+      foodId: null,
+      foodName: dish.name,
+      foodAltName: dish.altName,
+      grams: g,
+      per100: dish.per100,
+      totals: dish.per100.scaled(g),
+      meal: meal,
+      eatenMinute: minute,
+      dishId: dish.id,
+      servings: servings,
+      servingGrams: dish.servingGrams,
+    );
+    logs.add(log);
+    return log;
+  }
+
+  @override
+  Future<FoodLog> addDishLog({
+    required int dishId,
+    required DateTime date,
+    required Meal meal,
+    required int eatenMinute,
+    required double servings,
+  }) async {
+    _check('addDish');
+    _checkDate(date);
+    _checkTime(date, eatenMinute);
+    final found = dishes.where((d) => d.id == dishId);
+    if (found.isEmpty) throw const AuthFailure(MealMessages.dishGone);
+    return seedDish(
+      found.first,
+      date,
+      servings: servings,
+      meal: meal,
+      minute: eatenMinute,
+    );
   }
 
   static FoodLog _copy(FoodLog l, {int? foodId}) => FoodLog(
@@ -320,5 +441,8 @@ class FakeNutritionRepository implements NutritionRepository {
     totals: l.totals,
     meal: l.meal,
     eatenMinute: l.eatenMinute,
+    dishId: l.dishId,
+    servings: l.servings,
+    servingGrams: l.servingGrams,
   );
 }
