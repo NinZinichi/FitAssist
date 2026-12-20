@@ -302,12 +302,6 @@ class _RecommendedCardState extends State<_RecommendedCard> {
                 'Recommended Meals',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
               ),
-              const SizedBox(height: 2),
-              const Text(
-                'Meals without your allergies that fit your calories left '
-                'today.',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
-              ),
               const SizedBox(height: 8),
               if (_error != null)
                 Text(_error!, style: const TextStyle(color: AppColors.error))
