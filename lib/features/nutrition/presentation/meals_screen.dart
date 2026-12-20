@@ -251,7 +251,7 @@ class _RecommendedCard extends StatefulWidget {
 }
 
 class _RecommendedCardState extends State<_RecommendedCard> {
-  /// Only the first 3 meals that fit (Allen, 2026-12-20); the rest are on
+  /// Only 3 meals that fit, from today's mix (Allen, 2026-12-20); all are on
   /// the Recommended Meals page.
   static const _shown = 3;
   List<Dish>? _dishes;
@@ -332,7 +332,13 @@ class _RecommendedCardState extends State<_RecommendedCard> {
                   ),
                 )
               else ...[
-                for (final d in fit.take(_shown))
+                // Today's mix: same 3 all day, new 3 each day (Allen,
+                // 2026-12-20).
+                for (final d in NutritionRules.dailyMix(
+                  fit,
+                  widget.nutrition.today,
+                  widget.nutrition.auth.currentUserId ?? '',
+                ).take(_shown))
                   _DishRow(dish: d, onAdd: () => _log(d)),
                 if (fit.length > _shown)
                   Padding(

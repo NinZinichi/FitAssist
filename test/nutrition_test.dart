@@ -743,6 +743,45 @@ void main() {
       expect(NutritionRules.fitsCaloriesLeft(TestDishes.feast, null), isTrue);
     });
 
+    test('Daily mix: same all day, new each day, different per user', () {
+      // The shuffle number: date as a number + the ID's character codes.
+      // 'ab' = 97 + 98 = 195; 20261220 + 195 = 20261415.
+      expect(
+        NutritionRules.dailySeed(PhDate.day(2026, 12, 20), 'ab'),
+        20261415,
+      );
+      expect(
+        NutritionRules.dailySeed(PhDate.day(2026, 12, 21), 'ab'),
+        20261416,
+      );
+
+      final meals = [
+        for (var i = 1; i <= 8; i++)
+          Dish(
+            id: i,
+            name: 'TEST Meal $i',
+            servingGrams: 100,
+            per100: const Nutrients(kcal: 100, proteinG: 1, carbsG: 1, fatG: 1),
+          ),
+      ];
+      List<int> ids(DateTime day, String user, [List<Dish>? list]) => [
+        for (final d in NutritionRules.dailyMix(list ?? meals, day, user)) d.id,
+      ];
+      final day = PhDate.day(2026, 12, 20);
+      // Same day and user: the same order every time, whatever the list
+      // order it starts from.
+      expect(ids(day, 'user-a'), ids(day, 'user-a'));
+      expect(ids(day, 'user-a', meals.reversed.toList()), ids(day, 'user-a'));
+      // Every meal is still there, once.
+      expect(ids(day, 'user-a').toSet(), {1, 2, 3, 4, 5, 6, 7, 8});
+      // Another day, or another user: a different order.
+      expect(
+        ids(PhDate.day(2026, 12, 21), 'user-a'),
+        isNot(ids(day, 'user-a')),
+      );
+      expect(ids(day, 'user-b'), isNot(ids(day, 'user-a')));
+    });
+
     testWidgets('Card below the Food Log; button inside opens the list', (
       tester,
     ) async {
@@ -809,16 +848,21 @@ void main() {
           ),
         ]),
       );
-      // 5 meals fit: the card shows the first 3 in list order.
+      // 5 meals fit: the card shows 3 of them, today's mix.
       final rows = find.byWidgetPredicate(
         (w) =>
             w.key is ValueKey<String> &&
             (w.key! as ValueKey<String>).value.startsWith('recommended-dish-'),
       );
       expect(rows, findsNWidgets(3));
-      expect(find.byKey(const Key('recommended-dish-3')), findsOneWidget);
-      expect(find.byKey(const Key('recommended-dish-4')), findsOneWidget);
-      expect(find.byKey(const Key('recommended-dish-5')), findsOneWidget);
+      final mix = NutritionRules.dailyMix(
+        repo.dishes,
+        _wed,
+        FakeAuthRepository().userId,
+      );
+      for (final d in mix.take(3)) {
+        expect(find.byKey(Key('recommended-dish-${d.id}')), findsOneWidget);
+      }
       expect(
         _text(tester, const Key('recommended-more')),
         '2 more meals. Tap Browse Recommendations to see all.',
@@ -846,10 +890,11 @@ void main() {
       await tapBack(tester);
 
       // "+" on a card row opens Log Meal; saving goes back to the Meals tab.
-      await tapKey(tester, const Key('card-log-dish-5'));
+      final first = mix.first.id;
+      await tapKey(tester, Key('card-log-dish-$first'));
       expect(find.text('Log Meal'), findsOneWidget);
       await tapKey(tester, const Key('save-food-log'));
-      expect(repo.logs.single.dishId, 5);
+      expect(repo.logs.single.dishId, first);
       expect(find.byKey(const Key('meals-screen')), findsOneWidget);
     });
 

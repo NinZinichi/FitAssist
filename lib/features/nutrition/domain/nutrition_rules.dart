@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../../core/utils/ph_date.dart';
 import '../../profile/domain/user_profile.dart';
 import 'nutrition_models.dart';
@@ -42,6 +44,24 @@ abstract final class NutritionRules {
       : (targetKcal.roundToDouble() - eatenKcal.roundToDouble())
             .clamp(0, double.infinity)
             .toDouble();
+
+  /// The card's "meals of the day" (Allen, 2026-12-20): the same order all
+  /// day, a new order each Philippine day, and a different order for each
+  /// user. The shuffle number is made with fixed math (not Object.hash,
+  /// which can change when the app restarts): the date as a number
+  /// (2026-12-20 → 20261220) plus the account ID's character codes added up.
+  static int dailySeed(DateTime today, String userId) =>
+      today.year * 10000 +
+      today.month * 100 +
+      today.day +
+      userId.codeUnits.fold(0, (sum, c) => sum + c);
+
+  static List<Dish> dailyMix(List<Dish> dishes, DateTime today, String userId) {
+    // Always start from the same order (by meal number), then shuffle.
+    final mixed = [...dishes]..sort((a, b) => a.id.compareTo(b.id));
+    mixed.shuffle(Random(dailySeed(today, userId)));
+    return mixed;
+  }
 
   /// The recommended meals that fit [kcalLeft], in list order.
   static List<Dish> fittingDishes(List<Dish> dishes, double? kcalLeft) => [
