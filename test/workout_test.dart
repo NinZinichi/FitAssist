@@ -671,7 +671,7 @@ void main() {
       await tapKey(tester, const Key('tab-coach'));
       expect(find.text('Coming in step 2.9'), findsOneWidget);
       await tapKey(tester, const Key('tab-reports'));
-      expect(find.text('Coming in step 2.8'), findsOneWidget);
+      expect(find.byKey(const Key('reports-screen')), findsOneWidget);
       await tapKey(tester, const Key('tab-workout'));
       expect(find.byKey(const Key('workout-tab')), findsOneWidget);
       // Back on another tab goes to Home.

@@ -19,6 +19,9 @@ abstract final class AppRoutes {
   static const coach = '/coach';
   static const reports = '/reports';
 
+  /// The PDF report preview (2.8; extra: a ReportPdfFile).
+  static const reportPdf = '/report-pdf';
+
   // Workouts (2.6), shown above the tab bar
   static const workoutProgram = '/workout-program';
   static const workoutSession = '/workout-session';

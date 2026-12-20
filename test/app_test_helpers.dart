@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:fitassist/core/router/app_router.dart';
@@ -39,6 +40,7 @@ Future<FakeAuthRepository> startApp(
   FakeClock? workoutClock,
   FakeNutritionRepository? nutrition,
   bool settle = true,
+  List<Override> extraOverrides = const [],
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.75;
@@ -90,6 +92,7 @@ Future<FakeAuthRepository> startApp(
             now: workoutClock?.call,
           ),
         ),
+        ...extraOverrides,
       ],
       child: FitAssistApp(
         router: buildRouter(auth: fake, pin: pin, signUp: flow, isWeb: isWeb),

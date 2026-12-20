@@ -28,6 +28,8 @@ import '../../features/profile/presentation/edit_section_screen.dart';
 import '../../features/profile/presentation/home_screen.dart';
 import '../../features/profile/presentation/profile_settings_screen.dart';
 import '../../features/profile/presentation/security_screens.dart';
+import '../../features/reports/presentation/report_pdf_screen.dart';
+import '../../features/reports/presentation/reports_screen.dart';
 import '../../features/workout/presentation/calendar_screen.dart';
 import '../../features/workout/presentation/program_screen.dart';
 import '../../features/workout/presentation/routine_preview_screen.dart';
@@ -183,15 +185,18 @@ GoRouter buildRouter({
             routes: [
               GoRoute(
                 path: AppRoutes.reports,
-                builder: (context, state) => const ComingSoonScreen(
-                  title: 'Reports',
-                  icon: Icons.bar_chart,
-                  step: '2.8',
-                ),
+                builder: (context, state) => const ReportsScreen(),
               ),
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.reportPdf,
+        redirect: (context, state) =>
+            state.extra is ReportPdfFile ? null : AppRoutes.reports,
+        builder: (context, state) =>
+            ReportPdfScreen(file: state.extra! as ReportPdfFile),
       ),
       GoRoute(
         path: AppRoutes.workoutProgram,

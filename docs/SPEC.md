@@ -1,6 +1,6 @@
 # FitAssist — System Specification
 
-Source of truth for features. Last updated: 2026-12-19 (step 2.7: Meals: food search, grams / rice cups, edit and delete, chart card, View Log, Home meal cards).
+Source of truth for features. Last updated: 2026-12-20 (step 2.8: Reports tab and PDF).
 Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later · **[OPEN]** question not yet answered.
 
 ---
@@ -80,7 +80,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 
 **Home** (step 2.5; mockup 08): "Hey, [first name]!" with the profile photo (or initials) top-right, which opens Profile & Settings; the "Set up your PIN" card; the **Fitness Profile** card (height, latest weight, BMI + group, days/week, equipment, age, level badge; tap = Physical Characteristics) (no Log Weight button: removed 2026-12-19 by Allen; weight is changed in Physical Characteristics); **Calories Today**: eaten today (food log) out of today's target from the database (formulas 2–5), plus protein, carbs and fat targets. Since 2.6, below the Fitness Profile card (placed like mockup 08): **Today's plan** (today's workout day, "Day 2" with "11 exercises • 33 sets", Start workout; "Workout in progress" with Continue workout; "Workout done today ✓" with real minutes and kcal; "Rest day • Next: [day], Day N"; accounts without answers see "Finish your fitness profile") and **Workout Overview** (this week, Sunday to Saturday: workouts, kcal burned, minutes; 0 when empty). **No estimated minutes or calories before a workout** (Allen, 2026-12-18): the mockup's "16 mins • 165 Calories Burned" would be guesses; calories appear only after Workout Complete, from the database. Since 2.7, below Workout Overview (placed like mockup 08): a row with the **Calories Consumed Today** ring on the left (eaten from the food log out of today's target; tap = Meals tab) and four pills on the right where the mockup has Breakfast / Lunch / Dinner / Snack (FitAssist has no meal types): **Protein, Carbs, Fat** ("41 / 112 g", eaten out of target) and **+ Log food** (opens the food search); then **Weekly Calories** (this week Sunday to Saturday from the food log, today's bar white, "Avg N kcal" over the days with food). This replaces the 2.5 "Calories Today" card. Over the target the ring stays full and shows the real number (no warning color).
 
-**Bottom tab bar** (since 2.6, like the mockup): Home, Workout, Meals, Coach, Reports; the chosen tab is a white pill; no line on top (no thin outlines). Tabs whose part is not built yet show a plain "Coming in step 2.x" page. Back on another tab goes to Home.
+**Bottom tab bar** (since 2.6, like the mockup): Home, Workout, Meals, Coach, Reports; the chosen tab is a white pill; no line on top (no thin outlines). Tabs whose part is not built yet show a plain "Coming in step 2.x" page (only Coach since 2.8). Back on another tab goes to Home.
 
 ## 4. Workouts
 - Coach's programs: **Beginner (1 routine), Intermediate (2), Advanced (3)**, each in a bodyweight and a dumbbell version → **12 routines**. Source: `Workout-Alternatives-FitAssist.pdf`.
@@ -209,9 +209,24 @@ All app math must use exactly these. Change them only by updating this section.
 Notes: age = full years from birthdate on the Philippine date. Weight = latest weight as of that day. Rounding: BMI 1 decimal; calories and grams to whole numbers when shown.
 
 ## 7. Reports and PDF
-- Day | Week | Month with date arrows.
-- On screen: workouts and kcal burned, intake total and average, workout breakdown, average protein/carbs/fat.
-- PDF (pdf + printing / share_plus): header "FitAssist" + date and time; summary, all workouts, daily nutrition table (no individual foods); footer "Generated for [Full Name]" and page numbers.
+Built in step 2.8 (decisions by Allen, 2026-12-20). Mockup 12 is used for colors and layout only.
+- **Reports tab**: "Reports" with "Full Name • Goal" under it; **Day | Week | Month** (opens on **Week**) with ‹ › date arrows (never past today, never before the sign-up day). Weeks run Sunday to Saturday.
+- **Cards**: **Workouts** ("2 workouts", "24 kcal burned · 6 min"; real minutes, like Home's Workout Overview) and **Food Intake** (total kcal and "Avg N kcal / day"; Day has no average line). Nothing to count shows **"–"**, never 0.
+- **Workout Breakdown**: one row per workout (date · Day N, routine name, kcal · minutes), **newest first**, last row **Total** (all kcal burned and minutes). Tapping a row opens that workout's details. No sets.
+- **Average Daily Macros**: protein (red), carbs (green), fat (yellow), "N g / day" (Day: "Macros", "N g").
+- **Averages count only days with food logged** (empty days don't pull them down), like the Meals chart; a line under the macros says so. Whole numbers (6b rounding). No charts on this tab.
+- Food logs count foods and dishes alike, with their saved snapshots. Workouts use their saved kcal (formula 7). No new database parts.
+- **Empty**: each section is a plain gray line, no card ("No workouts this week.", "No food logged in this day." / "this week." / "this month.").
+- **Export PDF Report**: asks **Last 7 days** or **Last 30 days** (both end today, cut to the sign-up day), then opens a **preview** page with **Share** (Android's share menu: Files, Drive, Gmail, Messenger...) and **Print** (also "Save as PDF"). Nothing leaves the phone until Share or Print. File name `FitAssist_Report_7days_2026-12-20.pdf`. Packages: pdf + printing (printing also shares, so share_plus is not used).
+- **PDF** (A4, font **Helvetica**, the PDF's built-in font, which looks like Arial; Allen chose it because Arial itself may not be put inside the app; it has no "–" or "•", so the PDF uses "-" and "·"):
+  - header on every page: "FitAssist" + date and time made (Philippine time);
+  - title "Report: last 7 days" and the dates;
+  - **Name, Age, BMI (with group), Allergies** (listed and "Others" names; "None"). Goal and pain areas are left out (Allen);
+  - **Summary**: workouts, kcal burned, minutes, food total, average per day (over N logged days), average protein / carbs / fat ("-" when nothing);
+  - **Workouts** table (Date | Workout | Minutes | kcal burned), newest first, then a **Total** row;
+  - **Daily nutrition** table (Date | kcal | Protein | Carbs | Fat | **Target kcal**), every day of the period newest first; a day without food says "No food logged" in gray; Target = that day's saved target, "-" when none was saved; no single foods or dish names;
+  - footer on every page: "Generated for [Full Name]" and "Page N of N".
+  - The PDF reloads the profile first, so the newest weight and allergies are used.
 
 ## 8. AI coach
 - English and Tagalog.
