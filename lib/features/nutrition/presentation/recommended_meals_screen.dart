@@ -66,20 +66,14 @@ class _RecommendedMealsScreenState
         child: ListenableBuilder(
           listenable: _controller,
           builder: (context, _) {
-            final target = profile.target?.calories.roundToDouble();
-            // Calories left today: target − eaten (never below 0).
-            final left = target == null
-                ? null
-                : (target - _controller.todayTotal.kcal.roundToDouble())
-                      .clamp(0, double.infinity)
-                      .toDouble();
+            final left = NutritionRules.kcalLeft(
+              profile.target?.calories,
+              _controller.todayTotal.kcal,
+            );
             final dishes = _dishes;
             final fit = dishes == null
                 ? null
-                : [
-                    for (final d in dishes)
-                      if (NutritionRules.fitsCaloriesLeft(d, left)) d,
-                  ];
+                : NutritionRules.fittingDishes(dishes, left);
             return RefreshIndicator(
               onRefresh: _load,
               child: ListView(

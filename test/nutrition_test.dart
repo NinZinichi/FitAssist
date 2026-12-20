@@ -58,6 +58,36 @@ Future<(FakeNutritionRepository, FakeClock)> _open(
   return (repo, clock);
 }
 
+/// Scrolls the Meals tab until [key] is built and on screen (cards far
+/// down are not built until scrolled to).
+Future<void> _scrollTo(WidgetTester tester, Key key, {bool up = false}) async {
+  await tester.scrollUntilVisible(
+    find.byKey(key),
+    up ? -300 : 300,
+    scrollable: find
+        .descendant(
+          of: find.byKey(const Key('meals-screen')),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.pumpAndSettle();
+}
+
+/// A row in the Meals tab's Food Log card (the Recommended card can show
+/// the same name).
+Finder _logRow(String text) => find.descendant(
+  of: find.byKey(const Key('food-log-card')),
+  matching: find.text(text),
+);
+
+Future<void> _tapLogRow(WidgetTester tester, String text) async {
+  await tester.ensureVisible(_logRow(text));
+  await tester.pumpAndSettle();
+  await tester.tap(_logRow(text));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _search(WidgetTester tester, String text) async {
   await tester.enterText(find.byKey(const Key('food-search')), text);
   await tester.pump(const Duration(milliseconds: 350));
@@ -214,6 +244,7 @@ void main() {
         expect(_text(tester, const Key('consumed-Carbs')), '0 / 272 g');
         expect(_text(tester, const Key('consumed-Fat')), '0 / 57 g');
         expect(find.byKey(const Key('food-log-empty')), findsOneWidget);
+        await _scrollTo(tester, const Key('chart-card'));
         expect(find.byKey(const Key('chart-card')), findsOneWidget);
         // Recommended Meals card (step 2.7l) with its button inside.
         expect(find.byKey(const Key('recommended-card')), findsOneWidget);
@@ -722,9 +753,14 @@ void main() {
       );
       final log = tester.getTopLeft(find.byKey(const Key('food-log-card')));
       final card = tester.getTopLeft(find.byKey(const Key('recommended-card')));
-      final chart = tester.getTopLeft(find.byKey(const Key('chart-card')));
       expect(card.dy, greaterThan(log.dy));
-      expect(chart.dy, greaterThan(card.dy));
+      await _scrollTo(tester, const Key('chart-card'));
+      expect(
+        tester.getTopLeft(find.byKey(const Key('chart-card'))).dy,
+        greaterThan(
+          tester.getTopLeft(find.byKey(const Key('recommended-card'))).dy,
+        ),
+      );
       expect(
         find.descendant(
           of: find.byKey(const Key('recommended-card')),
@@ -749,6 +785,72 @@ void main() {
       );
       // The omelet's allergen pill shows.
       expect(find.text('Eggs'), findsOneWidget);
+    });
+
+    testWidgets('Card shows only 3 meals; "+" there logs one too', (
+      tester,
+    ) async {
+      final (repo, _) = await _open(
+        tester,
+        setUp: (r) => r.dishes.addAll(const [
+          Dish(
+            id: 4,
+            name: 'TEST Pork stew',
+            altName: 'TEST Menudo',
+            servingGrams: 100,
+            per100: Nutrients(kcal: 200, proteinG: 10, carbsG: 8, fatG: 14),
+          ),
+          Dish(
+            id: 5,
+            name: 'TEST Noodles',
+            altName: 'TEST Pancit',
+            servingGrams: 100,
+            per100: Nutrients(kcal: 150, proteinG: 5, carbsG: 25, fatG: 3),
+          ),
+        ]),
+      );
+      // 5 meals fit: the card shows the first 3 in list order.
+      final rows = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('recommended-dish-'),
+      );
+      expect(rows, findsNWidgets(3));
+      expect(find.byKey(const Key('recommended-dish-3')), findsOneWidget);
+      expect(find.byKey(const Key('recommended-dish-4')), findsOneWidget);
+      expect(find.byKey(const Key('recommended-dish-5')), findsOneWidget);
+      expect(
+        _text(tester, const Key('recommended-more')),
+        '2 more meals. Tap Browse Recommendations to see all.',
+      );
+      // The page shows all 5.
+      await tapKey(tester, const Key('browse-recommendations'));
+      for (final id in [1, 2, 3, 4, 5]) {
+        await tester.scrollUntilVisible(
+          find.byKey(Key('dish-$id')),
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const Key('recommended-meals')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        expect(find.byKey(Key('dish-$id')), findsOneWidget);
+      }
+      await tester.drag(
+        find.byKey(const Key('recommended-meals')),
+        const Offset(0, 3000),
+      );
+      await tester.pumpAndSettle();
+      await tapBack(tester);
+
+      // "+" on a card row opens Log Meal; saving goes back to the Meals tab.
+      await tapKey(tester, const Key('card-log-dish-5'));
+      expect(find.text('Log Meal'), findsOneWidget);
+      await tapKey(tester, const Key('save-food-log'));
+      expect(repo.logs.single.dishId, 5);
+      expect(find.byKey(const Key('meals-screen')), findsOneWidget);
     });
 
     testWidgets('My allergies: dishes with them are not shown', (tester) async {
@@ -821,11 +923,12 @@ void main() {
       expect(saved.meal, Meal.breakfast);
       // Back on the Meals tab (the list closes too), counted in the totals.
       expect(find.byKey(const Key('meals-screen')), findsOneWidget);
-      expect(find.text('TEST Tinola'), findsOneWidget);
+      expect(_logRow('TEST Tinola'), findsOneWidget);
+      await _scrollTo(tester, const Key('consumed-kcal'), up: true);
       expect(_text(tester, const Key('consumed-kcal')), '240 / 2,046 kcal');
 
       // Edit: servings change; the database works out the grams.
-      await tapText(tester, 'TEST Tinola');
+      await _tapLogRow(tester, 'TEST Tinola');
       expect(find.text('Edit Food Log'), findsOneWidget);
       expect(_text(tester, const Key('servings-value')), '1½ servings');
       await tapKey(tester, const Key('servings-plus'));
@@ -840,7 +943,7 @@ void main() {
       expect(_text(tester, const Key('consumed-kcal')), '320 / 2,046 kcal');
 
       // Delete asks first.
-      await tapText(tester, 'TEST Tinola');
+      await _tapLogRow(tester, 'TEST Tinola');
       await tapKey(tester, const Key('delete-food-log'));
       expect(find.text('Delete this meal?'), findsOneWidget);
       expect(find.textContaining('TEST Tinola (2 servings)'), findsOneWidget);
@@ -878,7 +981,7 @@ void main() {
         const Offset(0, 400),
       );
       await tester.pumpAndSettle();
-      await tapText(tester, 'TEST Tinola');
+      await _tapLogRow(tester, 'TEST Tinola');
       expect(find.byKey(const Key('food-removed-note')), findsOneWidget);
       expect(
         _text(tester, const Key('food-removed-note')),
@@ -1082,6 +1185,7 @@ void main() {
 
     testWidgets('Week (default) and Month; no Day; no future', (tester) async {
       await _open(tester, setUp: week);
+      await _scrollTo(tester, const Key('chart-card'));
       expect(find.byKey(const Key('chart-view-week')), findsOneWidget);
       expect(
         _text(tester, const Key('chart-label')),

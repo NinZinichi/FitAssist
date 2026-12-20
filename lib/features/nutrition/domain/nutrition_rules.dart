@@ -34,6 +34,21 @@ abstract final class NutritionRules {
   static bool fitsCaloriesLeft(Dish dish, double? kcalLeft) =>
       kcalLeft == null || dish.perServing.kcal <= kcalLeft;
 
+  /// Calories left today: target − eaten (both rounded, never below 0);
+  /// null when there is no target.
+  static double? kcalLeft(double? targetKcal, double eatenKcal) =>
+      targetKcal == null
+      ? null
+      : (targetKcal.roundToDouble() - eatenKcal.roundToDouble())
+            .clamp(0, double.infinity)
+            .toDouble();
+
+  /// The recommended meals that fit [kcalLeft], in list order.
+  static List<Dish> fittingDishes(List<Dish> dishes, double? kcalLeft) => [
+    for (final d in dishes)
+      if (fitsCaloriesLeft(d, kcalLeft)) d,
+  ];
+
   static const searchMinLetters = 2;
   static const searchMaxLetters = 60;
 
