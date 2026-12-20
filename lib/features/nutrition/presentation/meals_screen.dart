@@ -165,9 +165,16 @@ class CaloriesConsumedCard extends StatelessWidget {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  _MacroText('Protein', eaten.proteinG, t?.proteinG),
-                  _MacroText('Carbs', eaten.carbsG, t?.carbsG),
-                  _MacroText('Fat', eaten.fatG, t?.fatG),
+                  _MacroText(
+                    'Protein',
+                    eaten.proteinG,
+                    t?.proteinG,
+                    AppColors.protein,
+                  ),
+                  const SizedBox(width: 12),
+                  _MacroText('Carbs', eaten.carbsG, t?.carbsG, AppColors.carbs),
+                  const SizedBox(width: 12),
+                  _MacroText('Fat', eaten.fatG, t?.fatG, AppColors.fat),
                 ],
               ),
             ],
@@ -178,11 +185,15 @@ class CaloriesConsumedCard extends StatelessWidget {
   }
 }
 
+/// One macro: label, "eaten / target g", and a bar in its color (Allen,
+/// 2026-12-20: protein red, carbs green, fat yellow). The bar stops at full
+/// when the target is passed; no target = empty bar.
 class _MacroText extends StatelessWidget {
-  const _MacroText(this.label, this.eaten, this.target);
+  const _MacroText(this.label, this.eaten, this.target, this.color);
   final String label;
   final double eaten;
   final double? target;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => Expanded(
@@ -199,6 +210,19 @@ class _MacroText extends StatelessWidget {
               : '${whole(eaten)} / ${whole(target!)} g',
           key: Key('consumed-$label'),
           style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            key: Key('consumed-$label-bar'),
+            value: target == null || target! <= 0
+                ? 0
+                : (eaten.roundToDouble() / target!.roundToDouble()).clamp(0, 1),
+            minHeight: 6,
+            backgroundColor: AppColors.track,
+            color: color,
+          ),
         ),
       ],
     ),

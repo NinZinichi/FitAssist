@@ -55,8 +55,13 @@ abstract final class AppColors {
   static const errorLine = Color(0xFFEF4444);
 
   /// Allergen pills (Allen, 2026-12-19): yellow outline and yellow text;
-  /// the one exception to "no outlines on chips" and the only yellow.
+  /// the one exception to "no outlines on chips".
   static const allergen = Color(0xFFFACC15);
+
+  /// Macro progress bars on the Meals tab (Allen, 2026-12-20).
+  static const protein = Color(0xFFEF4444); // red
+  static const carbs = Color(0xFF22C55E); // green
+  static const fat = Color(0xFFFACC15); // yellow
 
   /// Success, e.g. check marks (Tailwind emerald-400).
   static const success = Color(0xFF34D399);

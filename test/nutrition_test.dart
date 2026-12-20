@@ -281,6 +281,14 @@ void main() {
       expect(find.text('390 kcal'), findsWidgets);
       expect(_text(tester, const Key('consumed-kcal')), '390 / 2,046 kcal');
       expect(_text(tester, const Key('consumed-Protein')), '38 / 112 g');
+      // Macro bars: protein red, carbs green, fat yellow; filled by
+      // eaten ÷ target (38 / 112 for protein).
+      LinearProgressIndicator bar(String m) => tester
+          .widget<LinearProgressIndicator>(find.byKey(Key('consumed-$m-bar')));
+      expect(bar('Protein').color, AppColors.protein);
+      expect(bar('Carbs').color, AppColors.carbs);
+      expect(bar('Fat').color, AppColors.fat);
+      expect(bar('Protein').value, closeTo(38 / 112, 0.001));
 
       // Home's ring and pills follow.
       await tapKey(tester, const Key('tab-home'));
