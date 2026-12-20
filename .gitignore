@@ -64,3 +64,6 @@ service-account*.json
 supabase/.branches
 supabase/.temp
 supabase/.env
+
+# Built APKs for installing on phones (not kept in git)
+/apk/
