@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/secondary_button.dart';
 import '../../profile/data/profile_providers.dart';
 import '../../profile/domain/profile_controller.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
@@ -74,13 +73,6 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
               CaloriesChartCard(controller: nutrition),
               const SizedBox(height: 14),
               _FoodLogCard(controller: nutrition),
-              const SizedBox(height: 12),
-              // Outside the card: a dark button would not show on it.
-              SecondaryButton(
-                key: const Key('open-view-log'),
-                label: 'View Log',
-                onPressed: () => context.push(AppRoutes.foodViewLog),
-              ),
             ],
           ),
         ),
@@ -319,6 +311,29 @@ class _FoodLogCard extends StatelessWidget {
                     ),
                   ),
               ],
+              // Inside the card, at the bottom (Allen, 2026-12-20). Same
+              // dark fill as the + button so it shows on the card.
+              const SizedBox(height: 12),
+              Material(
+                color: AppColors.buttonFill,
+                shape: const StadiumBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: const Key('open-view-log'),
+                  onTap: () => context.push(AppRoutes.foodViewLog),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 14),
+                    child: Text(
+                      'View Log',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         );
