@@ -34,7 +34,7 @@ class ReportPdfFile {
 }
 
 /// The Reports tab (SPEC section 7, step 2.8; mockup 12 for colors and
-/// layout): Day | Week | Month with ‹ › arrows (never past today, not
+/// layout): Week | Month (Day removed, Allen 2026-12-20) with ‹ › arrows (never past today, not
 /// before sign-up), the Workouts and Food Intake cards, the workout
 /// breakdown (newest first, Total last), the average macros and Export
 /// PDF Report (last 7 or 30 days).
@@ -215,6 +215,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                   value: _period,
                   onChanged: _setPeriod,
                   keyPrefix: 'report',
+                  options: const [Period.week, Period.month],
                 ),
                 const SizedBox(height: 6),
                 PeriodArrows(
@@ -276,12 +277,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   }
 }
 
-/// "in this day" / "this week" / "this month".
-String _when(Period p) => switch (p) {
-  Period.day => 'in this day',
-  Period.week => 'this week',
-  Period.month => 'this month',
-};
+/// "this week" / "this month" (Reports has no Day).
+String _when(Period p) => p == Period.month ? 'this month' : 'this week';
 
 /// Plain gray line, no card (empty states, Allen 2026-12-20).
 class _GrayLine extends StatelessWidget {
@@ -332,7 +329,6 @@ class _ReportBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final w = data.hasWorkouts;
     final f = data.hasFood;
-    final day = period == Period.day;
     final n = data.workoutCount;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -358,9 +354,7 @@ class _ReportBody extends StatelessWidget {
                   key: const Key('report-intake'),
                   label: 'Food Intake',
                   value: f ? '${whole(data.intakeKcal)} kcal' : _dash,
-                  sub: day
-                      ? null
-                      : 'Avg ${f ? whole(data.avgKcal) : _dash} kcal / day',
+                  sub: 'Avg ${f ? whole(data.avgKcal) : _dash} kcal / day',
                 ),
               ),
             ],
@@ -382,7 +376,7 @@ class _ReportBody extends StatelessWidget {
               extra: ReportWorkoutsArgs(data, periodText),
             ),
           ),
-        _Heading(day ? 'Macros' : 'Average Daily Macros'),
+        _Heading('Average Daily Macros'),
         if (!f)
           _GrayLine(
             'No food logged ${_when(period)}.',
@@ -394,18 +388,13 @@ class _ReportBody extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
             child: Row(
               children: [
-                _Macro(
-                  'Protein',
-                  data.avgProteinG,
-                  AppColors.protein,
-                  perDay: !day,
-                ),
-                _Macro('Carbs', data.avgCarbsG, AppColors.carbs, perDay: !day),
-                _Macro('Fat', data.avgFatG, AppColors.fat, perDay: !day),
+                _Macro('Protein', data.avgProteinG, AppColors.protein),
+                _Macro('Carbs', data.avgCarbsG, AppColors.carbs),
+                _Macro('Fat', data.avgFatG, AppColors.fat),
               ],
             ),
           ),
-        if (f && !day)
+        if (f)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
             child: Text(
@@ -468,11 +457,10 @@ class _StatTile extends StatelessWidget {
 }
 
 class _Macro extends StatelessWidget {
-  const _Macro(this.label, this.grams, this.color, {required this.perDay});
+  const _Macro(this.label, this.grams, this.color);
   final String label;
   final double grams;
   final Color color;
-  final bool perDay;
 
   @override
   Widget build(BuildContext context) => Expanded(
@@ -488,7 +476,7 @@ class _Macro extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          perDay ? '${whole(grams)} g / day' : '${whole(grams)} g',
+          '${whole(grams)} g / day',
           key: Key('report-macro-${label.toLowerCase()}'),
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
         ),

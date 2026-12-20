@@ -404,32 +404,28 @@ void main() {
       expect(find.byKey(const Key('workout-details')), findsOneWidget);
     });
 
-    testWidgets('Day: no average line; arrows stop at today and sign-up', (
+    testWidgets('No Day pill; arrows stop at today and sign-up', (
       tester,
     ) async {
       await _open(tester);
-      await tapKey(tester, const Key('report-day'));
+      // Reports has only Week | Month (Allen, 2026-12-20).
+      expect(find.byKey(const Key('report-day')), findsNothing);
+      expect(find.byKey(const Key('report-week')), findsOneWidget);
+      expect(find.byKey(const Key('report-month')), findsOneWidget);
+      // This week: next is off (never past today).
       expect(
-        _text(tester, find.byKey(const Key('report-intake'))),
-        'Food Intake | –',
+        tester
+            .widget<IconButton>(find.byKey(const Key('report-next')))
+            .onPressed,
+        isNull,
       );
-      expect(find.text('No food logged in this day.'), findsOneWidget);
+      // Last week (Dec 6 - 12): the Dec 10 workout and banana only.
+      await tapKey(tester, const Key('report-back'));
       expect(
         _text(tester, find.byKey(const Key('report-workouts'))),
-        'Workouts | 1 workout | 70 kcal burned · 20 min',
+        'Workouts | 1 workout | 35 kcal burned · 10 min',
       );
-      // Back to Monday: food, no "/ day".
-      await tapKey(tester, const Key('report-back'));
-      await tapKey(tester, const Key('report-back'));
-      expect(find.text('Macros'), findsOneWidget);
-      expect(
-        tester.widget<Text>(find.byKey(const Key('report-macro-protein'))).data,
-        '50 g',
-      );
-      expect(
-        _text(tester, find.byKey(const Key('report-intake'))),
-        'Food Intake | 520 kcal',
-      );
+      expect(find.text('Average Daily Macros'), findsOneWidget);
       // Month: back stops at December (sign-up Dec 1).
       await tapKey(tester, const Key('report-month'));
       expect(
