@@ -11,6 +11,7 @@ import 'package:fitassist/features/nutrition/domain/nutrition_models.dart';
 import 'package:fitassist/features/nutrition/domain/nutrition_rules.dart';
 import 'package:fitassist/features/onboarding/presentation/widgets/choice_widgets.dart';
 import 'package:fitassist/features/profile/domain/user_profile.dart';
+import 'package:fitassist/features/profile/presentation/widgets/profile_widgets.dart';
 
 import 'app_test_helpers.dart';
 import 'fake_auth_repository.dart';
@@ -688,7 +689,7 @@ void main() {
       await tapKey(tester, const Key('meal-filter-breakfast'));
       expect(
         _text(tester, const Key('log-day-empty')),
-        'No breakfast logged on this day.',
+        'No breakfast logged in this day.',
       );
 
       // Week: totals count only the chosen meal.
@@ -1390,6 +1391,12 @@ void main() {
       expect(_text(tester, const Key('log-day-total')), '520 kcal');
       await tapKey(tester, const Key('log-back'));
       expect(find.byKey(const Key('log-day-empty')), findsOneWidget);
+      // An empty day: only a gray line, no card (Allen, 2026-12-20).
+      expect(
+        _text(tester, const Key('log-day-empty')),
+        'No food logged in this day.',
+      );
+      expect(find.byType(InfoCard), findsNothing);
 
       await tapKey(tester, const Key('log-week'));
       expect(
@@ -1407,6 +1414,18 @@ void main() {
       await tapKey(tester, const Key('log-month'));
       expect(find.byKey(const Key('log-date-14')), findsNothing); // empty day
       expect(find.byKey(const Key('log-date-15')), findsOneWidget);
+
+      // An empty week (Nov 29 to Dec 5, after sign-up on Dec 1): only a
+      // gray line, no day cards (Allen, 2026-12-20).
+      await tapKey(tester, const Key('log-week'));
+      for (var i = 0; i < 2; i++) {
+        await tapKey(tester, const Key('log-back'));
+      }
+      expect(
+        _text(tester, const Key('log-period-summary')),
+        'No food logged this week.',
+      );
+      expect(find.byType(InfoCard), findsNothing);
     });
 
     testWidgets('Home: Weekly Calories card shows this week', (tester) async {

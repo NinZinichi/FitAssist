@@ -158,22 +158,25 @@ class _DayList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final day = data.days.first;
+    // Nothing logged: only a gray line, no card (Allen, 2026-12-20).
+    if (data.logs.isEmpty) {
+      return Padding(
+        key: const Key('log-view-day'),
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+        child: Text(
+          'No ${_what(meal)} logged in this day.',
+          key: const Key('log-day-empty'),
+          style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+        ),
+      );
+    }
     return InfoCard(
       key: const Key('log-view-day'),
       padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (data.logs.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(
-                'No ${_what(meal)} logged on this day.',
-                key: const Key('log-day-empty'),
-                style: const TextStyle(color: AppColors.textMuted),
-              ),
-            )
-          else ...[
+          ...[
             // Latest first (Allen, 2026-12-19), like the Meals card.
             for (final l in data.logs.reversed)
               FoodLogRow(
@@ -241,7 +244,10 @@ class _DaysList extends StatelessWidget {
       for (final d in data.days)
         if (!d.date.isAfter(today) &&
             (first == null || !d.date.isBefore(first)) &&
-            (week || d.hasLogs))
+            (week || d.hasLogs) &&
+            // An empty week shows only the gray line, no day cards
+            // (Allen, 2026-12-20).
+            data.loggedDays > 0)
           d,
     ].reversed.toList();
     final total = data.days.fold<double>(0, (s, d) => s + d.kcal);
@@ -253,7 +259,9 @@ class _DaysList extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
           child: Text(
             data.loggedDays == 0
-                ? 'No ${_what(meal)} logged.'
+                ? (week
+                      ? 'No ${_what(meal)} logged this week.'
+                      : 'No ${_what(meal)} logged.')
                 : 'Total ${whole(total)} kcal · Avg ${whole(data.averageKcal)} '
                       'kcal over ${data.loggedDays} logged '
                       '${data.loggedDays == 1 ? 'day' : 'days'}',
