@@ -270,6 +270,8 @@ class SupabaseAuthRepository extends AuthRepository {
           .invoke('delete-account', body: {'password': password})
           .timeout(const Duration(seconds: 45));
     } on FunctionException catch (e) {
+      // Status 0 = the request never reached the server.
+      if (e.status == 0) throw const AuthFailure(AuthMessages.noInternet);
       final details = e.details;
       throw AuthFailure(
         details is Map && details['message'] is String

@@ -10,6 +10,7 @@ import '../../auth/domain/auth_repository.dart';
 import '../../auth/presentation/widgets/auth_page.dart';
 import '../../onboarding/data/onboarding_providers.dart';
 import '../../workout/data/workout_providers.dart';
+import '../data/phone_files.dart';
 import '../domain/delete_account.dart';
 import 'profile_dialogs.dart';
 import 'widgets/profile_widgets.dart';
@@ -60,6 +61,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
         pin: ref.read(pinLockProvider),
         signUp: ref.read(signUpFlowProvider),
         workout: ref.read(workoutControllerProvider),
+        clearFiles: ref.read(clearTemporaryFilesProvider),
       );
       messenger.showSnackBar(
         const SnackBar(content: Text('Your account has been deleted.')),

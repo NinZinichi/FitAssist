@@ -7,6 +7,7 @@ import 'package:fitassist/core/utils/ph_date.dart';
 import 'package:fitassist/features/auth/domain/auth_repository.dart';
 import 'package:fitassist/features/auth/domain/pin_lock.dart';
 import 'package:fitassist/features/onboarding/domain/sign_up_draft.dart';
+import 'package:fitassist/features/profile/data/phone_files.dart';
 import 'package:fitassist/features/profile/domain/user_profile.dart';
 import 'package:fitassist/features/profile/presentation/profile_settings_screen.dart';
 
@@ -28,6 +29,7 @@ Future<FakeProfileRepository> openHome(
   PhotoPicker? photoPicker,
   MemoryDraftStore? draftStore,
   MemoryWorkoutStore? workoutStore,
+  Future<void> Function()? clearFiles,
 }) async {
   final a = auth ?? (FakeAuthRepository()..signedIn = true);
   final repo = FakeProfileRepository(profile: profile, auth: a);
@@ -39,6 +41,10 @@ Future<FakeProfileRepository> openHome(
     photoPicker: photoPicker,
     draftStore: draftStore,
     workoutStore: workoutStore,
+    extraOverrides: [
+      if (clearFiles != null)
+        clearTemporaryFilesProvider.overrideWithValue(clearFiles),
+    ],
   );
   return repo;
 }
@@ -405,12 +411,14 @@ void main() {
       await setUp.setPin('123456');
       final workouts = MemoryWorkoutStore()..data['user-juan'] = '{}';
       final drafts = MemoryDraftStore();
+      var filesCleared = 0;
       await openHome(
         tester,
         auth: auth,
         pinStore: pins,
         workoutStore: workouts,
         draftStore: drafts,
+        clearFiles: () async => filesCleared++,
       );
       for (final d in '123456'.split('')) {
         await tapText(tester, d);
@@ -441,6 +449,7 @@ void main() {
       expect(pins.data, isNotEmpty);
       expect(workouts.data, isNotEmpty);
       expect(drafts.json, isNotNull);
+      expect(filesCleared, 0);
 
       // The server could not delete it: the message shows.
       auth.deleteFails = 'Your account was not deleted. Please try again.';
@@ -461,6 +470,7 @@ void main() {
       expect(pins.data, isEmpty);
       expect(workouts.data, isEmpty);
       expect(drafts.json, isNull);
+      expect(filesCleared, 1);
     });
 
     testWidgets('Change Email: taken and same refused; code changes it', (
