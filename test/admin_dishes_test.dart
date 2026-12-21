@@ -44,6 +44,20 @@ Future<Browser> onDishes(WidgetTester tester, {Size? size}) async {
   return b;
 }
 
+/// Logged in, on the page of food [id].
+Future<Browser> onFood(WidgetTester tester, int id, {Size? size}) async {
+  final b = await loggedIn(tester);
+  if (size != null) {
+    tester.view.physicalSize = size;
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.byTooltip('Menu'));
+  await tester.pumpAndSettle();
+  await tapKey(tester, 'menu-foods');
+  await tapKey(tester, 'food-$id');
+  return b;
+}
+
 /// Searches "rice", clicks it and types its grams in line [index].
 Future<void> addRice(WidgetTester tester, int index, String grams) async {
   await type(tester, 'ingredient-search', 'rice');
@@ -152,6 +166,77 @@ void main() {
       expect([for (final l in s.lines) l.grams], [100, 50, 20.5]);
       expect(find.text('TEST new dish was added.'), findsOneWidget);
       expect(find.byKey(const Key('dish-search')), findsOneWidget);
+    });
+
+    testWidgets('Add to Dishes on a food: 100 g filled in, then recommended', (
+      tester,
+    ) async {
+      final b = await onFood(tester, 2);
+      await tapKey(tester, 'add-to-dishes');
+      expect(find.text('Anchovy fry omelet'), findsNWidgets(2));
+      expect(shown(tester, 'serving-total'), '100 g');
+      expect(shown(tester, 'serving-calories'), '150 kcal');
+      expect(find.textContaining('not a real serving size'), findsOneWidget);
+      // Nothing typed: Back goes to the food without asking.
+      await press(tester, '←  Back');
+      expect(find.byKey(const Key('delete-food')), findsOneWidget);
+
+      await tapKey(tester, 'add-to-dishes');
+      await type(tester, 'grams-0', '40');
+      expect(shown(tester, 'serving-calories'), '60 kcal');
+      expect(find.textContaining('not a real serving size'), findsNothing);
+      await press(tester, '←  Back');
+      expect(find.text('Discard changes?'), findsOneWidget);
+      await press(tester, 'Keep Editing');
+      await tapKey(tester, 'save-dish');
+      final s = b.dishes.saved!;
+      expect(s.name, 'Anchovy fry omelet');
+      expect(s.altName, 'Dulong omelet');
+      expect(s.lines.single.ingredient.foodId, 2);
+      expect(s.lines.single.grams, 40);
+      // On the list of dishes.
+      expect(find.byKey(const Key('dish-search')), findsOneWidget);
+      expect(find.text('Anchovy fry omelet was added.'), findsOneWidget);
+    });
+
+    testWidgets('Add to Dishes: saved as it is; unsaved food changes ask', (
+      tester,
+    ) async {
+      final b = await onFood(tester, 1);
+      await type(tester, 'food-name', 'Rice changed');
+      await tapKey(tester, 'add-to-dishes');
+      expect(find.text('Discard changes?'), findsOneWidget);
+      await press(tester, 'Discard');
+      await tapKey(tester, 'save-dish');
+      expect(b.dishes.saved!.name, 'Rice, well-milled, boiled');
+      expect(b.dishes.saved!.lines.single.grams, 100);
+      expect(b.foods.saved, isNull);
+    });
+
+    testWidgets('Add to Dishes: a problem loading the food; a deleted food', (
+      tester,
+    ) async {
+      final b = await onFood(tester, 3);
+      b.foods.failure = const AuthFailure(AuthMessages.noInternet);
+      await tapKey(tester, 'add-to-dishes');
+      expect(find.text(AuthMessages.noInternet), findsOneWidget);
+      b.foods.failure = null;
+      final gone = b.foods.details_.removeLast();
+      await press(tester, 'Try Again');
+      expect(find.text('This food no longer exists.'), findsOneWidget);
+      b.foods.details_.add(gone);
+      await press(tester, 'Try Again');
+      expect(shown(tester, 'serving-calories'), '100 kcal');
+    });
+
+    testWidgets('Add Food has no Add to Dishes button; small window fits', (
+      tester,
+    ) async {
+      await onFood(tester, 1, size: const Size(390, 800));
+      expect(find.byKey(const Key('add-to-dishes')), findsOneWidget);
+      await press(tester, '←  Back');
+      await tapKey(tester, 'add-food');
+      expect(find.byKey(const Key('add-to-dishes')), findsNothing);
     });
 
     testWidgets('After picking a food the cursor is in its grams box', (

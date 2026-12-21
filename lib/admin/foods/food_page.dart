@@ -339,12 +339,27 @@ class _FoodPageState extends ConsumerState<FoodPage> {
             }),
           ],
         ),
-        AdminPillButton(
-          key: const Key('delete-food'),
-          label: 'Delete Food',
-          icon: Icons.delete_outline_rounded,
-          danger: true,
-          onPressed: _busy ? null : _delete,
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            // With unsaved changes, leaving asks "Discard changes?" first.
+            AdminPillButton(
+              key: const Key('add-to-dishes'),
+              label: 'Add to Dishes',
+              icon: Icons.ramen_dining_outlined,
+              onPressed: _busy
+                  ? null
+                  : () => context.go(AdminRoutes.newDishFrom(f.id)),
+            ),
+            AdminPillButton(
+              key: const Key('delete-food'),
+              label: 'Delete Food',
+              icon: Icons.delete_outline_rounded,
+              danger: true,
+              onPressed: _busy ? null : _delete,
+            ),
+          ],
         ),
       ],
     );

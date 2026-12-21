@@ -17,6 +17,7 @@ import '../../features/nutrition/presentation/widgets/meal_widgets.dart'
 import '../../features/profile/presentation/widgets/profile_widgets.dart';
 import '../admin_router.dart';
 import '../auth/admin_card.dart' show AdminLink;
+import '../foods/admin_foods_repository.dart';
 import '../foods/food_form_parts.dart';
 import '../foods/food_rules.dart';
 import '../shell/admin_widgets.dart';
@@ -65,9 +66,12 @@ class _Line {
 /// One dish: its names and its recipe (one serving), with what a serving
 /// comes to while typing. [id] null = Add Dish.
 class DishPage extends ConsumerStatefulWidget {
-  const DishPage({super.key, this.id});
+  const DishPage({super.key, this.id, this.foodId});
 
   final int? id;
+
+  /// Add Dish only: the food it starts with (Add to Dishes on a food's page).
+  final int? foodId;
 
   /// For an address with something that is not a number.
   static const unknown = -1;
@@ -75,6 +79,10 @@ class DishPage extends ConsumerStatefulWidget {
   /// Above these a serving is probably a typing mistake (still allowed).
   static const oddGrams = 1000;
   static const oddKcal = 1500;
+
+  /// What a dish made from a food starts with: the FNRI table's own amount.
+  /// The table has no serving sizes (Allen, 2026-12-21).
+  static const tableGrams = 100.0;
 
   @override
   ConsumerState<DishPage> createState() => _DishPageState();
@@ -87,6 +95,9 @@ class _DishPageState extends ConsumerState<DishPage> {
 
   late final UnsavedChanges _unsaved = ref.read(unsavedChangesProvider);
   AdminDish? _dish;
+
+  /// The line that came with the food of [DishPage.foodId].
+  _Line? _foodLine;
 
   /// The form as it was opened, to know whether something changed.
   String _opened = '';
@@ -116,7 +127,9 @@ class _DishPageState extends ConsumerState<DishPage> {
   @override
   void initState() {
     super.initState();
-    if (_isNew) {
+    if (widget.foodId != null) {
+      _loadFood();
+    } else if (_isNew) {
       _opened = _state;
       _ready = true;
     } else {
@@ -156,6 +169,34 @@ class _DishPageState extends ConsumerState<DishPage> {
     }
   }
 
+  Future<void> _loadFood() async {
+    final auth = ref.read(authRepositoryProvider);
+    try {
+      final d = await ref
+          .read(adminFoodsRepositoryProvider)
+          .details(widget.foodId!);
+      if (!mounted) return;
+      setState(() {
+        if (d == null) {
+          _loadError = 'This food no longer exists.';
+          return;
+        }
+        final i = Ingredient.food(d.food);
+        _name.text = i.name;
+        _alt.text = i.altName ?? '';
+        _lines.add(_foodLine = _Line(i, grams: DishPage.tableGrams));
+        _opened = _state;
+        _ready = true;
+        _counting = true;
+      });
+      if (d != null) await _count();
+    } on AuthFailure catch (e) {
+      if (!mounted) return;
+      setState(() => _loadError = e.message);
+      await leaveIfAccessLost(e, auth, ScaffoldMessenger.of(context));
+    }
+  }
+
   void _fill(DishDetails d) {
     _dish = d.dish;
     _name.text = d.dish.name;
@@ -171,7 +212,7 @@ class _DishPageState extends ConsumerState<DishPage> {
 
   void _retry() {
     setState(() => _loadError = null);
-    _load();
+    widget.foodId == null ? _load() : _loadFood();
   }
 
   void _edited([String? _]) {
@@ -270,7 +311,15 @@ class _DishPageState extends ConsumerState<DishPage> {
       _lines.isNotEmpty &&
       _lines.every((l) => l.error == null);
 
-  void _back() => context.go(AdminPage.dishes.route);
+  void _toList() => context.go(AdminPage.dishes.route);
+
+  /// Back to where it was opened from.
+  void _back() {
+    final food = widget.foodId;
+    food == null || food == DishPage.unknown
+        ? _toList()
+        : context.go(AdminRoutes.food(food));
+  }
 
   Future<void> _save() async {
     if (_busy) return;
@@ -306,7 +355,7 @@ class _DishPageState extends ConsumerState<DishPage> {
           content: Text('${input.name} was ${_isNew ? 'added' : 'saved'}.'),
         ),
       );
-      _back();
+      _toList();
     } on AuthFailure catch (e) {
       if (!mounted) return;
       setState(() {
@@ -328,7 +377,7 @@ class _DishPageState extends ConsumerState<DishPage> {
     if (done != true || !mounted) return;
     _unsaved.any = false;
     messenger.showSnackBar(SnackBar(content: Text('${d.name} was deleted.')));
-    _back();
+    _toList();
   }
 
   // ---------- what it shows ----------
@@ -467,6 +516,13 @@ class _DishPageState extends ConsumerState<DishPage> {
         onChanged: _edited,
         onEdit: l.ingredient.isOwn ? () => _own('', line: l) : null,
         onRemove: () => _remove(l),
+      ),
+    if (_lines.contains(_foodLine) &&
+        FoodRules.number(_foodLine!.grams.text) == DishPage.tableGrams)
+      const Text(
+        '100 g is the food list\'s amount, not a real serving size (FNRI gives '
+        'none). Change it if you know the real one.',
+        style: adminMuted,
       ),
     IngredientSearch(onPick: (f) => _add(Ingredient.food(f)), onOwn: _own),
   ]);

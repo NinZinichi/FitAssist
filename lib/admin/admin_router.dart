@@ -29,6 +29,9 @@ abstract final class AdminRoutes {
 
   /// The dish form: a new dish, or one of the list.
   static const newDish = '/dishes/new';
+
+  /// A new dish that starts with one food of the list.
+  static String newDishFrom(int foodId) => '$newDish?food=$foodId';
   static String dish(Object id) => '/dishes/$id';
 }
 
@@ -153,8 +156,17 @@ GoRouter buildAdminRouter(AuthRepository auth) {
           GoRoute(
             path: AdminRoutes.newDish,
             onExit: askBeforeLeaving(auth),
-            pageBuilder: (context, state) =>
-                NoTransitionPage(key: state.pageKey, child: const DishPage()),
+            pageBuilder: (context, state) {
+              final food = state.uri.queryParameters['food'];
+              return NoTransitionPage(
+                key: state.pageKey,
+                child: DishPage(
+                  foodId: food == null
+                      ? null
+                      : int.tryParse(food) ?? DishPage.unknown,
+                ),
+              );
+            },
           ),
           GoRoute(
             path: AdminRoutes.dish(':id'),
