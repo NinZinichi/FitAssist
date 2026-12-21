@@ -53,6 +53,7 @@ class FakeAdminFoods implements AdminFoodsRepository {
     const FoodDetails(
       AdminFood(
         id: 3,
+        addedBy: 'Ana Cruz',
         version: 'v1',
         values: FoodInput(
           name: 'TEST own food',
@@ -121,7 +122,12 @@ class FakeAdminFoods implements AdminFoodsRepository {
     saved = food;
     details_.add(
       FoodDetails(
-        AdminFood(id: 100 + details_.length, version: 'v1', values: food),
+        AdminFood(
+          id: 100 + details_.length,
+          addedBy: 'Ana Cruz',
+          version: 'v1',
+          values: food,
+        ),
       ),
     );
   }
@@ -136,6 +142,7 @@ class FakeAdminFoods implements AdminFoodsRepository {
         id: old.id,
         fctId: old.fctId,
         edited: old.fctId != null,
+        addedBy: old.addedBy,
         cupGrams: old.cupGrams,
         version: 'v2',
         values: food,

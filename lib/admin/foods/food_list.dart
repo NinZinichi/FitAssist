@@ -128,7 +128,7 @@ class _Names extends StatelessWidget {
   );
 }
 
-/// The FNRI ID (and "edited"), or "Added by us".
+/// The FNRI ID (and "edited"), or the admin who added it.
 class _Source extends StatelessWidget {
   const _Source(this.f);
   final AdminFood f;
@@ -138,7 +138,7 @@ class _Source extends StatelessWidget {
     switch (f.source) {
       FoodSource.fnri => f.fctId!,
       FoodSource.edited => '${f.fctId}, edited',
-      FoodSource.added => f.source.label,
+      FoodSource.added => f.addedByText,
     },
     style: f.source == FoodSource.fnri ? const TextStyle(fontSize: 13) : _muted,
   );

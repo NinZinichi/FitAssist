@@ -32,7 +32,7 @@ abstract final class FoodGroups {
 enum FoodSource {
   fnri('FNRI'),
   edited('FNRI, edited'),
-  added('Added by us');
+  added('Added by an admin');
 
   const FoodSource(this.label);
   final String label;
@@ -87,6 +87,7 @@ class AdminFood {
     required this.version,
     this.fctId,
     this.edited = false,
+    this.addedBy,
     this.cupGrams,
   });
 
@@ -97,11 +98,18 @@ class AdminFood {
   /// saving, so another admin's change is never overwritten.
   final String version;
 
-  /// FNRI ID, e.g. A001; null for foods we added.
+  /// FNRI ID, e.g. A001; null for foods an admin added.
   final String? fctId;
 
   /// An FNRI food an admin changed.
   final bool edited;
+
+  /// The name of the admin who added it; null for FNRI foods, and when that
+  /// admin's account was deleted.
+  final String? addedBy;
+
+  /// "Added by Ana Cruz".
+  String get addedByText => 'Added by ${addedBy ?? 'a deleted admin'}';
 
   /// Grams in 1 cup; only white rice (A020) has one.
   final double? cupGrams;

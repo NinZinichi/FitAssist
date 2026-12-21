@@ -57,8 +57,11 @@ void main() {
       expect(find.text('29.7 g'), findsOneWidget);
       expect(find.text('A020'), findsOneWidget);
       expect(find.text('R097, edited'), findsOneWidget);
-      expect(find.text('Added by us'), findsOneWidget);
+      expect(find.text('Added by Ana Cruz'), findsOneWidget);
       expect(find.text('Seafood / Fish, Eggs\nMay: Dairy'), findsOneWidget);
+
+      await tapKey(tester, 'food-3');
+      expect(find.text('Added by Ana Cruz'), findsOneWidget);
     });
 
     testWidgets('Search, filters, Clear, and they stay after a food', (
@@ -475,6 +478,30 @@ void main() {
       expect(name, 'admin_list_foods');
       expect(params['p_group'], 'T');
       expect(params['p_offset'], 25);
+    });
+
+    test('Who added a food; a deleted admin has no name', () async {
+      Future<AdminFood> food(String? name) async => (await repo(200, [
+        {
+          'id': 8,
+          'fct_id': null,
+          'name': 'Own food',
+          'alt_name': null,
+          'food_group': 'T',
+          'energy_kcal': 100,
+          'protein_g': 5,
+          'fat_g': 0,
+          'carbs_g': 20,
+          'fnri_edited': false,
+          'added_by_name': name,
+          'updated_at': 'V',
+          'contains_allergens': <String>[],
+          'may_contain_allergens': <String>[],
+          'total': 1,
+        },
+      ]).list(const FoodsQuery())).rows.single;
+      expect((await food('Ana Cruz')).addedByText, 'Added by Ana Cruz');
+      expect((await food(null)).addedByText, 'Added by a deleted admin');
     });
 
     test('Saving sends empty values as empty, and the version', () async {

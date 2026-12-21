@@ -18,7 +18,9 @@ begin
   select string_agg(k.conrelid::regclass::text, ', ') into missing
   from pg_constraint k join pg_class c on c.oid = k.conrelid
   where k.contype = 'f' and k.confrelid = 'auth.users'::regclass
-    and c.relnamespace = 'public'::regnamespace and k.confdeltype <> 'c';
+    and c.relnamespace = 'public'::regnamespace and k.confdeltype <> 'c'
+    -- a food stays when the admin who added it is deleted; only the link is emptied (step 3.3)
+    and not (k.conname = 'foods_added_by_fkey' and k.confdeltype = 'n');
   insert into test_results(test, pass, note) values ('Every table linked to an account deletes with it', missing is null, coalesce('not: ' || missing, 'all'));
 
   select string_agg(c.relname, ', ') into missing

@@ -6,7 +6,8 @@ import '../shell/admin_calls.dart';
 import 'admin_foods_repository.dart';
 
 /// The real server calls: database functions that answer only admins
-/// (migration 20261222090000_admin_foods.sql).
+/// (migrations 20261222090000_admin_foods.sql and
+/// 20261222100000_food_added_by.sql).
 class SupabaseAdminFoodsRepository implements AdminFoodsRepository {
   SupabaseAdminFoodsRepository(this._client);
 
@@ -28,6 +29,7 @@ class SupabaseAdminFoodsRepository implements AdminFoodsRepository {
     id: (r['id'] as num).toInt(),
     fctId: r['fct_id'] as String?,
     edited: r['fnri_edited'] == true,
+    addedBy: r['added_by_name'] as String?,
     cupGrams: _opt(r['cup_grams']),
     version: r['updated_at'] as String,
     values: FoodInput(

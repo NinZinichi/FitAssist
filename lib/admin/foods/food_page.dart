@@ -359,7 +359,7 @@ class _FoodPageState extends ConsumerState<FoodPage> {
             LevelBadge(switch (f.source) {
               FoodSource.fnri => 'FNRI ${f.fctId}',
               FoodSource.edited => 'FNRI ${f.fctId}, edited',
-              FoodSource.added => f.source.label,
+              FoodSource.added => f.addedByText,
             }),
           ],
         ),

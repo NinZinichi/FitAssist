@@ -82,7 +82,16 @@ begin
     r.contains_allergens::text || ' / ' || r.may_contain_allergens::text);
   select count(*) into n from public.admin_list_foods(p_source => 'added') x where x.id = tf;
   select count(*) into m from public.admin_list_foods(p_source => 'fnri', p_search => 'TEST Sinigang mix');
-  insert into test_results(test, pass, note) values ('Filter: added by us', n = 1 and m = 0, n || ' / ' || m);
+  insert into test_results(test, pass, note) values ('Filter: added by an admin', n = 1 and m = 0, n || ' / ' || m);
+  select x.added_by_name into msg from public.admin_list_foods(p_search => 'a020', p_limit => 1) x;
+  insert into test_results(test, pass, note) values ('Added by: the name of the admin who added it; none on FNRI foods',
+    r.added_by_name = 'TEST ADMIN' and msg is null, r.added_by_name);
+  update public.foods set added_by = null where id = tf;
+  insert into public.foods (name, food_group, energy_kcal, protein_g, fat_g, carbs_g, added_by)
+    values ('TEST forged', 'T', 1, 0, 0, 0, ua);
+  select count(*) into n from public.foods where (id = tf or name = 'TEST forged') and added_by = adm;
+  insert into test_results(test, pass, note) values ('Nobody can write another name or empty it', n = 2, n || ' of 2 right');
+  select * into r from public.admin_list_foods(p_id => tf);
 
   was := r.updated_at;
   perform public.admin_save_food(tf, was, base || '{"energy_kcal":210,"sugars_g":null}', '{}', '{dairy}');
@@ -194,8 +203,10 @@ begin
 
   -- ---------- clean up ----------
   delete from public.dishes where id = dish;
-  delete from public.foods where name like 'TEST%';
   delete from auth.users where id in (ua, adm);
+  select count(*) into n from public.foods where name = 'TEST forged' and added_by is null;
+  insert into test_results(test, pass, note) values ('An admin''s account is deleted: the food stays, the name goes', n = 1, n || ' food');
+  delete from public.foods where name like 'TEST%';
   select (select count(*) from auth.users where email like 'test-%@fitassist.test')
        + (select count(*) from public.dishes where name like 'TEST%') into n;
   select count(*) into m from public.food_allergens;

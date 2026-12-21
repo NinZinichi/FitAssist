@@ -74,6 +74,8 @@ begin
   select string_agg(c.conrelid::regclass::text, ', ') into bad
   from pg_constraint c
   where c.contype = 'f' and c.confrelid = 'auth.users'::regclass and c.confdeltype <> 'c'
+    -- a food stays when the admin who added it is deleted; only the link is emptied (step 3.3)
+    and not (c.conname = 'foods_added_by_fkey' and c.confdeltype = 'n')
     and c.connamespace = 'public'::regnamespace;
   select count(*) into n from pg_constraint c
   where c.contype = 'f' and c.confrelid = 'auth.users'::regclass and c.connamespace = 'public'::regnamespace;
