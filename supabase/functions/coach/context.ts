@@ -249,7 +249,7 @@ export async function buildContext(db: SupabaseClient, userId: string, question:
   // Food ideas come from the recommended meals only (Allen, 2026-12-21): no single-food suggestions.
 
   const named = await namedFoodLines(db, question, allergyCodes, allergyName, avoidedIds);
-  if (named.length) lines.push(`FOODS NAMED IN THE QUESTION (FNRI table):\n${named.join("\n")}`);
+  if (named.length) lines.push(`FOODS NAMED IN THE CHAT (FNRI table):\n${named.join("\n")}`);
 
   return { text: lines.join("\n"), firstName: p?.first_name ?? null };
 }

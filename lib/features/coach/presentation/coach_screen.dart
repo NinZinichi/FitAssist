@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../profile/presentation/profile_dialogs.dart';
 import '../data/coach_providers.dart';
 import '../domain/coach_controller.dart';
 import '../domain/coach_repository.dart';
@@ -10,7 +11,8 @@ import '../domain/coach_repository.dart';
 /// "AI Coach" title (no subtitle, no quick buttons: Allen, 2026-12-21),
 /// chat bubbles (yours #2D2FA4 on the right, the coach's #1C1A26 on the
 /// left), a gray line for problems, the text box and the send arrow.
-/// Nothing is saved; leaving the tab clears the chat.
+/// The menu button beside the text box opens New Chat and the last 3 saved
+/// chats (step 2.9b); holding a chat asks to delete it.
 class CoachScreen extends ConsumerStatefulWidget {
   const CoachScreen({super.key});
 
@@ -38,9 +40,29 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
     super.dispose();
   }
 
+  void _toggleMenu(CoachController coach) {
+    FocusScope.of(context).unfocus(); // room for the menu
+    coach.toggleMenu();
+  }
+
+  Future<void> _delete(CoachController coach, CoachChat chat) async {
+    final yes = await confirmDialog(
+      context,
+      title: 'Delete this chat?',
+      message: '"${chat.title}" will be deleted. It cannot be brought back.',
+      confirmLabel: 'Delete',
+    );
+    if (!yes) return;
+    await coach.deleteChat(chat);
+  }
+
   Future<void> _send(CoachController coach) async {
     final text = _input.text;
-    if (coach.sending || CoachController.questionError(text) != null) return;
+    if (coach.sending ||
+        coach.opening ||
+        CoachController.questionError(text) != null) {
+      return;
+    }
     _input.clear();
     await coach.send(text);
   }
@@ -75,7 +97,15 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                   ),
                 ),
                 Expanded(
-                  child: messages.isEmpty && !coach.sending
+                  child: coach.opening
+                      ? const Center(
+                          child: Text(
+                            'Loading…',
+                            key: Key('coach-opening'),
+                            style: TextStyle(color: AppColors.textMuted),
+                          ),
+                        )
+                      : messages.isEmpty && !coach.sending
                       ? const Center(
                           child: Padding(
                             padding: EdgeInsets.symmetric(horizontal: 24),
@@ -101,10 +131,109 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                           ],
                         ),
                 ),
+                if (coach.menuOpen) _menu(coach),
                 _inputBar(coach),
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+
+  /// New Chat and the saved chats, above the text box.
+  Widget _menu(CoachController coach) {
+    final chats = coach.chats;
+    final problem = coach.chatsProblem;
+    Widget line(String text, String key) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: Text(
+        text,
+        key: Key(key),
+        style: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Material(
+        key: const Key('coach-menu-panel'),
+        color: _coachBubble,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              InkWell(
+                key: const Key('coach-new-chat'),
+                onTap: coach.newChat,
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                  child: Row(
+                    children: [
+                      Icon(Icons.add, size: 20),
+                      SizedBox(width: 10),
+                      Text(
+                        'New Chat',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (problem != null)
+                line(problem, 'coach-chats-problem')
+              else if (chats == null)
+                line('Loading…', 'coach-chats-loading')
+              else if (chats.isEmpty)
+                line('No saved chats yet.', 'coach-chats-empty')
+              else ...[
+                for (final chat in chats)
+                  InkWell(
+                    key: Key('coach-chat-${chat.id}'),
+                    onTap: () => coach.openChat(chat),
+                    onLongPress: () => _delete(coach, chat),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 13,
+                      ),
+                      child: Text(
+                        chat.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          // The chat on screen stands out.
+                          fontWeight: chat.id == coach.chatId
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                          color: chat.id == coach.chatId
+                              ? AppColors.text
+                              : AppColors.textMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                  child: Text(
+                    coach.deleteProblem ?? 'Only your last 3 chats are kept. Hold a chat to delete it.',
+                    key: const Key('coach-chats-note'),
+                    style: const TextStyle(
+                      color: AppColors.textFaint,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -182,7 +311,9 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
 
   Widget _inputBar(CoachController coach) {
     final canSend =
-        !coach.sending && CoachController.questionError(_input.text) == null;
+        !coach.sending &&
+        !coach.opening &&
+        CoachController.questionError(_input.text) == null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
       child: Column(
@@ -199,10 +330,30 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
+              Semantics(
+                button: true,
+                label: 'Chats',
+                child: Material(
+                  color: _coachBubble,
+                  shape: const CircleBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    key: const Key('coach-menu'),
+                    onTap: () => _toggleMenu(coach),
+                    child: SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Icon(coach.menuOpen ? Icons.close : Icons.menu),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: TextField(
                   key: const Key('coach-input'),
                   controller: _input,
+                  onTap: coach.closeMenu,
                   minLines: 1,
                   maxLines: 4,
                   maxLength: CoachController.maxQuestion,

@@ -8,6 +8,13 @@ import 'package:fitassist/features/coach/domain/coach_repository.dart';
 class FakeCoachRepository implements CoachRepository {
   final questions = <String>[];
   final histories = <List<CoachMessage>>[];
+  final chatIds = <int?>[];
+
+  /// The saved chats, last used first, like the database: at most 3.
+  final saved = <CoachChat>[];
+  final savedMessages = <int, List<CoachMessage>>{};
+  bool offline = false;
+  int _nextId = 1;
   CoachFailure? failure;
   Object? crash;
   int questionsLeft = 19;
@@ -19,8 +26,46 @@ class FakeCoachRepository implements CoachRepository {
   void release() => _wait?.complete();
 
   @override
-  Future<CoachAnswer> ask(String question, List<CoachMessage> history) async {
+  Future<List<CoachChat>> chats() async {
+    if (offline) throw Exception('TEST offline');
+    return List.of(saved);
+  }
+
+  @override
+  Future<List<CoachMessage>> messages(int chatId) async {
+    if (offline) throw Exception('TEST offline');
+    return List.of(savedMessages[chatId]!);
+  }
+
+  @override
+  Future<void> deleteChat(int chatId) async {
+    if (offline) throw Exception('TEST offline');
+    saved.removeWhere((c) => c.id == chatId);
+    savedMessages.remove(chatId);
+  }
+
+  int _save(int? chatId, String question, String reply) {
+    final at = saved.indexWhere((c) => c.id == chatId);
+    final chat = at >= 0
+        ? saved.removeAt(at)
+        : CoachChat(id: _nextId++, title: 'TEST title: $question');
+    saved.insert(0, chat);
+    if (saved.length > 3) savedMessages.remove(saved.removeLast().id);
+    (savedMessages[chat.id] ??= []).addAll([
+      CoachMessage.user(question),
+      CoachMessage.coach(reply),
+    ]);
+    return chat.id;
+  }
+
+  @override
+  Future<CoachAnswer> ask(
+    String question,
+    List<CoachMessage> history, {
+    int? chatId,
+  }) async {
     questions.add(question);
+    chatIds.add(chatId);
     histories.add(List.of(history));
     if (hold) {
       _wait = Completer<void>();
@@ -36,6 +81,11 @@ class FakeCoachRepository implements CoachRepository {
       crash = null;
       throw c;
     }
-    return CoachAnswer(reply: answer(question), questionsLeft: questionsLeft--);
+    final reply = answer(question);
+    return CoachAnswer(
+      reply: reply,
+      questionsLeft: questionsLeft--,
+      chatId: _save(chatId, question, reply),
+    );
   }
 }

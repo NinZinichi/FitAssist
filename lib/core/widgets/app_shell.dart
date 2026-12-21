@@ -7,9 +7,10 @@ import '../theme/app_colors.dart';
 
 /// The bottom tab bar (mockup): Home, Workout, Meals, Coach, Reports.
 /// The chosen tab is a white pill with a black icon. The phone's Back key
-/// on another tab goes to Home first. Leaving the Coach tab clears its chat
-/// (no chat history, SPEC section 8).
-class AppShell extends ConsumerWidget {
+/// on another tab goes to Home first. The coach is told when its tab (or the
+/// app while on it) is left and when the user is back: after 5 minutes it
+/// starts a new chat (SPEC section 8).
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
@@ -25,14 +26,49 @@ class AppShell extends ConsumerWidget {
   ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    void goTo(int i, {bool initialLocation = false}) {
-      if (shell.currentIndex == coachTab && i != coachTab) {
-        ref.read(coachControllerProvider).clear();
-      }
-      shell.goBranch(i, initialLocation: initialLocation);
-    }
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
 
+class _AppShellState extends ConsumerState<AppShell>
+    with WidgetsBindingObserver {
+  StatefulNavigationShell get shell => widget.shell;
+  static const tabs = AppShell.tabs;
+
+  bool get _onCoach => shell.currentIndex == AppShell.coachTab;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_onCoach) return;
+    if (state == AppLifecycleState.paused) {
+      ref.read(coachControllerProvider).left();
+    } else if (state == AppLifecycleState.resumed) {
+      ref.read(coachControllerProvider).cameBack();
+    }
+  }
+
+  void goTo(int i, {bool initialLocation = false}) {
+    if (_onCoach && i != AppShell.coachTab) {
+      ref.read(coachControllerProvider).left();
+    } else if (i == AppShell.coachTab) {
+      ref.read(coachControllerProvider).cameBack();
+    }
+    shell.goBranch(i, initialLocation: initialLocation);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return PopScope(
       canPop: shell.currentIndex == 0,
       onPopInvokedWithResult: (didPop, _) {

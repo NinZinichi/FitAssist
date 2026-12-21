@@ -8,22 +8,66 @@ import '../domain/coach_controller.dart';
 import '../domain/coach_repository.dart';
 
 /// Asks the "coach" Edge Function. The Gemini key lives only in Supabase
-/// secrets; the app sends just the question and the signed-in user's token.
+/// secrets; the app sends just the question, the chat and the signed-in user's token.
+/// The saved chats are read straight from the database (own chats only, RLS).
 class SupabaseCoachRepository implements CoachRepository {
   SupabaseCoachRepository(this.client);
 
   final SupabaseClient client;
 
+  static const _wait = Duration(seconds: 15);
   static const _busy = 'The coach is busy right now. Try again in a minute.';
 
   @override
-  Future<CoachAnswer> ask(String question, List<CoachMessage> history) async {
+  Future<List<CoachChat>> chats() async {
+    final rows = await client
+        .from('coach_chats')
+        .select('id, title')
+        .order('last_message_at', ascending: false)
+        .order('id', ascending: false)
+        .timeout(_wait);
+    return [
+      for (final r in rows)
+        CoachChat(id: (r['id'] as num).toInt(), title: r['title'] as String),
+    ];
+  }
+
+  @override
+  Future<List<CoachMessage>> messages(int chatId) async {
+    // Newest first, so a very long chat loses its start and not its end.
+    final rows = await client
+        .from('coach_messages')
+        .select('role, body')
+        .eq('chat_id', chatId)
+        .order('id', ascending: false)
+        .limit(1000)
+        .timeout(_wait);
+    return [
+      for (final r in rows.reversed)
+        r['role'] == 'user'
+            ? CoachMessage.user(r['body'] as String)
+            : CoachMessage.coach(r['body'] as String),
+    ];
+  }
+
+  @override
+  Future<void> deleteChat(int chatId) =>
+      client.from('coach_chats').delete().eq('id', chatId).timeout(_wait);
+
+  @override
+  Future<CoachAnswer> ask(
+    String question,
+    List<CoachMessage> history, {
+    int? chatId,
+  }) async {
     try {
       final res = await client.functions
           .invoke(
             'coach',
             body: {
               'question': question,
+              'save': true,
+              'chat_id': chatId,
               'history': [
                 for (final m in history)
                   {
@@ -39,6 +83,7 @@ class SupabaseCoachRepository implements CoachRepository {
         return CoachAnswer(
           reply: data['reply'] as String,
           questionsLeft: (data['questions_left'] as num?)?.toInt(),
+          chatId: (data['chat_id'] as num?)?.toInt(),
         );
       }
       throw _failure(data);
