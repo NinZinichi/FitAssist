@@ -9,7 +9,6 @@ export async function findKnowledge(db: SupabaseClient, question: string): Promi
     if (error) console.error("search_rag_documents failed:", error.message);
     return [];
   }
-  return data.map((n: { title: string; body: string; source: string }) =>
-    `- ${n.title}: ${n.body} (Source: ${n.source})`
-  );
+  // The note's source stays in the table for the team; the coach does not name it to users.
+  return data.map((n: { title: string; body: string }) => `- ${n.title}: ${n.body}`);
 }
