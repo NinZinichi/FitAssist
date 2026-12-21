@@ -203,6 +203,11 @@ begin
 
   -- ---------- clean up ----------
   delete from public.dishes where id = dish;
+  update public.profiles set first_name = null, middle_name = null, last_name = null where id = adm;
+  execute 'set local role authenticated';
+  select x.added_by_name into msg from public.admin_list_foods(p_search => 'TEST forged') x;
+  execute 'reset role';
+  insert into test_results(test, pass, note) values ('An admin without a name shows as "admin", not the email', msg = 'admin', msg);
   delete from auth.users where id in (ua, adm);
   select count(*) into n from public.foods where name = 'TEST forged' and added_by is null;
   insert into test_results(test, pass, note) values ('An admin''s account is deleted: the food stays, the name goes', n = 1, n || ' food');
