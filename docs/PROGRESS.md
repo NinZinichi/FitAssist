@@ -88,7 +88,7 @@ Step 2 is built, except the rows below marked ☐ or ⏳ (added later, or waitin
 | 3.6 RAG Documents (the coach's notes) | ☐ | | List, search, add, edit, switch on/off and delete the notes (22 now); an edit is used on the coach's next question |
 | 3.7 Dashboard and admin profile | ☐ | | Dashboard totals: users (male / female, 18–25, 26+), meals logged, exercises, foods. Admin profile: own details and password |
 | 3.8 Pain rules page | ⏳ | | Waiting for our team's pain rules (table is empty). Set allow / replace / remove per exercise and pain area; adds Pain Rules to the menu. Goes together with 2.13 |
-| 3.9 Put the Web Admin online + last full check | ☐ | | It runs only on Allen's computer now. Where to host it is not decided yet |
+| 3.9 Put the Web Admin online + last full check | ☐ | | Stays last, after all the pages above; no feature is skipped (Allen, 2026-12-21). It runs only on Allen's computer now. Suggested free host: Cloudflare Pages (Allen makes the account and uploads the built folder; first check that no secrets are in it, then test login, PIN and Forgot password on the real link) |
 
 ## Step 4 — Before real users
 | Part | Status | Date | Notes |
