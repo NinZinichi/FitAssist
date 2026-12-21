@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,19 +20,8 @@ import '../shell/admin_widgets.dart';
 import '../shell/unsaved_changes.dart';
 import '../users/user_dialogs.dart' show leaveIfAccessLost;
 import 'admin_foods_repository.dart';
+import 'food_form_parts.dart';
 import 'food_rules.dart';
-
-const _muted = TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.5);
-
-/// How a food is tagged for one allergen.
-enum _Tag {
-  off('Off'),
-  mayContain('May contain'),
-  contains('Contains');
-
-  const _Tag(this.label);
-  final String label;
-}
 
 /// One food: change it, tag its allergens, delete it. [id] null = Add Food.
 /// The fields are the FNRI table's own columns (Allen, 2026-12-21).
@@ -61,7 +49,7 @@ class _FoodPageState extends ConsumerState<FoodPage> {
   final _sugars = TextEditingController();
   final _sodium = TextEditingController();
   String? _group;
-  Map<String, _Tag> _tags = const {};
+  FoodAllergens _tags = FoodAllergens.none;
 
   late final UnsavedChanges _unsaved = ref.read(unsavedChangesProvider);
   FoodDetails? _details;
@@ -86,12 +74,10 @@ class _FoodPageState extends ConsumerState<FoodPage> {
   String get _state => [
     for (final b in _boxes) b.text.trim(),
     _group,
-    for (final a in Allergens.all) _tag(a.value).name,
+    for (final a in Allergens.all) AllergenTag.of(_tags, a.value).name,
   ].join('\n');
 
   bool get _changed => _ready && _state != _opened;
-
-  _Tag _tag(String allergen) => _tags[allergen] ?? _Tag.off;
 
   @override
   void initState() {
@@ -147,10 +133,7 @@ class _FoodPageState extends ConsumerState<FoodPage> {
     _fiber.text = FoodRules.text(v.fiber);
     _sugars.text = FoodRules.text(v.sugars);
     _sodium.text = FoodRules.text(v.sodium);
-    _tags = {
-      for (final a in v.allergens.mayContain) a: _Tag.mayContain,
-      for (final a in v.allergens.contains) a: _Tag.contains,
-    };
+    _tags = v.allergens;
     _opened = _state;
     _ready = true;
   }
@@ -213,10 +196,6 @@ class _FoodPageState extends ConsumerState<FoodPage> {
 
   FoodInput _input() {
     final alt = _alt.text.trim();
-    List<String> tagged(_Tag tag) => [
-      for (final a in Allergens.all)
-        if (_tag(a.value) == tag) a.value,
-    ];
     return FoodInput(
       name: _name.text.trim(),
       altName: alt.isEmpty ? null : alt,
@@ -229,10 +208,7 @@ class _FoodPageState extends ConsumerState<FoodPage> {
       fiber: FoodRules.number(_fiber.text),
       sugars: FoodRules.number(_sugars.text),
       sodium: FoodRules.number(_sodium.text),
-      allergens: FoodAllergens(
-        contains: tagged(_Tag.contains),
-        mayContain: tagged(_Tag.mayContain),
-      ),
+      allergens: _tags,
     );
   }
 
@@ -400,11 +376,11 @@ class _FoodPageState extends ConsumerState<FoodPage> {
     ];
   }
 
-  Widget _foodCard() => _Card('Food', [
+  Widget _foodCard() => FormCard('Food', [
     if (!_isNew)
       const Text(
         'Keep it the same food. For a different one, use Add Food.',
-        style: _muted,
+        style: adminMuted,
       ),
     LabeledField(
       label: 'English Name',
@@ -485,11 +461,11 @@ class _FoodPageState extends ConsumerState<FoodPage> {
       fiber: FoodRules.number(_fiber.text),
       sugars: FoodRules.number(_sugars.text),
     );
-    return _Card('Values per 100 g', [
+    return FormCard('Values per 100 g', [
       const Text(
         'For 100 g of the part you eat. Leave a box empty when there is no '
         'data; 0 means it really has none.',
-        style: _muted,
+        style: adminMuted,
       ),
       _number('Calories (kcal)', 'kcal', _kcal, _kcalError, required: true),
       _number(
@@ -517,18 +493,14 @@ class _FoodPageState extends ConsumerState<FoodPage> {
       _number('Sugars (g)', 'sugars', _sugars, _grams(_sugars)),
       _number('Sodium (mg)', 'sodium', _sodium, _sodiumError),
       if (_totalError != null) FormMessage(_totalError!),
-      for (final w in warnings)
-        Text(
-          '⚠ $w',
-          style: const TextStyle(color: AppColors.allergen, fontSize: 13),
-        ),
+      for (final w in warnings) WarningText(w),
       // Formula 8 (SPEC section 6b).
       if (cupKcal != null && cupKcal > 0)
         Text(
           'Cups: 1 cup = 200 kcal = '
           '${FoodRules.text(200 * 100 / cupKcal)} g. '
           'It follows the calories by itself.',
-          style: _muted,
+          style: adminMuted,
         ),
     ]);
   }
@@ -539,63 +511,29 @@ class _FoodPageState extends ConsumerState<FoodPage> {
     TextEditingController controller,
     String? error, {
     bool required = false,
-  }) => LabeledField(
+  }) => AmountField(
     label: label,
-    optional: !required,
     controller: controller,
     fieldKey: Key('food-$key'),
-    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-    inputFormatters: [
-      FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-      LengthLimitingTextInputFormatter(9),
-    ],
-    // A box that is still empty turns red only after a try to save.
-    error: _tried || controller.text.isNotEmpty ? error : null,
+    error: error,
+    tried: _tried,
+    required: required,
     onChanged: _edited,
   );
 
-  Widget _allergensCard() => _Card('Allergens', [
-    const Text(
-      'Off does not mean safe, only that none is known.',
-      style: _muted,
+  Widget _allergensCard() => FormCard('Allergens', [
+    AllergenTagPicker(
+      value: _tags,
+      onChanged: (t) {
+        _tags = t;
+        _edited();
+      },
     ),
-    for (final a in Allergens.all)
-      Wrap(
-        spacing: 12,
-        runSpacing: 6,
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          SizedBox(
-            width: 110,
-            child: Text(
-              a.label,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-            ),
-          ),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final t in _Tag.values)
-                _TagButton(
-                  key: Key('tag-${a.value}-${t.name}'),
-                  label: t.label,
-                  selected: _tag(a.value) == t,
-                  onPressed: () {
-                    _tags = {..._tags, a.value: t};
-                    _edited();
-                  },
-                ),
-            ],
-          ),
-        ],
-      ),
   ]);
 
   Widget _usesCard() {
     final dishes = _details!.dishes;
-    return _Card('Used in dishes', [
+    return FormCard('Used in dishes', [
       Text(
         dishes.isEmpty ? 'None' : dishes.join('\n'),
         style: const TextStyle(fontSize: 13, height: 1.5),
@@ -604,69 +542,10 @@ class _FoodPageState extends ConsumerState<FoodPage> {
         const Text(
           'A change here also changes these dishes. Food already logged '
           'stays as it was.',
-          style: _muted,
+          style: adminMuted,
         ),
     ]);
   }
-}
-
-/// A card with a title and space between its parts.
-class _Card extends StatelessWidget {
-  const _Card(this.title, this.children);
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => InfoCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-        ),
-        for (final c in children) ...[const SizedBox(height: 14), c],
-      ],
-    ),
-  );
-}
-
-/// Off / May contain / Contains: the chosen one is indigo.
-class _TagButton extends StatelessWidget {
-  const _TagButton({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    selected: selected,
-    child: TextButton(
-      style: TextButton.styleFrom(
-        backgroundColor: selected
-            ? AppColors.buttonGradient.colors.first
-            : AppColors.buttonFill,
-        foregroundColor: selected ? AppColors.text : AppColors.textMuted,
-        minimumSize: const Size(0, 36),
-        padding: const EdgeInsets.symmetric(horizontal: 11),
-        shape: const StadiumBorder(),
-        textStyle: const TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      onPressed: onPressed,
-      child: Text(label),
-    ),
-  );
 }
 
 /// Says what deleting does; a food used in a dish cannot be deleted.
@@ -724,7 +603,7 @@ class _DeleteFoodDialogState extends ConsumerState<_DeleteFoodDialog> {
             'It is used in:\n'
             '${d.dishes.map((x) => '•  $x').join('\n')}\n\n'
             'Take it out of the dish first.',
-            style: _muted,
+            style: adminMuted,
           ),
           const SizedBox(height: 20),
           GradientButton(
@@ -747,7 +626,7 @@ class _DeleteFoodDialogState extends ConsumerState<_DeleteFoodDialog> {
                     'user${n == 1 ? '' : 's'}'}'
           '${d.food.cupGrams == null ? '' : '\n•  It is the only food with '
                     'cups: nobody can log rice in cups any more'}',
-          style: _muted,
+          style: adminMuted,
         ),
         const SizedBox(height: 10),
         const Text(

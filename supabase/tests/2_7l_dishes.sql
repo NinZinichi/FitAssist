@@ -1,9 +1,9 @@
 -- Step 2.7l checks, recommended meals (dishes) and logging a dish:
---   the 8 first dishes and their values / allergens (worked out from the FNRI ingredients),
+--   a dish's values / allergens (worked out from the FNRI ingredients),
 --   the allergy filter (each listed allergy, May contain too, and "Others" foods to avoid),
 --   a dish log (servings x serving grams, snapshot kept when the recipe changes or the dish is deleted),
 --   the "food or dish" rules, users cannot change dishes, the admin can, a food in a dish cannot be deleted.
--- Creates a pretend user, a pretend admin, a TEST food and a TEST dish; deletes them all at the end.
+-- Creates a pretend user, a pretend admin, a TEST food and TEST dishes; deletes them all at the end.
 -- Run: supabase db query --remote --yes -o table -f supabase/tests/2_7l_dishes.sql
 
 create temp table if not exists test_results (n serial, test text, pass boolean, note text);
@@ -31,30 +31,34 @@ declare
   k      numeric;
   nm     text;
   expect int;
+  before int;   -- dishes before this check
 begin
   select id into a001 from public.foods where fct_id = 'A001';
   select id into f018 from public.foods where fct_id = 'F018';
-  select id into arroz  from public.dishes where alt_name = 'Arroz caldo';
-  select id into dulong from public.dishes where alt_name = 'Dulong omelet';
+  select count(*) into before from public.dishes;
 
-  -- ---------- the 8 first dishes ----------
+  -- ---------- five TEST dishes, each one FNRI food at 100 g (since 3.4 an admin can change the starting meals) ----------
+  insert into public.dishes (name, alt_name)
+    select 'TEST ' || c, 'TEST ' || c from unnest(array['R011', 'R097', 'R012', 'R031', 'R005']) c;
+  insert into public.dish_ingredients (dish_id, food_id, grams)
+    select d.id, f.id, 100 from public.dishes d join public.foods f on d.name = 'TEST ' || f.fct_id;
+  select id into arroz  from public.dishes where name = 'TEST R011';
+  select id into dulong from public.dishes where name = 'TEST R097';
+
   select count(*) into n
   from public.dishes d
   cross join lateral public.dish_values(d.id) v
-  join public.dish_ingredients i on i.dish_id = d.id
-  join public.foods f on f.id = i.food_id
+  join public.foods f on d.name = 'TEST ' || f.fct_id
   where v.serving_grams = 100 and v.kcal_per_100 = f.energy_kcal and v.protein_per_100 = f.protein_g
-    and v.fat_per_100 = f.fat_g and v.carbs_per_100 = f.carbs_g
-    and f.fct_id in ('R011', 'R052', 'R077', 'R051', 'R012', 'R031', 'R005', 'R097');
-  insert into test_results(test, pass, note) values ('8 first dishes: one FNRI food each, 100 g = 1 serving, the food''s own values',
-    n = 8, n || ' of 8');
+    and v.fat_per_100 = f.fat_g and v.carbs_per_100 = f.carbs_g;
+  insert into test_results(test, pass, note) values ('A dish of one food at 100 g has the food''s own values', n = 5, n || ' of 5');
 
-  insert into test_results(test, pass, note) values ('Dulong omelet contains Seafood and Eggs (from R097)',
+  insert into test_results(test, pass, note) values ('R097 (dulong omelet) contains Seafood and Eggs',
     public.dish_allergen_codes(dulong, 'contains') = array['seafood', 'eggs'],
     public.dish_allergen_codes(dulong, 'contains')::text);
-  insert into test_results(test, pass, note) values ('Kare-kare: May contain Peanuts',
-    public.dish_allergen_codes((select id from public.dishes where alt_name like 'Kare-kare%'), 'may_contain') = array['peanuts'], '');
-  insert into test_results(test, pass, note) values ('Arroz caldo has no allergens',
+  insert into test_results(test, pass, note) values ('R031 (kare-kare): May contain Peanuts',
+    public.dish_allergen_codes((select id from public.dishes where name = 'TEST R031'), 'may_contain') = array['peanuts'], '');
+  insert into test_results(test, pass, note) values ('R011 (arroz caldo) has no allergens',
     public.dish_allergen_codes(arroz, 'contains') = '{}' and public.dish_allergen_codes(arroz, 'may_contain') = '{}', '');
 
   -- ---------- pretend user and admin ----------
@@ -71,20 +75,22 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   select count(*) into n from public.recommended_dishes();
-  insert into test_results(test, pass, note) values ('No allergies: all 8 dishes are recommended', n = 8, n || ' dishes');
+  insert into test_results(test, pass, note) values ('No allergies: every dish is recommended', n = before + 5, n || ' dishes');
 
   -- one listed allergy at a time: the dishes with it (Contains or May contain) are left out
   for r in select * from (values
-      ('seafood',    6, array['Ginisang munggo%', 'Dulong omelet']),
-      ('eggs',       6, array['Adobong baboy na may itlog%', 'Dulong omelet']),
-      ('dairy',      7, array['Champorado%']),
-      ('peanuts',    7, array['Kare-kare%']),       -- May contain is left out too
-      ('soy_gluten', 7, array['Siopao%'])) v(code, expect, gone)
+      ('seafood',    'TEST R097'),
+      ('eggs',       'TEST R097'),
+      ('dairy',      'TEST R012'),
+      ('peanuts',    'TEST R031'),       -- May contain is left out too
+      ('soy_gluten', 'TEST R005')) v(code, gone)
   loop
     insert into public.user_allergies (user_id, allergen) values (ua, r.code);
-    select count(*), count(*) filter (where rd.alt_name like any(r.gone)) into n, expect from public.recommended_dishes() rd;
-    insert into test_results(test, pass, note) values ('Allergy ' || r.code || ': ' || array_to_string(r.gone, ' + ') || ' left out',
-      n = r.expect and expect = 0, n || ' of 8 shown');
+    select count(*), count(*) filter (where rd.name = r.gone) into n, expect from public.recommended_dishes() rd;
+    insert into test_results(test, pass, note) values ('Allergy ' || r.code || ': ' || r.gone || ' and every other dish with it left out',
+      expect = 0 and n = (select count(*) from public.dishes d where not exists (
+        select 1 from public.dish_ingredients i left join public.food_allergens a on a.food_id = i.food_id
+        where i.dish_id = d.id and (a.allergen = r.code or r.code = any (i.own_contains || i.own_may_contain)))), n || ' shown');
     delete from public.user_allergies where user_id = ua and allergen = r.code;
   end loop;
 
@@ -93,7 +99,7 @@ begin
   insert into public.user_avoided_foods (user_allergy_id, user_id, food_id)
     values (allergy, ua, (select id from public.foods where fct_id = 'R011'));
   select count(*), count(*) filter (where rd.id = arroz) into n, expect from public.recommended_dishes() rd;
-  insert into test_results(test, pass, note) values ('Food to avoid (R011): Arroz caldo left out', n = 7 and expect = 0, n || ' of 8 shown');
+  insert into test_results(test, pass, note) values ('Food to avoid (R011): its dish left out', n < before + 5 and expect = 0, n || ' shown');
   delete from public.user_allergies where id = allergy;
   execute 'reset role';
 
@@ -117,7 +123,7 @@ begin
   if n > 0 then ok := false; end if;
   execute 'reset role';
   insert into test_results(test, pass, note) values ('A user can read dishes but not add, change or delete them',
-    ok and (select name from public.dishes where id = arroz) = 'Rice gruel with chicken'
+    ok and (select name from public.dishes where id = arroz) = 'TEST R011'
        and (select grams from public.dish_ingredients where dish_id = arroz) = 100, '');
 
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
@@ -228,14 +234,15 @@ begin
     g = 200, g || ' g');
 
   -- ---------- clean up ----------
+  delete from public.dishes where name like 'TEST R0%';
   delete from public.foods where id = tfood;
   delete from auth.users where id in (ua, adm);
   select (select count(*) from auth.users where email like 'test-%@fitassist.test')
        + (select count(*) from public.food_logs where user_id = ua)
        + (select count(*) from public.dishes where name like 'TEST%')
        + (select count(*) from public.foods where name like 'TEST%')
-       + (select count(*) from public.dishes) - 8 into n;
-  insert into test_results(test, pass, note) values ('Pretend users, TEST food and TEST dish cleaned up; 8 dishes left', n = 0, n || ' extra');
+       + (select count(*) from public.dishes) - before into n;
+  insert into test_results(test, pass, note) values ('Pretend users, TEST food and TEST dish cleaned up; the dishes are as before', n = 0, n || ' extra');
 end;
 $$;
 

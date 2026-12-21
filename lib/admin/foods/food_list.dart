@@ -1,14 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../features/nutrition/domain/nutrition_models.dart'
+    show FoodAllergens;
 import '../../features/nutrition/presentation/widgets/meal_widgets.dart'
     show AllergenPills;
 import '../../features/onboarding/domain/onboarding_options.dart';
 import '../../features/profile/presentation/widgets/profile_widgets.dart';
+import '../shell/admin_widgets.dart';
 import 'admin_foods_repository.dart';
 import 'food_rules.dart';
 
 const _muted = TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.4);
+
+/// "Seafood / Fish, Eggs", then "May: Dairy" on its own line.
+String allergenText(FoodAllergens a) {
+  String names(List<String> codes) => codes.map(AllergenPills.label).join(', ');
+  return [
+    if (a.contains.isNotEmpty) names(a.contains),
+    if (a.mayContain.isNotEmpty) 'May: ${names(a.mayContain)}',
+  ].join('\n');
+}
 
 /// The list in a wide window. Click a line to open the food.
 class FoodTable extends StatelessWidget {
@@ -17,112 +29,33 @@ class FoodTable extends StatelessWidget {
   final List<AdminFood> rows;
   final ValueChanged<AdminFood> onOpen;
 
-  static Widget _line(List<Widget> cells) {
-    const flex = [9, 6, 3, 3, 3, 3, 6, 4];
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-      child: Row(
-        children: [
-          for (final (i, c) in cells.indexed)
-            Expanded(
-              flex: flex[i],
-              child: Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: c,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  static Widget _cell(String text, {int lines = 1}) => Text(
-    text,
-    maxLines: lines,
-    overflow: TextOverflow.ellipsis,
-    style: const TextStyle(fontSize: 13),
-  );
-
-  static String _allergens(AdminFood f) {
-    String names(List<String> codes) =>
-        codes.map(AllergenPills.label).join(', ');
-    final a = f.values.allergens;
-    return [
-      if (a.contains.isNotEmpty) names(a.contains),
-      if (a.mayContain.isNotEmpty) 'May: ${names(a.mayContain)}',
-    ].join('\n');
-  }
-
   @override
-  Widget build(BuildContext context) => InfoCard(
-    padding: EdgeInsets.zero,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _line([
-          for (final h in const [
-            'Name',
-            'Food group',
-            'kcal',
-            'Protein',
-            'Carbs',
-            'Fat',
-            'Allergens',
-            'FNRI ID',
-          ])
-            Text(
-              h,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-        ]),
-        for (final f in rows) ...[
-          const Divider(height: 1),
-          InkWell(
-            key: Key('food-${f.id}'),
-            onTap: () => onOpen(f),
-            child: _line([
-              _Names(f),
-              _cell(labelOf(FoodGroups.all, f.values.group), lines: 2),
-              _cell(FoodRules.text(f.values.kcal)),
-              _cell('${FoodRules.text(f.values.protein)} g'),
-              _cell('${FoodRules.text(f.values.carbs)} g'),
-              _cell('${FoodRules.text(f.values.fat)} g'),
-              _cell(_allergens(f), lines: 3),
-              _Source(f),
-            ]),
-          ),
-        ],
-      ],
-    ),
-  );
-}
-
-class _Names extends StatelessWidget {
-  const _Names(this.f);
-  final AdminFood f;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        f.values.name,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-      ),
-      if (f.values.altName != null)
-        Text(
-          f.values.altName!,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: _muted,
+  Widget build(BuildContext context) => AdminTable(
+    columns: const [
+      ('Name', 9),
+      ('Food group', 6),
+      ('kcal', 3),
+      ('Protein', 3),
+      ('Carbs', 3),
+      ('Fat', 3),
+      ('Allergens', 6),
+      ('FNRI ID', 4),
+    ],
+    rows: [
+      for (final f in rows)
+        AdminTableRow(
+          key: Key('food-${f.id}'),
+          onTap: () => onOpen(f),
+          cells: [
+            AdminNames(f.values.name, f.values.altName),
+            AdminTable.cell(labelOf(FoodGroups.all, f.values.group), lines: 2),
+            AdminTable.cell(FoodRules.text(f.values.kcal)),
+            AdminTable.cell('${FoodRules.text(f.values.protein)} g'),
+            AdminTable.cell('${FoodRules.text(f.values.carbs)} g'),
+            AdminTable.cell('${FoodRules.text(f.values.fat)} g'),
+            AdminTable.cell(allergenText(f.values.allergens), lines: 3),
+            _Source(f),
+          ],
         ),
     ],
   );
@@ -160,7 +93,7 @@ class FoodCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Names(f),
+          AdminNames(v.name, v.altName),
           const SizedBox(height: 4),
           Text(labelOf(FoodGroups.all, v.group), style: _muted),
           Text(

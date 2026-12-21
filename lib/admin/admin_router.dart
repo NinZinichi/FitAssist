@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../features/auth/domain/auth_repository.dart';
 import 'auth/admin_login_screen.dart';
 import 'auth/admin_password_screens.dart';
+import 'dishes/dish_page.dart';
+import 'dishes/dishes_page.dart';
 import 'foods/food_page.dart';
 import 'foods/foods_page.dart';
 import 'shell/admin_shell.dart';
@@ -24,6 +26,10 @@ abstract final class AdminRoutes {
   /// The food form: a new food, or one of the list.
   static const newFood = '/foods/new';
   static String food(Object id) => '/foods/$id';
+
+  /// The dish form: a new dish, or one of the list.
+  static const newDish = '/dishes/new';
+  static String dish(Object id) => '/dishes/$id';
 }
 
 /// The pages in the menu, in order (SPEC section 9). Pain Rules joins in
@@ -113,6 +119,7 @@ GoRouter buildAdminRouter(AuthRepository auth) {
                 child: switch (page) {
                   AdminPage.users => const UsersPage(),
                   AdminPage.foods => const FoodsPage(),
+                  AdminPage.dishes => const DishesPage(),
                   _ => ComingSoonPage(page: page),
                 },
               ),
@@ -140,6 +147,24 @@ GoRouter buildAdminRouter(AuthRepository auth) {
                 id:
                     int.tryParse(state.pathParameters['id']!) ??
                     FoodPage.unknown,
+              ),
+            ),
+          ),
+          GoRoute(
+            path: AdminRoutes.newDish,
+            onExit: askBeforeLeaving(auth),
+            pageBuilder: (context, state) =>
+                NoTransitionPage(key: state.pageKey, child: const DishPage()),
+          ),
+          GoRoute(
+            path: AdminRoutes.dish(':id'),
+            onExit: askBeforeLeaving(auth),
+            pageBuilder: (context, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: DishPage(
+                id:
+                    int.tryParse(state.pathParameters['id']!) ??
+                    DishPage.unknown,
               ),
             ),
           ),

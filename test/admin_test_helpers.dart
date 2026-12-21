@@ -3,11 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:fitassist/admin/admin_app.dart';
+import 'package:fitassist/admin/dishes/admin_dishes_repository.dart';
 import 'package:fitassist/admin/foods/admin_foods_repository.dart';
 import 'package:fitassist/admin/users/admin_users_repository.dart';
 import 'package:fitassist/features/auth/data/auth_providers.dart';
 import 'package:fitassist/features/auth/domain/pin_lock.dart';
 
+import 'fake_admin_dishes.dart';
 import 'fake_admin_foods.dart';
 import 'fake_admin_users.dart';
 import 'fake_auth_repository.dart';
@@ -24,6 +26,7 @@ class Browser {
   bool checkWorks = true;
   final users = FakeAdminUsers();
   final foods = FakeAdminFoods();
+  final dishes = FakeAdminDishes();
 
   /// Opens (or refreshes) the page.
   Future<void> open(
@@ -48,6 +51,7 @@ class Browser {
           pinLockProvider.overrideWithValue(pin),
           adminUsersRepositoryProvider.overrideWithValue(users),
           adminFoodsRepositoryProvider.overrideWithValue(foods),
+          adminDishesRepositoryProvider.overrideWithValue(dishes),
         ],
         child: AdminStart(
           auth: auth,

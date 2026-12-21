@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../features/profile/presentation/widgets/profile_widgets.dart';
 
 /// From this width a list is a table and a page has two columns; below it,
 /// one card per line and one column.
@@ -280,4 +281,104 @@ class AdminPager extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A list as a table, for a wide window. Click a line to open it.
+class AdminTable extends StatelessWidget {
+  const AdminTable({super.key, required this.columns, required this.rows});
+
+  /// Heading and width share of each column.
+  final List<(String, int)> columns;
+  final List<AdminTableRow> rows;
+
+  /// Plain text in a line.
+  static Widget cell(String text, {int lines = 1}) => Text(
+    text,
+    maxLines: lines,
+    overflow: TextOverflow.ellipsis,
+    style: const TextStyle(fontSize: 13),
+  );
+
+  Widget _line(List<Widget> cells) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+    child: Row(
+      children: [
+        for (final (i, c) in cells.indexed)
+          Expanded(
+            flex: columns[i].$2,
+            child: Padding(padding: const EdgeInsets.only(right: 10), child: c),
+          ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => InfoCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _line([
+          for (final (heading, _) in columns)
+            Text(
+              heading,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+        ]),
+        for (final r in rows) ...[
+          const Divider(height: 1),
+          InkWell(key: r.key, onTap: r.onTap, child: _line(r.cells)),
+        ],
+      ],
+    ),
+  );
+}
+
+class AdminTableRow {
+  const AdminTableRow({
+    required this.key,
+    required this.onTap,
+    required this.cells,
+  });
+
+  final Key key;
+  final VoidCallback onTap;
+  final List<Widget> cells;
+}
+
+/// A food's or dish's English name with the Filipino name under it.
+class AdminNames extends StatelessWidget {
+  const AdminNames(this.name, this.altName, {super.key});
+  final String name;
+  final String? altName;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        name,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+      ),
+      if (altName != null)
+        Text(
+          altName!,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: AppColors.textMuted,
+            fontSize: 13,
+            height: 1.4,
+          ),
+        ),
+    ],
+  );
 }
