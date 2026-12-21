@@ -116,6 +116,10 @@ abstract class AuthRepository extends ChangeNotifier {
 abstract final class AuthMessages {
   static const adminOnPhone =
       'Admin accounts use the Web Admin, not the phone app.';
+  static const notAdminOnWeb =
+      'This account is not an admin. Please use the FitAssist phone app.';
+  static const notConfirmedOnWeb =
+      "This account's email isn't confirmed yet. Confirm it first.";
   static const noInternet = 'No internet connection. Check it and try again.';
   static const somethingWrong = 'Something went wrong. Please try again.';
   static const emailTaken =

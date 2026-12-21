@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../admin/admin_start_screen.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/domain/pin_lock.dart';
 import '../../features/auth/presentation/create_pin_screen.dart';
@@ -41,9 +40,9 @@ import 'app_routes.dart';
 
 export 'app_routes.dart';
 
-/// The map of screens.
-/// Web: the admin screen (its login comes in Step 3).
-/// Phone: signed out -> Welcome and the sign-in screens;
+/// The phone app's map of screens (the Web Admin has its own:
+/// lib/admin/admin_router.dart).
+/// Signed out -> Welcome and the sign-in screens;
 /// right after a reset code -> New Password; signed in -> Home.
 /// PIN (SPEC section 2): when this phone has the account's PIN and it was
 /// not entered yet -> Enter PIN (or its code screen, or Set a New PIN).
@@ -54,7 +53,6 @@ GoRouter buildRouter({
   required AuthRepository auth,
   required PinLock pin,
   required SignUpFlow signUp,
-  bool isWeb = kIsWeb,
 }) {
   // The code screen's details (email, sign-up or reset). The screen map can
   // drop them when it rebuilds, so the last ones are kept here.
@@ -64,9 +62,7 @@ GoRouter buildRouter({
   VerifyCodeArgs? pinCodeArgs;
 
   return GoRouter(
-    initialLocation: isWeb
-        ? AppRoutes.admin
-        : signUp.codeSent
+    initialLocation: signUp.codeSent
         ? AppRoutes.verifyCode
         : signUp.hasDraft
         ? AppRoutes.signUp
@@ -74,8 +70,6 @@ GoRouter buildRouter({
     refreshListenable: Listenable.merge([auth, pin, signUp]),
     redirect: (context, state) {
       final at = state.matchedLocation;
-      if (isWeb) return at == AppRoutes.admin ? null : AppRoutes.admin;
-
       if (!auth.isSignedIn) {
         return AppRoutes.signedOut.contains(at) ? null : AppRoutes.welcome;
       }
@@ -95,7 +89,6 @@ GoRouter buildRouter({
       }
       if (AppRoutes.signedOut.contains(at) ||
           at == AppRoutes.newPassword ||
-          at == AppRoutes.admin ||
           at == AppRoutes.saving ||
           at == AppRoutes.pinEnter ||
           at == AppRoutes.pinCode ||
@@ -329,10 +322,6 @@ GoRouter buildRouter({
       GoRoute(
         path: AppRoutes.completeProfile,
         builder: (context, state) => const CompleteProfileScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.admin,
-        builder: (context, state) => const AdminStartScreen(),
       ),
     ],
   );

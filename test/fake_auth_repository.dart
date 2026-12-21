@@ -11,6 +11,9 @@ class FakeAuthRepository extends AuthRepository {
   bool resetting = false;
   bool emailConfirmed = true;
   bool isAdmin = false;
+
+  /// True: pretend to be the Web Admin's sign-in (admins only).
+  bool webAdmin = false;
   SignUpDetails? lastSignUp;
   String? newPassword;
   int codesSent = 0;
@@ -35,7 +38,13 @@ class FakeAuthRepository extends AuthRepository {
   bool get isResettingPassword => resetting;
 
   void _signInChecked() {
-    if (isAdmin) throw const AuthFailure(AuthMessages.adminOnPhone);
+    if (webAdmin && !isAdmin) {
+      resetting = false;
+      throw const AuthFailure(AuthMessages.notAdminOnWeb);
+    }
+    if (isAdmin && !webAdmin) {
+      throw const AuthFailure(AuthMessages.adminOnPhone);
+    }
     signedIn = true;
     notifyListeners();
   }

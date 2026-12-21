@@ -245,6 +245,15 @@ class PinLock extends ChangeNotifier {
     }
   }
 
+  /// Asks for the PIN again now (Web Admin: 2 minutes without activity).
+  /// Also leaves an unfinished Forgot PIN, so nobody else can finish it.
+  void lockNow() {
+    if (!hasPin || (needsPin && !_resetCodeOk)) return;
+    _unlockedFor = null;
+    _resetCodeOk = false;
+    notifyListeners();
+  }
+
   // -------------------------------------------------------------- helpers
 
   void _authChanged() {

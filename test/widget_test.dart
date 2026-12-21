@@ -30,11 +30,6 @@ void main() {
       expect(find.text('Hey, Juan!'), findsOneWidget);
     });
 
-    testWidgets('Web: admin start screen', (tester) async {
-      await startApp(tester, isWeb: true);
-      expect(find.text('FitAssist Admin'), findsOneWidget);
-    });
-
     testWidgets('Without env/dev.json the app explains what to do', (
       tester,
     ) async {

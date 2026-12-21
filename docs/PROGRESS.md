@@ -74,10 +74,17 @@ Step 2 is built (2.9e is left for later); next: **Step 3**. Each part: build, te
 To do when the coach's list arrives: **pain rules** (allow / replace / remove an exercise for a user's pain areas) and the **replacements list**. Left out of 2.6 on purpose (Allen, 2026-12-18): today every exercise is allowed, which is what users get anyway while the rules table is empty. Plan: one step between "load the routine" and "show the exercises"; likely together with the Web Admin pain-rules page. Open: how many reps a rep exercise gets when it replaces a hold (e.g. Plank).
 
 ## Step 3 — Web Admin
-☐ Not started
+Parts: 3.1 login, PIN and menu · 3.2 Users · 3.3 Foods and allergen tags · 3.4 Dishes · 3.5 Exercises and routines · 3.6 RAG Documents · 3.7 Dashboard and admin profile · 3.8 Pain rules (waiting for our team's rules) · 3.9 put it online + last full check.
+
+| Part | Done | Date | Notes |
+|---|---|---|---|
+| 3.1 Admin login, PIN and menu | ☑ | 2026-12-21 | **Built** (Allen's choices in SPEC sections 2 and 9). App tests: 26 new (real sign-in code against a pretend server: only an admin gets in, nobody when the check fails). **Tried in the browser with the real server**: empty form, wrong login, admin login, first PIN, PIN after a refresh, menu, small window, 2-minute lock, Forgot PIN, Forgot password, the TEST account refused (the last three by Allen); the PIN is saved scrambled. Only in the app tests, not by hand: the waits and lock after wrong PINs, and "Could not check your admin account". Android: builds and opens at Welcome. No database change. |
 
 ## Notes
 - Supabase CLI 3.6.0 installed at `C:\Users\Allen\tools\supabase` (on user PATH). Project ref: `xzocmdhdqztpzfttomyb` (Singapore). Push with `supabase db push --remote`.
+- **Web Admin** (3.1): `lib/admin/`, started by `main.dart` in a browser (`startAdmin`), so no phone part starts there. `admin_router.dart` has the pages and menu; `auth/admin_pin_gate.dart` stands in front of every page; `auth/admin_idle_lock.dart` holds the 2 minutes. It uses the same `PinLock` and `SupabaseAuthRepository` as the phone (`AppSide.webAdmin`: signed in only after the server said "admin"). Open it on this computer: `flutter run --release -d web-server --web-hostname localhost --web-port 5273 --dart-define-from-file=env/dev.json`, then http://localhost:5273. Without `--web-hostname localhost`, Windows Firewall asks about dartvm.exe: Cancel is fine.
+- **Make an admin** (first one; later on the Users page): add the user in the Supabase dashboard (Authentication → Users → Add user, Auto Confirm User on), then `supabase db query --remote --yes "update public.user_roles set role='admin' where user_id=(select id from auth.users where lower(email)='THE EMAIL')"`.
+- **Permanent test admin** (Allen, 2026-12-21): zinchi2604+admin@gmail.com, kept until the app is finished. Allen types its password, PIN and codes. The real admin account is made later with another email.
 - SMTP: FitAssist Gmail with an app password (dashboard only). Gmail error 535 means a wrong username or app password.
 - Android build needs NDK 28.2.13676358 (installed via Android Studio SDK Manager).
 - Run a check file: `supabase db query --remote --yes -o table -f supabase/tests/<file>.sql` (uses pretend users and deletes them).

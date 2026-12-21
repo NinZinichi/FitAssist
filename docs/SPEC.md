@@ -1,6 +1,6 @@
 # FitAssist — System Specification
 
-Source of truth for features. Last updated: 2026-12-21 (step 2.10: Delete account).
+Source of truth for features. Last updated: 2026-12-21 (step 3.1: Web Admin login and PIN).
 Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later · **[OPEN]** question not yet answered.
 
 ---
@@ -19,7 +19,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
   - Supabase also enforces it on the server (Dashboard → Authentication → Sign In / Providers → Email: minimum length 8, password requirements = "Lowercase, uppercase letters, digits and symbols"), so a direct API call can't set a weaker password.
 - **PIN**: 6 digits, asked on app open and after **5+ minutes in the background**. Stored encrypted on the phone (flutter_secure_storage, stored as a hash). The PIN is per device; after reinstall or a new phone the user logs in with email + password and sets a new PIN.
   - Forgot PIN: 6-digit email code → set new PIN. The code comes in Supabase's "Magic Link" email, whose template shows the code (`{{ .Token }}`).
-  - The **admin also has a PIN**.
+  - The **admin also has a PIN**, kept in each browser (section 9; the phone rules below differ there where section 9 says so).
   - **When the PIN is set up** (decided 2026-12-17): not during sign up. The PIN is **required, but set later** in Profile & Settings → Security & PIN, or from the "Set up your PIN" card on Home. Until a PIN is set, Home shows that reminder card, and the app does not ask for a PIN. Set PIN = type 6 digits, then type them again to confirm.
   - **When the PIN is asked** (once this phone has the account's PIN): when the app opens, after 5+ minutes in the background, and also right after logging in with email + password.
   - The PIN belongs to one account on this phone. Logging out keeps it. If a **different** account logs in on this phone, the old PIN (and its wrong-PIN count) is removed and the new account sets its own.
@@ -36,7 +36,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 - **Forgot password** (decided 2026-12-17): 6-digit email code → set a new password (same Strong rule). The Supabase "Reset password" email template shows the code (`{{ .Token }}`), set in the dashboard.
 - **Wrong PIN** (decided 2026-12-17): tries 1–4 → "Wrong PIN", try again. 5th wrong → wait **30 seconds**; 6th → **1 minute**; 7th → **5 minutes**; then 1 last try, and the **8th** wrong PIN **locks** the PIN → 6-digit email code → set a new PIN (same as Forgot PIN). During a wait the keypad is grayed out with a countdown; "Forgot PIN?" still works during a wait (it needs the email code, so it is not guessing). The right PIN resets the count to 0. The count and wait are saved on the phone (closing the app does not reset them) and the wait does not use the phone's clock (changing the clock cannot skip it): it uses the phone's "time since it was turned on" counter. If the phone is **restarted during a wait, the wait starts over** (decided 2026-12-17). Logging in with email + password does **not** clear a lock or a wait (decided 2026-12-17): a locked PIN is unlocked only by the email code. Same for the admin.
 - **Admin accounts on Android** (decided 2026-12-17): blocked. The phone app signs an admin out with "Admin accounts use the Web Admin, not the phone app." (also when a saved sign-in turns out to be an admin).
-- [LATER] How the admin account is created (SQL vs. sign-up page).
+- **Admin accounts** (decided 2026-12-21): no admin sign-up page. The first admin is a user added in the Supabase dashboard (Authentication → Users → Add user, Auto Confirm User on; Allen types the password), then made admin with one database command (docs/PROGRESS.md, Notes). Later admins: a normal account whose role an admin changes on the Users page (3.2). An admin account cannot use the phone app, so it needs its own email, and it must be a real inbox (codes are sent there).
 - **Sign up** (decided 2026-12-17): first name, middle name (optional), last name, contact number, email, password + confirm. Contact number is **required**: Philippine mobile, 11 digits starting with 09, shown as 09XX-XXX-XXXX, saved as the 11 digits. Users stay signed in after closing the app until they log out.
 - **Sign-up order** (decided 2026-12-18): Create Account (Step 1) â onboarding questions (Steps 2â6) â summary "Your Fitness Profile" (Step 7) â **Finish** â 6-digit email code â answers saved â Home. The account is made only when Finish is tapped (the code email is sent then); after the right code, every answer is saved in one go (`save_onboarding()`). Back works on every step (Step 2 â Create Account, still filled in; the code screen â the summary). The answers wait in the phone's locked storage (flutter_secure_storage) until saved, so closing the app halfway continues where the user stopped (or at the code screen after Finish); they are removed once saved, or when the user leaves sign-up (Back on Create Account asks first, or Log In instead). No other fallback (Allen's decision 2026-12-18): if the code is entered on a different phone than the answers, that account has no onboarding answers and the user fills them in later in Profile & Settings.
 - **Email already used** (decided 2026-12-18): checked on Create Account when Continue is tapped ("An account with this email already exists. Log in instead." + Log In button), using `email_is_taken()`, a yes/no question anyone may ask before signing in. Only confirmed accounts count. **Privacy note (accepted by Allen):** anyone can learn whether an email has a FitAssist account, but nothing else about it. Checked again at Finish in case the email was taken meanwhile ("Change email" goes back to Step 1, answers kept).
@@ -263,7 +263,14 @@ Built in step 2.9 (Allen's choices, 2026-12-21). Mockup 11 is used for colors an
 - **Limitations** (for the paper and the defense): keyword search misses a question with no shared words (semantic / vector search with embeddings was considered and can be added later without changing the table); the coach is only as right as the notes, targets (still waiting for the dietitian) and food logs; allergen tags are the team's reading of names; no pain rules or replacements yet, so no exercise safety filtering; Gemini is told to use only our numbers but cannot be made 100% sure to.
 
 ## 9. Web Admin
-- Login checked against the admin role.
+- **Login** (decided 2026-12-21, step 3.1): email + password, checked against the admin role; no sign-up. A normal user (right password) is signed out with "This account is not an admin. Please use the FitAssist phone app."; a wrong password says "Wrong email or password." The role is checked again each time the page opens; when the check cannot finish, nobody gets in (Try Again / Log Out). **Forgot password**: 6-digit email code → new Strong password, same as the phone.
+- **Admin PIN** (decided 2026-12-21, step 3.1): 6 digits, typed on the **keyboard only** (no on-screen keypad), shown as dots, checked after the 6th digit.
+  - Set right after the first login in each browser, typed twice; it cannot be skipped.
+  - Asked after logging in, when the page is opened or refreshed, and after **2 minutes without activity** (Allen, 2026-12-21; the phone keeps its 5 minutes; mouse, touch or keyboard). The page stays underneath, so half-typed text is still there after the right PIN.
+  - Wrong PIN: same waits and lock as the phone (section 2), but the waits use the computer's clock (a browser has no "time since turned on" counter). Forgot PIN or locked: 6-digit email code → new PIN.
+  - A browser has no locked storage: the PIN is kept scrambled, and when it is **missing** (e.g. the browser's data was cleared) the admin is **logged out** and needs the password. So the password is another way past a locked PIN. Leaving the page for 2 minutes while choosing the first PIN also logs out.
+- **Layout** (decided 2026-12-21): the mockup's login card, top bar (☰, title, email, profile button) and slide-out menu on every screen size: Dashboard, Users, Foods, Dishes, Workouts, RAG Documents, Admin Profile, Log Out (Pain Rules joins in 3.8). Same colors as the app (black, cards #1C1A26, buttons #2D2FA4, no outlines except text boxes). Left out of the mockup: color switcher, Settings page, usernames, teens, "Endurance", meal type, Add User, white buttons.
+- Runs only on Allen's computer for now; put online in step 3.9.
 - **Dashboard**: total users (male/female, 18–25, 26+), meals logged, exercises in the library (count of library exercises only), foods.
 - **Users**: view, search, filter, manage, delete (no suspended status).
 - **CRUD**: foods, dishes (ingredient picker with live totals), exercises, routines, pain rules.
@@ -280,7 +287,7 @@ Built in step 2.9 (Allen's choices, 2026-12-21). Mockup 11 is used for colors an
 - No secret keys in the app or the repo.
 
 ## 11. UI
-- HTML mockup: `C:\Users\Allen\Downloads\FitAssist UI\` — `fitassist_mobile_app_updated.html` (Android app; Aurora colors) and `fitassist_web_admin_preview.html` (Web Admin). Used for **colors and layout only**; this spec decides features (see the differences listed in section 3).
+- HTML mockup: `C:\Users\Allen\Downloads\FitAssist UI\` — `fitassist_mobile_app_updated.html` (Android app; Aurora colors) and `fitassist_web_admin_updated.html` (Web Admin). Used for **colors and layout only**; this spec decides features (see the differences listed in section 3).
 
 ## 12. Pending from others
 - Pain rules (our team)
@@ -293,5 +300,5 @@ Built in step 2.9 (Allen's choices, 2026-12-21). Mockup 11 is used for colors an
 ## 13. Decided later
 - Supabase project creation (guided during setup step 1.2)
 - ~~Rest-day rule~~ decided 2026-12-18: the program table (section 4; skipped workout days wait, 2026-12-19)
-- Admin creation / sign-up page
+- ~~Admin creation / sign-up page~~ decided 2026-12-21: Supabase dashboard + one command, no sign-up page (section 2)
 - ~~RAG knowledge documents and loading~~ decided 2026-12-21: table `rag_documents`, notes from this spec, keyword search (section 8)

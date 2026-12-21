@@ -28,7 +28,6 @@ import 'fake_workout.dart';
 /// Starts the app with the pretend sign-in, on a phone-sized screen.
 Future<FakeAuthRepository> startApp(
   WidgetTester tester, {
-  bool isWeb = false,
   FakeAuthRepository? auth,
   MemoryPinStore? pinStore,
   FakeDeviceClock? clock,
@@ -101,7 +100,7 @@ Future<FakeAuthRepository> startApp(
         ...extraOverrides,
       ],
       child: FitAssistApp(
-        router: buildRouter(auth: fake, pin: pin, signUp: flow, isWeb: isWeb),
+        router: buildRouter(auth: fake, pin: pin, signUp: flow),
         pin: pin,
       ),
     ),

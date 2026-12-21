@@ -5,9 +5,21 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/auth_repository.dart';
 
+/// Which app is signing in: each lets in only its own kind of account.
+enum AppSide {
+  /// Android: normal users only.
+  phone,
+
+  /// Web Admin: admins only.
+  webAdmin,
+}
+
 /// The real sign-in, using Supabase.
 class SupabaseAuthRepository extends AuthRepository {
-  SupabaseAuthRepository(this._client, {this.blockAdmins = !kIsWeb}) {
+  SupabaseAuthRepository(
+    this._client, {
+    this.side = kIsWeb ? AppSide.webAdmin : AppSide.phone,
+  }) {
     _sub = _client.auth.onAuthStateChange.listen((_) {
       if (!_quiet) notifyListeners();
     });
@@ -36,8 +48,16 @@ class SupabaseAuthRepository extends AuthRepository {
 
   final SupabaseClient _client;
 
-  /// On the phone, admin accounts are not allowed in (SPEC section 2).
-  final bool blockAdmins;
+  @visibleForTesting
+  SupabaseClient get clientForTest => _client;
+
+  /// The phone refuses admins; the Web Admin refuses everyone else
+  /// (SPEC section 2).
+  final AppSide side;
+
+  /// Web Admin: the account the server said is an admin. Any other sign-in
+  /// (e.g. one made in another browser tab) counts as signed out here.
+  String? _checkedAdminId;
 
   late final StreamSubscription<AuthState> _sub;
   bool _resetting = false;
@@ -45,7 +65,11 @@ class SupabaseAuthRepository extends AuthRepository {
   GoTrueClient get _auth => _client.auth;
 
   @override
-  bool get isSignedIn => _auth.currentSession != null;
+  bool get isSignedIn {
+    final session = _auth.currentSession;
+    if (session == null) return false;
+    return side == AppSide.phone || session.user.id == _checkedAdminId;
+  }
 
   @override
   String? get currentUserId => isSignedIn ? _auth.currentUser?.id : null;
@@ -60,14 +84,30 @@ class SupabaseAuthRepository extends AuthRepository {
   @override
   bool get isResettingPassword => _resetting;
 
-  /// When the app opens with a saved sign-in: sign admins out on the phone.
-  /// Without internet the check is skipped (the next sign-in checks again).
-  Future<void> checkSavedSignIn() async {
-    if (!blockAdmins || !isSignedIn) return;
+  /// When the app opens with a saved sign-in: sign out an account that does
+  /// not belong in this app. Returns false when the check could not finish.
+  /// Phone: without internet the saved sign-in is kept (the next sign-in
+  /// checks again). Web Admin: nobody gets in until the check is done.
+  Future<bool> checkSavedSignIn() async {
+    final userId = _auth.currentSession?.user.id;
+    if (userId == null) return true;
     try {
-      if (await _isAdmin()) await _auth.signOut();
+      final check = _isAdmin();
+      final admin = side == AppSide.phone
+          ? await check
+          : await check.timeout(const Duration(seconds: 20));
+      if (side == AppSide.phone) {
+        if (admin) await _auth.signOut();
+      } else if (admin) {
+        _checkedAdminId = userId;
+        notifyListeners();
+      } else {
+        await signOut();
+      }
+      return true;
     } catch (_) {
-      // No internet: keep the saved sign-in.
+      // Supabase may have dropped a sign-in that is no longer valid.
+      return _auth.currentSession == null;
     }
   }
 
@@ -110,7 +150,7 @@ class SupabaseAuthRepository extends AuthRepository {
         token: code,
         type: OtpType.signup,
       );
-      await _blockAdmin();
+      await _checkRole();
     }),
   );
 
@@ -127,11 +167,14 @@ class SupabaseAuthRepository extends AuthRepository {
             email: email.trim(),
             password: password,
           );
-          await _blockAdmin();
+          await _checkRole();
         }),
       );
       return SignInResult.signedIn;
     } on _NotConfirmed {
+      if (side == AppSide.webAdmin) {
+        throw const AuthFailure(AuthMessages.notConfirmedOnWeb);
+      }
       await resendSignUpCode(email);
       return SignInResult.needsCode;
     }
@@ -153,7 +196,7 @@ class SupabaseAuthRepository extends AuthRepository {
           token: code,
           type: OtpType.recovery,
         );
-        await _blockAdmin();
+        await _checkRole();
       } catch (_) {
         _resetting = false;
         rethrow;
@@ -283,6 +326,7 @@ class SupabaseAuthRepository extends AuthRepository {
 
   @override
   Future<void> signOut() async {
+    _checkedAdminId = null;
     try {
       await _auth.signOut();
     } catch (_) {
@@ -294,8 +338,10 @@ class SupabaseAuthRepository extends AuthRepository {
   Future<bool> _isAdmin() async =>
       (await _client.rpc<dynamic>('is_admin')) == true;
 
-  Future<void> _blockAdmin() async {
-    if (!blockAdmins) return;
+  /// Right after a sign-in: signs out an account that does not belong in
+  /// this app and says why.
+  Future<void> _checkRole() async {
+    _checkedAdminId = null;
     final bool admin;
     try {
       admin = await _isAdmin();
@@ -305,11 +351,15 @@ class SupabaseAuthRepository extends AuthRepository {
       await _auth.signOut();
       rethrow;
     }
-    if (admin) {
-      _resetting = false;
-      await _auth.signOut();
-      throw const AuthFailure(AuthMessages.adminOnPhone);
+    if (admin == (side == AppSide.webAdmin)) {
+      if (admin) _checkedAdminId = _auth.currentUser?.id;
+      return;
     }
+    _resetting = false;
+    await _auth.signOut();
+    throw AuthFailure(
+      admin ? AuthMessages.adminOnPhone : AuthMessages.notAdminOnWeb,
+    );
   }
 
   /// Runs a Supabase call and turns its errors into plain words.

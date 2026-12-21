@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'admin/admin_app.dart';
 import 'core/config/app_config.dart';
 import 'core/router/app_router.dart';
 import 'core/supabase/supabase_setup.dart';
@@ -36,6 +37,13 @@ Future<void> main() async {
   }
 
   await initSupabase();
+
+  // The browser gets the Web Admin; nothing below (the phone app) starts.
+  if (kIsWeb) {
+    startAdmin(Supabase.instance.client);
+    return;
+  }
+
   final auth = SupabaseAuthRepository(Supabase.instance.client);
   await auth.checkSavedSignIn();
 
@@ -44,8 +52,7 @@ Future<void> main() async {
     clock: AndroidDeviceClock(),
     auth: auth,
   );
-  // The Web Admin's PIN comes in Step 3.
-  if (!kIsWeb) await pin.load();
+  await pin.load();
 
   // Sign-up answers left on the phone (the app was closed during sign-up).
   final onboarding = SupabaseOnboardingRepository(Supabase.instance.client);
@@ -54,7 +61,7 @@ Future<void> main() async {
     auth: auth,
     repo: onboarding,
   );
-  if (!kIsWeb) await signUp.load();
+  await signUp.load();
 
   // Home and Profile & Settings (2.5).
   final profile = ProfileController(

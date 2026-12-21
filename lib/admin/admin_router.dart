@@ -1,0 +1,108 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../features/auth/domain/auth_repository.dart';
+import 'auth/admin_login_screen.dart';
+import 'auth/admin_password_screens.dart';
+import 'shell/admin_shell.dart';
+import 'shell/coming_soon_page.dart';
+
+/// Addresses of the login screens.
+abstract final class AdminRoutes {
+  static const login = '/login';
+  static const forgotPassword = '/forgot-password';
+  static const newPassword = '/new-password';
+}
+
+/// The pages in the menu, in order (SPEC section 9). Pain Rules joins in
+/// step 3.8.
+enum AdminPage {
+  dashboard(
+    'Dashboard',
+    'Totals for users, meals logged, exercises and foods',
+    Icons.dashboard_outlined,
+  ),
+  users('Users', 'View, search and manage accounts', Icons.group_outlined),
+  foods('Foods', 'FNRI foods and their allergen tags', Icons.restaurant),
+  dishes(
+    'Dishes',
+    'Recommended meals and their ingredients',
+    Icons.ramen_dining_outlined,
+  ),
+  workouts('Workouts', 'Exercises and routines', Icons.fitness_center),
+  documents(
+    'RAG Documents',
+    "The AI coach's notes",
+    Icons.description_outlined,
+  ),
+  profile(
+    'Admin Profile',
+    'Your name, email and password',
+    Icons.person_outline,
+  );
+
+  const AdminPage(this.title, this.subtitle, this.icon);
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+
+  String get route => '/$name';
+}
+
+/// The Web Admin's map of screens: signed out -> login; signed in -> pages.
+/// The PIN is not here: AdminPinGate stands in front of everything.
+GoRouter buildAdminRouter(AuthRepository auth) {
+  final home = AdminPage.dashboard.route;
+  return GoRouter(
+    initialLocation: home,
+    refreshListenable: auth,
+    // An address that does not exist.
+    onException: (context, state, router) => router.go(home),
+    redirect: (context, state) {
+      final at = state.matchedLocation;
+      final signedOutPage =
+          at == AdminRoutes.login || at == AdminRoutes.forgotPassword;
+      if (!auth.isSignedIn) return signedOutPage ? null : AdminRoutes.login;
+      if (auth.isResettingPassword) {
+        return at == AdminRoutes.newPassword ? null : AdminRoutes.newPassword;
+      }
+      return signedOutPage || at == AdminRoutes.newPassword ? home : null;
+    },
+    routes: [
+      GoRoute(path: '/', redirect: (context, state) => home),
+      GoRoute(
+        path: AdminRoutes.login,
+        builder: (context, state) => const AdminLoginScreen(),
+      ),
+      GoRoute(
+        path: AdminRoutes.forgotPassword,
+        builder: (context, state) =>
+            AdminForgotPasswordScreen(email: state.extra as String?),
+      ),
+      GoRoute(
+        path: AdminRoutes.newPassword,
+        builder: (context, state) => const AdminNewPasswordScreen(),
+      ),
+      ShellRoute(
+        builder: (context, state, child) => AdminShell(
+          current: AdminPage.values.firstWhere(
+            (p) => state.matchedLocation.startsWith(p.route),
+            orElse: () => AdminPage.dashboard,
+          ),
+          child: child,
+        ),
+        routes: [
+          for (final page in AdminPage.values)
+            GoRoute(
+              path: page.route,
+              pageBuilder: (context, state) => NoTransitionPage(
+                key: state.pageKey,
+                child: ComingSoonPage(page: page),
+              ),
+            ),
+        ],
+      ),
+    ],
+  );
+}

@@ -28,6 +28,8 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # Only in tests: a pretend server for the sign-in check.
+  http: ^1.2.0
   flutter_lints: ^6.0.0
 
 flutter:

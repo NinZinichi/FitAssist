@@ -11,6 +11,8 @@ class CodeInput extends StatefulWidget {
     required this.controller,
     required this.onCompleted,
     this.hasError = false,
+    this.obscure = false,
+    this.enabled = true,
   });
 
   final TextEditingController controller;
@@ -18,6 +20,12 @@ class CodeInput extends StatefulWidget {
   /// Called when the 6th digit is typed.
   final ValueChanged<String> onCompleted;
   final bool hasError;
+
+  /// Shows dots instead of the digits (the Web Admin's PIN).
+  final bool obscure;
+
+  /// False: grayed out, no typing (a wrong-PIN wait).
+  final bool enabled;
 
   static const length = 6;
 
@@ -38,6 +46,17 @@ class _CodeInputState extends State<CodeInput> {
   void _changed() => setState(() {});
 
   @override
+  void didUpdateWidget(CodeInput old) {
+    super.didUpdateWidget(old);
+    // After a wait: ready to type again without a click.
+    if (widget.enabled && !old.enabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focus.requestFocus();
+      });
+    }
+  }
+
+  @override
   void dispose() {
     widget.controller.removeListener(_changed);
     _focus.dispose();
@@ -51,13 +70,16 @@ class _CodeInputState extends State<CodeInput> {
       height: 60,
       child: Stack(
         children: [
-          Row(
-            children: [
-              for (var i = 0; i < CodeInput.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(child: _box(i, text)),
+          Opacity(
+            opacity: widget.enabled ? 1 : 0.35,
+            child: Row(
+              children: [
+                for (var i = 0; i < CodeInput.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(child: _box(i, text)),
+                ],
               ],
-            ],
+            ),
           ),
           // The real text box: invisible, covers the boxes so a tap opens
           // the keyboard.
@@ -70,7 +92,13 @@ class _CodeInputState extends State<CodeInput> {
                 focusNode: _focus,
                 autofocus: true,
                 keyboardType: TextInputType.number,
-                autofillHints: const [AutofillHints.oneTimeCode],
+                enabled: widget.enabled,
+                obscureText: widget.obscure,
+                // A click beside the PIN boxes keeps the keyboard on them.
+                onTapOutside: widget.obscure ? (_) {} : null,
+                autofillHints: widget.obscure
+                    ? null
+                    : const [AutofillHints.oneTimeCode],
                 inputFormatters: [
                   FilteringTextInputFormatter.digitsOnly,
                   LengthLimitingTextInputFormatter(CodeInput.length),
@@ -110,7 +138,11 @@ class _CodeInputState extends State<CodeInput> {
         border: Border.all(color: color, width: current ? 1.8 : 1.2),
       ),
       child: Text(
-        filled ? text[i] : '',
+        !filled
+            ? ''
+            : widget.obscure
+            ? '\u2022'
+            : text[i],
         style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
       ),
     );

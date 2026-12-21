@@ -73,9 +73,6 @@ abstract final class AppRoutes {
   static const pinCode = '/pin-code';
   static const pinNew = '/pin-new';
 
-  // Web
-  static const admin = '/admin';
-
   /// Screens for people who are not signed in.
   static const signedOut = {welcome, signUp, logIn, verifyCode, forgotPassword};
 }
