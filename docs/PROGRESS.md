@@ -1,6 +1,8 @@
 # FitAssist — Progress
 
-Legend: ☐ not started · ◐ in progress · ☑ done and tested
+Legend: ☐ not started · ◐ in progress · ☑ done and tested · ⏳ waiting for someone else
+
+**Roadmap** (rows added 2026-12-21): next is 3.3, then 3.4 to 3.7 in order. ⏳ rows start when their list or approval arrives. 2.11 and 2.12 can be done any time. Step 4 comes last. A plan is shown to Allen before each step is built. Rows marked "suggested" are Claude's ideas, not decided yet.
 
 ## Step 1 — Database and seed data
 | Part | Status | Date | Tested |
@@ -16,7 +18,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done and tested
 | 1.9 Security check (SQL tests) | ☑ | 2026-12-17 | 19 of 19 checks pass (supabase/tests/1_9_security.sql): RLS and a rule on all 18 tables; public has no table, column or function access; only 5 functions for signed-in users; another user cannot read, change or delete anyone's data in any of the 9 personal tables; no self-admin; admin reads all; account delete removes everything; photo folder private. Secret scan of files and history: clean. Supabase advisor: only the 2 intended warnings. All 149 checks pass via tools/run_checks.ps1 |
 
 ## Step 2 — Android app
-Step 2 is built (2.9e is left for later); next: **Step 3**. Each part: build, test on the emulator, update this file, commit, ask before push.
+Step 2 is built, except the rows below marked ☐ or ⏳ (added later, or waiting for a list).
 
 | Part | Status | Date | Tested |
 |---|---|---|---|
@@ -70,16 +72,37 @@ Step 2 is built (2.9e is left for later); next: **Step 3**. Each part: build, te
 | 2.9d Coach: wrong refusal fixed (Allen, 2026-12-21) | ☑ | 2026-12-21 | "What does creatine do?" was refused as off-topic; the rules now list what counts as fitness and nutrition (supplements, sleep, water, soreness...) and say a missing note is not a reason to refuse. Function deployed. No app change. **Not yet tried with a live question** (Allen is testing) |
 | 2.9e Coach: daily question limit | ☐ | | **To be implemented later** (Allen, 2026-12-21): no per-user limit while testing. Everything is built and questions are still counted; before real users, set the secret `COACH_DAILY_LIMIT` = 20 (no code change), then check that the 21st question is refused. Gemini's own free limits still apply to the whole system (15 a minute, 500 a day) |
 | 2.10 Delete account (Edge Function; also removes photos) | ☑ | 2026-12-21 | Allen's choices: Delete My Account at the bottom of Account & Personal Info, password + popup, admins never deleted, deleting other users waits for Step 3. **Built**: function `delete-account` (deployed; refuses a request that is not signed in), migration 20261221180000_delete_account.sql pushed (the function may read roles), the phone's PIN, unfinished sign-up and workout in progress are cleared; a photo change now also deletes any older photo left behind. 283 of 283 app tests pass (1 new); analyzer clean; new supabase/tests/2_10_delete_account.sql 7 of 7 (every user table is emptied, also tables added later; another user keeps everything); all other database checks pass, advisor only the known leaked-password warning. **Emulator** with an extra account (zinchi2604+del, photo, food log, coach chat, PIN and an unfinished workout): a new photo removed the old file; refused as a temporary admin ("Admin accounts cannot be deleted."), with a wrong password and with no internet (message fixed to "No internet connection..."), nothing deleted; then deleted with the right password (typed by Allen) → Welcome. Checked after: 0 rows or files left in 16 places, PIN, workout and sign-in gone from the phone, TEST untouched. **Found and fixed after that delete**: the phone kept temporary copies of photos and shared PDFs; they are now cleared too (cleaner run by itself on the emulator: folder empty). Not tried with a server failure halfway |
-
-To do when the coach's list arrives: **pain rules** (allow / replace / remove an exercise for a user's pain areas) and the **replacements list**. Left out of 2.6 on purpose (Allen, 2026-12-18): today every exercise is allowed, which is what users get anyway while the rules table is empty. Plan: one step between "load the routine" and "show the exercises"; likely together with the Web Admin pain-rules page. Open: how many reps a rep exercise gets when it replaces a hold (e.g. Plank).
+| 2.11 Coach: activity scores (MET) | ☐ | | Planned (Allen, 2026-12-21; details in CLAUDE.md): a small table of activities, so the coach can say how long an activity takes to burn an amount of kcal. Jumping rope = 11.0 (code 02068); Allen decides the rest of the list, then each MET is looked up in the 2024 Adult Compendium, never guessed. The Edge Function does the math. Coach answers only, not workout logs or reports |
+| 2.12 Exercise pictures and how-to text | ☐ | | Planned as its own step (Allen, 2026-12-21): moving pictures (GIFs) and instructions for our 54 exercises, matched by hand from the exercises dataset; pictures © Gym visual. Needed first: their written permission saved with the project, and the credit shown |
+| 2.13 Pain rules and replacements in the workout | ⏳ | | Waiting for our team's pain rules and the replacements list. One step between "load the routine" and "show the exercises": allow / replace / remove; if the replacement is blocked too, remove. Goes together with 3.8. Open: how many reps when a rep exercise replaces a hold |
+| 2.14 Allergen list for typed ("Others") allergies | ⏳ | | Waiting for the list. Until then users pick the foods to avoid themselves |
 
 ## Step 3 — Web Admin
-Parts: 3.1 login, PIN and menu · 3.2 Users · 3.3 Foods and allergen tags · 3.4 Dishes · 3.5 Exercises and routines · 3.6 RAG Documents · 3.7 Dashboard and admin profile · 3.8 Pain rules (waiting for our team's rules) · 3.9 put it online + last full check.
-
 | Part | Done | Date | Notes |
 |---|---|---|---|
 | 3.1 Admin login, PIN and menu | ☑ | 2026-12-21 | **Built** (Allen's choices in SPEC sections 2 and 9). App tests: 26 new (real sign-in code against a pretend server: only an admin gets in, nobody when the check fails). **Tried in the browser with the real server**: empty form, wrong login, admin login, first PIN, PIN after a refresh, menu, small window, 2-minute lock, Forgot PIN, Forgot password, the TEST account refused (the last three by Allen); the PIN is saved scrambled. Only in the app tests, not by hand: the waits and lock after wrong PINs, and "Could not check your admin account". Android: builds and opens at Welcome. No database change. |
 | 3.2 Users page | ☑ | 2026-12-21 | **Built** (Allen's choices in SPEC section 9). Migration `20261221210000_admin_users.sql` + Edge Function `admin-users`. Allen changed Add Admin to a default password with a forced new one at the first login (`20261221230000_admin_first_password.sql`). 20 of 20 new database checks (`3_2_admin_users.sql`); 1.8 and 1.9 updated because admins no longer read food logs and workouts. Then (Allen) another admin can be **deleted directly** with only your own password, and an admin is **never changed to a normal user** (`20261221240000_admins_stay_admins.sql`). App tests: 24 new, 332 in all pass. **Tried in the browser with the real server**: list, search, age filter, user's page, own admin page, table / cards / phone size; with an extra account (zinchi2604+users, all passwords typed by Allen): Add Admin, first login with the default password → new password, Delete User and Delete Admin; an admin who lost the role in another browser was signed out at the next click. After: 0 rows or photos left, TEST untouched. **Android**: new version opened on the emulator and TEST logged in → Home. Keeping the default password as the new one: refused by the real server too. |
+| 3.3 Foods and allergen tags | ☐ | | **Next.** List, search, add, edit and delete the 1,542 foods; on a food's page each allergen (Seafood / Fish, Eggs, Dairy, Peanuts, Soy / Gluten) set to Contains, May contain or off. Old food logs never change; a food used in a dish cannot be deleted |
+| 3.4 Dishes | ☐ | | Add, edit and delete dishes: name, Filipino name, ingredients (search an FNRI food, type its grams); kcal, macros and allergens per serving update while typing, worked out by the database. After this, more dishes (1.7) can be typed in here |
+| 3.5 Exercises and routines | ☐ | | Add, edit and delete exercises and routines (54 exercises and 12 routines now). Old workout logs never change |
+| 3.6 RAG Documents (the coach's notes) | ☐ | | List, search, add, edit, switch on/off and delete the notes (22 now); an edit is used on the coach's next question |
+| 3.7 Dashboard and admin profile | ☐ | | Dashboard totals: users (male / female, 18–25, 26+), meals logged, exercises, foods. Admin profile: own details and password |
+| 3.8 Pain rules page | ⏳ | | Waiting for our team's pain rules (table is empty). Set allow / replace / remove per exercise and pain area; adds Pain Rules to the menu. Goes together with 2.13 |
+| 3.9 Put the Web Admin online + last full check | ☐ | | It runs only on Allen's computer now. Where to host it is not decided yet |
+
+## Step 4 — Before real users
+| Part | Status | Date | Notes |
+|---|---|---|---|
+| 4.1 Dietitian: approve the daily targets | ⏳ | | Waiting for the nutritionist-dietitian (SPEC section 6). If a formula changes, only new days change |
+| 4.2 Dietitian: rice cup value | ⏳ | | Our number now: 1 cup white rice = 200 kcal = 155.04 g |
+| 4.3 Dietitian: dish list and serving sizes | ⏳ | | Finishes 1.7. Now 8 starting meals at 100 g = 1 serving |
+| 4.4 Coach ready for real users | ☐ | | A paid Gemini key (the free one is for made-up data only) and the 20-questions limit switched on (2.9e) |
+| 4.5 Leaked-password protection | ☐ | | A Supabase dashboard setting (refuses passwords found in known leaks); waiting for Allen's decision. The only warning left in the safety check |
+| 4.6 Real admin account | ☐ | | Made with another email; the test admin is deleted in 4.10 |
+| 4.7 App icon and loading screen | ☐ | | When FitAssist has its own icon; the loading screen is plain black now |
+| 4.8 Final Android app file | ☐ | | Suggested: the app is still built as a test version; make the final signed one and try it on a real phone |
+| 4.9 Full test of the finished app and Web Admin | ☐ | | Suggested: every screen once, also what was only tested automatically so far (e.g. the waits and lock after wrong PINs on the Web Admin) |
+| 4.10 Clean up test accounts | ☐ | | Last: delete the TEST account and its photos, and the test admin |
 
 ## Notes
 - Supabase CLI 3.6.0 installed at `C:\Users\Allen\tools\supabase` (on user PATH). Project ref: `xzocmdhdqztpzfttomyb` (Singapore). Push with `supabase db push --remote`.
@@ -107,7 +130,7 @@ Parts: 3.1 login, PIN and menu · 3.2 Users · 3.3 Foods and allergen tags · 3.
 - Re-import foods: `dart run tools/import_fct.dart "C:\Users\Allen\Downloads\foods"`, then `supabase db query --remote --yes -f supabase/seed/foods.sql` (updates by FCT id, no copies).
 - Carbohydrate = total (decided 2026-12-17). Missing FNRI values ("-") are stored empty, not 0.
 - Workouts: `supabase/seed/workouts.sql` holds the coach's 12 routines (copied by hand from `Workout-Alternatives-FitAssist.pdf`). Load with `supabase db query --remote --yes -f supabase/seed/workouts.sql`.
-- `pain_rules` table exists but is empty until our team writes the rules. Exercise replacements, pictures and instructions are still pending.
+- `pain_rules` table exists but is empty until our team writes the rules (2.13, 3.8). Exercise replacements, pictures and instructions are still pending (2.12, 2.13). Today every exercise is allowed.
 - Daily targets: the app calls `ensure_daily_target()` when it opens. Dish logs (with step 1.7) are not in the food log yet. Rice cups: only A020 (1 cup = 200 kcal = 155.04 g, team number pending dietitian).
 - PIN (2.3): `PinLock` (`lib/features/auth/domain/pin_lock.dart`) holds the rules and decides when the PIN is asked; the screen map sends the user to Enter PIN when `needsPin`. Saved in the phone's locked storage (flutter_secure_storage, `SecurePinStore`) as a PBKDF2 hash with a random salt, never the digits. Waits use Android's "time since turned on" counter and restart count (`MainActivity.kt`, channel `fitassist/device_clock`), never the clock. Tests use `test/fake_pin.dart`.
 - Supabase "Magic Link" email template (dashboard → Authentication → Emails) shows the 6-digit code (`{{ .Token }}`) for Forgot PIN (set 2026-12-17). Same one-email-per-minute limit: "Too many emails" right after another email is normal.
