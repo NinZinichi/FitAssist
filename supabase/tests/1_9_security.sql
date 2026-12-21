@@ -62,8 +62,8 @@ begin
   select string_agg(p.proname, ', ' order by p.proname) into msg
   from pg_proc p join pg_namespace s on s.oid = p.pronamespace
   where s.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute');
-  insert into test_results(test, pass, note) values ('Signed-in users can run only the 25 intended functions (1 for the admin user list; 3 are yes/no plate checks; 2 food searches; 2 allergen lists; 2 dish lookups; 4 for the AI coach)',
-    msg = 'admin_list_users, bmi_category, coach_count_question, coach_foods_in_question, coach_save_exchange, dish_allergen_codes, dish_values, dumbbell_plates_loadable, dumbbell_plates_ok, dumbbell_weights_ok, email_is_taken, ensure_daily_target, food_allergen_codes, get_body_stats, is_admin, ph_today, plates_fit, recent_foods, recommended_dishes, save_conditions, save_onboarding, save_workout, search_foods, search_foods_public, search_rag_documents', msg);
+  insert into test_results(test, pass, note) values ('Signed-in users can run only the 29 intended functions (5 for the Web Admin, which refuse everyone else; 3 are yes/no plate checks; 2 food searches; 2 allergen lists; 2 dish lookups; 4 for the AI coach)',
+    msg = 'admin_delete_food, admin_food_uses, admin_list_foods, admin_list_users, admin_save_food, bmi_category, coach_count_question, coach_foods_in_question, coach_save_exchange, dish_allergen_codes, dish_values, dumbbell_plates_loadable, dumbbell_plates_ok, dumbbell_weights_ok, email_is_taken, ensure_daily_target, food_allergen_codes, get_body_stats, is_admin, ph_today, plates_fit, recent_foods, recommended_dishes, save_conditions, save_onboarding, save_workout, search_foods, search_foods_public, search_rag_documents', msg);
 
   select string_agg(p.proname, ', ') into bad
   from pg_proc p join pg_namespace s on s.oid = p.pronamespace

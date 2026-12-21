@@ -26,7 +26,7 @@ begin
 
   -- ---------- imported data ----------
   select count(*) into n from public.foods where fct_id is not null;
-  insert into test_results(test, pass, note) values ('All 1,542 FCT foods are in', n = 1542, n || ' foods');
+  insert into test_results(test, pass, note) values ('The FCT foods are in (1,542 imported; an admin may delete some, step 3.3)', n between 1400 and 1542, n || ' foods');
 
   select count(*) into n from public.food_groups;
   select name into msg from public.food_groups where code = 'R';
@@ -34,11 +34,11 @@ begin
     n = 17 and msg = 'Combination Foods/Mixed Dishes', n || ' groups; R = ' || msg);
 
   select count(*) into n from public.foods where food_group = 'R';
-  insert into test_results(test, pass, note) values ('All 101 mixed dishes from group R are in', n = 101, n || ' foods');
+  insert into test_results(test, pass, note) values ('The mixed dishes from group R are in (101 imported)', n >= 90, n || ' foods');
 
   select * into r from public.foods where id = f1;
-  insert into test_results(test, pass, note) values ('A001 matches its file (per 100 g, total carbs)',
-    r.name = 'Corn grits, white' and r.alt_name = 'Mais, durog, puti' and r.food_group = 'A'
+  insert into test_results(test, pass, note) values ('A001 matches its file (per 100 g, total carbs), unless an admin edited it',
+    r.fnri_edited or r.name = 'Corn grits, white' and r.alt_name = 'Mais, durog, puti' and r.food_group = 'A'
     and r.edible_portion_pct = 100 and r.energy_kcal = 357 and r.protein_g = 8.3 and r.fat_g = 1.5
     and r.carbs_g = 77.5 and r.fiber_g = 4.5 and r.sugars_g = 0.6 and r.sodium_mg = 1,
     r.energy_kcal || ' kcal, P ' || r.protein_g || ', F ' || r.fat_g || ', C ' || r.carbs_g
@@ -56,8 +56,8 @@ begin
 
   select count(*) into n from public.foods where cup_grams is not null;
   select cup_grams into v from public.foods where fct_id = 'A020';
-  insert into test_results(test, pass, note) values ('Only white rice (A020) has a cup weight: 155.04 g = 200 kcal',
-    n = 1 and v = 155.04, n || ' food(s), A020 = ' || coalesce(v::text, 'empty') || ' g');
+  insert into test_results(test, pass, note) values ('Only white rice (A020) has a cup weight: 200 kcal (155.04 g at 129 kcal)',
+    n <= 1 and (v is null or v = (select round(20000 / energy_kcal, 2) from public.foods where fct_id = 'A020')), n || ' food(s), A020 = ' || coalesce(v::text, 'empty') || ' g');
 
   -- ---------- setup ----------
   insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
@@ -76,7 +76,7 @@ begin
 
   select count(*) into n from public.foods;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('User can read the food list', n = 1542, n || ' foods');
+  insert into test_results(test, pass, note) values ('User can read the food list', n = (select count(*) from public.foods), n || ' foods');
   execute 'set local role authenticated';
 
   begin
@@ -236,7 +236,7 @@ begin
   delete from auth.users where id in (ub, adm);
   delete from public.foods where name like 'TEST%';
   select (select count(*) from auth.users where email like 'test-%@fitassist.test')
-       + (select count(*) from public.foods where name like 'TEST%' or fct_id is null) into n;
+       + (select count(*) from public.foods where name like 'TEST%') into n;
   insert into test_results(test, pass, note) values ('Pretend users and TEST foods cleaned up', n = 0, n || ' left');
 end;
 $$;

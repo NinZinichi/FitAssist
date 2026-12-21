@@ -1,0 +1,228 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../features/nutrition/domain/nutrition_models.dart'
+    show FoodAllergens;
+import '../../features/onboarding/domain/onboarding_options.dart' show Choice;
+
+/// The 17 FNRI food groups, same list as the database table food_groups.
+abstract final class FoodGroups {
+  static const all = [
+    Choice('A', 'Cereals and Products'),
+    Choice('B', 'Starchy Roots, Tubers and Products'),
+    Choice('C', 'Nuts, Dried Beans, Seeds and Products'),
+    Choice('D', 'Vegetables and Products'),
+    Choice('E', 'Fruits and Products'),
+    Choice('F', 'Meat and Other Animals and Products'),
+    Choice('G', 'Finfish, Shellfish and Other Aquatic Animals and Products'),
+    Choice('H', 'Eggs and Products'),
+    Choice('J', 'Milk and Products'),
+    Choice('K', 'Fats and Oils'),
+    Choice('M', 'Sugar, Syrup and Confectionery'),
+    Choice('N', 'Condiments and Spices'),
+    Choice('P', 'Alcoholic Beverages'),
+    Choice('Q', 'Non-Alcoholic Beverages'),
+    Choice('R', 'Combination Foods/Mixed Dishes'),
+    Choice('S', 'Baby Foods'),
+    Choice('T', 'Miscellaneous'),
+  ];
+}
+
+/// Where a food comes from.
+enum FoodSource {
+  fnri('FNRI'),
+  edited('FNRI, edited'),
+  added('Added by us');
+
+  const FoodSource(this.label);
+  final String label;
+}
+
+/// What the food form saves. Values are per 100 g of the part you eat;
+/// null = no data, never 0.
+@immutable
+class FoodInput {
+  const FoodInput({
+    required this.name,
+    this.altName,
+    required this.group,
+    this.ediblePct,
+    required this.kcal,
+    required this.protein,
+    required this.carbs,
+    required this.fat,
+    this.fiber,
+    this.sugars,
+    this.sodium,
+    this.allergens = FoodAllergens.none,
+  });
+
+  final String name;
+
+  /// Filipino name.
+  final String? altName;
+
+  /// A code from [FoodGroups].
+  final String group;
+  final double? ediblePct;
+  final double kcal;
+  final double protein;
+
+  /// Total carbohydrate.
+  final double carbs;
+  final double fat;
+  final double? fiber;
+  final double? sugars;
+
+  /// Milligrams.
+  final double? sodium;
+  final FoodAllergens allergens;
+}
+
+/// A food in the list and on its page.
+class AdminFood {
+  const AdminFood({
+    required this.id,
+    required this.values,
+    required this.version,
+    this.fctId,
+    this.edited = false,
+    this.cupGrams,
+  });
+
+  final int id;
+  final FoodInput values;
+
+  /// When it was last saved, exactly as the database wrote it. Sent back on
+  /// saving, so another admin's change is never overwritten.
+  final String version;
+
+  /// FNRI ID, e.g. A001; null for foods we added.
+  final String? fctId;
+
+  /// An FNRI food an admin changed.
+  final bool edited;
+
+  /// Grams in 1 cup; only white rice (A020) has one.
+  final double? cupGrams;
+
+  FoodSource get source => fctId == null
+      ? FoodSource.added
+      : edited
+      ? FoodSource.edited
+      : FoodSource.fnri;
+}
+
+/// A food's page: the food and what uses it.
+class FoodDetails {
+  const FoodDetails(this.food, {this.dishes = const [], this.avoidedBy = 0});
+
+  final AdminFood food;
+
+  /// Names of the dishes it is an ingredient of.
+  final List<String> dishes;
+
+  /// How many users have it in their foods to avoid.
+  final int avoidedBy;
+}
+
+/// What the list shows: search, filters and page.
+@immutable
+class FoodsQuery {
+  const FoodsQuery({
+    this.search = '',
+    this.group,
+    this.allergen,
+    this.source,
+    this.pageSize = 10,
+    this.page = 0,
+  });
+
+  /// The allergen filter's choice for foods without any tag.
+  static const noTags = 'none';
+
+  final String search;
+  final String? group;
+
+  /// An allergen code or [noTags].
+  final String? allergen;
+
+  /// The name of a [FoodSource].
+  final String? source;
+  final int pageSize;
+
+  /// 0 = the first page.
+  final int page;
+
+  bool get hasFilters =>
+      search.trim().isNotEmpty ||
+      group != null ||
+      allergen != null ||
+      source != null;
+
+  /// The same list on another page.
+  FoodsQuery onPage(int page) => FoodsQuery(
+    search: search,
+    group: group,
+    allergen: allergen,
+    source: source,
+    pageSize: pageSize,
+    page: page,
+  );
+
+  /// A change of search, filter or page size: back to the first page.
+  FoodsQuery change({
+    String? search,
+    int? pageSize,
+    ValueGetter<String?>? group,
+    ValueGetter<String?>? allergen,
+    ValueGetter<String?>? source,
+  }) => FoodsQuery(
+    search: search ?? this.search,
+    group: group == null ? this.group : group(),
+    allergen: allergen == null ? this.allergen : allergen(),
+    source: source == null ? this.source : source(),
+    pageSize: pageSize ?? this.pageSize,
+  );
+}
+
+/// One page of the list, and how many foods match in all.
+class FoodsPageData {
+  const FoodsPageData(this.rows, this.total);
+  final List<AdminFood> rows;
+  final int total;
+}
+
+/// The Foods page's server calls. Every method throws an AuthFailure with
+/// plain words when it fails.
+abstract class AdminFoodsRepository {
+  Future<FoodsPageData> list(FoodsQuery query);
+
+  /// Null when the food no longer exists.
+  Future<FoodDetails?> details(int id);
+
+  Future<void> add(FoodInput food);
+
+  /// Refused when someone else changed [old] after it was opened.
+  Future<void> save(AdminFood old, FoodInput food);
+
+  /// Refused while a dish uses the food.
+  Future<void> delete(int id);
+}
+
+/// admin_app.dart gives the real one; tests give a pretend one.
+final adminFoodsRepositoryProvider = Provider<AdminFoodsRepository>(
+  (ref) => throw UnimplementedError('Set adminFoodsRepositoryProvider'),
+);
+
+/// The list's search, filters and page, kept while a food's page is open.
+final foodsQueryProvider = NotifierProvider<FoodsQueryNotifier, FoodsQuery>(
+  FoodsQueryNotifier.new,
+);
+
+class FoodsQueryNotifier extends Notifier<FoodsQuery> {
+  @override
+  FoodsQuery build() => const FoodsQuery();
+
+  void set(FoodsQuery query) => state = query;
+}

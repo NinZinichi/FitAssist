@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/profile/domain/user_profile.dart';
 
+export '../shell/admin_calls.dart' show AdminAccessLost;
+
 /// Which kind of account the Users page lists.
 enum AccountRole {
   user('client'),
@@ -81,7 +83,6 @@ class UsersQuery {
     this.page = 0,
   });
 
-  static const pageSizes = [10, 25, 50];
   static const ageGroups = ['18-25', '26+'];
 
   final AccountRole role;
@@ -159,12 +160,6 @@ class AccountDetails {
 
   /// Null when the user has not opened the app today.
   final DailyTarget? target;
-}
-
-/// The signed-in account may not use the Web Admin any more (signed out, or
-/// another admin deleted it).
-class AdminAccessLost extends AuthFailure {
-  const AdminAccessLost(super.message);
 }
 
 /// The Users page's server calls. Every method throws an [AuthFailure] with

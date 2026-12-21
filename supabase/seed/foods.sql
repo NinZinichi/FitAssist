@@ -1550,5 +1550,6 @@ on conflict (fct_id) do update set
   name = excluded.name, alt_name = excluded.alt_name, food_group = excluded.food_group,
   edible_portion_pct = excluded.edible_portion_pct, energy_kcal = excluded.energy_kcal,
   protein_g = excluded.protein_g, fat_g = excluded.fat_g, carbs_g = excluded.carbs_g,
-  fiber_g = excluded.fiber_g, sugars_g = excluded.sugars_g, sodium_mg = excluded.sodium_mg;
+  fiber_g = excluded.fiber_g, sugars_g = excluded.sugars_g, sodium_mg = excluded.sodium_mg,
+  fnri_edited = false;
 commit;

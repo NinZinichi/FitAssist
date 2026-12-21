@@ -333,21 +333,10 @@ class _DeleteUserDialogState extends _PasswordDialogState<_DeleteUserDialog> {
       passwordField,
       const SizedBox(height: 20),
       ...problemBox,
-      TextButton(
+      AdminDeleteButton(
         key: const Key('confirm-delete-user'),
-        style: TextButton.styleFrom(
-          backgroundColor: AppColors.background,
-          foregroundColor: AppColors.error,
-          minimumSize: const Size.fromHeight(54),
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        onPressed: busy ? null : submit,
-        child: Text(busy ? 'Deleting…' : 'Delete'),
+        busy: busy,
+        onPressed: submit,
       ),
       const SizedBox(height: 6),
       cancelLink,

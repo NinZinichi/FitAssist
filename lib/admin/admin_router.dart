@@ -4,8 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import '../features/auth/domain/auth_repository.dart';
 import 'auth/admin_login_screen.dart';
 import 'auth/admin_password_screens.dart';
+import 'foods/food_page.dart';
+import 'foods/foods_page.dart';
 import 'shell/admin_shell.dart';
 import 'shell/coming_soon_page.dart';
+import 'shell/unsaved_changes.dart';
 import 'users/user_page.dart';
 import 'users/users_page.dart';
 
@@ -17,6 +20,10 @@ abstract final class AdminRoutes {
 
   /// One account on the Users page.
   static String user(String id) => '/users/$id';
+
+  /// The food form: a new food, or one of the list.
+  static const newFood = '/foods/new';
+  static String food(Object id) => '/foods/$id';
 }
 
 /// The pages in the menu, in order (SPEC section 9). Pain Rules joins in
@@ -105,6 +112,7 @@ GoRouter buildAdminRouter(AuthRepository auth) {
                 key: state.pageKey,
                 child: switch (page) {
                   AdminPage.users => const UsersPage(),
+                  AdminPage.foods => const FoodsPage(),
                   _ => ComingSoonPage(page: page),
                 },
               ),
@@ -115,6 +123,24 @@ GoRouter buildAdminRouter(AuthRepository auth) {
             pageBuilder: (context, state) => NoTransitionPage(
               key: state.pageKey,
               child: UserPage(id: state.pathParameters['id']!),
+            ),
+          ),
+          GoRoute(
+            path: AdminRoutes.newFood,
+            onExit: askBeforeLeaving(auth),
+            pageBuilder: (context, state) =>
+                NoTransitionPage(key: state.pageKey, child: const FoodPage()),
+          ),
+          GoRoute(
+            path: AdminRoutes.food(':id'),
+            onExit: askBeforeLeaving(auth),
+            pageBuilder: (context, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: FoodPage(
+                id:
+                    int.tryParse(state.pathParameters['id']!) ??
+                    FoodPage.unknown,
+              ),
             ),
           ),
         ],

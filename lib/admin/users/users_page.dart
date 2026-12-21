@@ -17,9 +17,6 @@ import 'account_list.dart';
 import 'admin_users_repository.dart';
 import 'user_dialogs.dart';
 
-/// From this width the list is a table; below it, one card per account.
-const wideWindow = 900.0;
-
 /// Users (SPEC section 9): search, filter and open accounts; add admins.
 class UsersPage extends ConsumerStatefulWidget {
   const UsersPage({super.key});
@@ -268,7 +265,14 @@ class _UsersPageState extends ConsumerState<UsersPage> {
             child: AccountCard(r, onTap: () => open(r)),
           ),
       const SizedBox(height: 14),
-      AccountPages(query: _shown ?? q, page: page, onChange: _go),
+      AdminPager(
+        pageSize: (_shown ?? q).pageSize,
+        page: (_shown ?? q).page,
+        shown: page.rows.length,
+        total: page.total,
+        onPageSize: (n) => _go((_shown ?? q).change(pageSize: n)),
+        onPage: (n) => _go((_shown ?? q).onPage(n)),
+      ),
     ];
   }
 }

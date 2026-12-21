@@ -146,7 +146,7 @@ begin
   insert into test_results(test, pass, note) values ('User cannot type the nutrient values', ok, msg);
 
   -- the admin changes the food later; the log keeps its copy
-  update public.foods set energy_kcal = 999 where id = a001;
+  update public.foods set energy_kcal = 888 where id = a001;
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   update public.food_logs set grams = 200 where id = fl;

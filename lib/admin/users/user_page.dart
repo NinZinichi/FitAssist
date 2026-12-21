@@ -18,7 +18,6 @@ import '../shell/admin_widgets.dart';
 import 'account_list.dart';
 import 'admin_users_repository.dart';
 import 'user_dialogs.dart';
-import 'users_page.dart' show wideWindow;
 
 /// One account, view only (SPEC section 9). No food logs, workouts or coach
 /// chats: those are private.

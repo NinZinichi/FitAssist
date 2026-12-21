@@ -7,6 +7,7 @@ import '../../core/utils/ph_date.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/profile/data/supabase_profile_repository.dart';
 import '../../features/profile/domain/user_profile.dart';
+import '../shell/admin_calls.dart';
 import 'admin_users_repository.dart';
 
 /// The real server calls. The list and details come straight from the
@@ -43,7 +44,7 @@ class SupabaseAdminUsersRepository implements AdminUsersRepository {
   );
 
   @override
-  Future<AccountPage> list(UsersQuery q) => _run(() async {
+  Future<AccountPage> list(UsersQuery q) => adminCall(() async {
     // Admins have no answers, so those filters are not shown for them.
     final users = q.role == AccountRole.user;
     final rows = await _rows({
@@ -62,7 +63,7 @@ class SupabaseAdminUsersRepository implements AdminUsersRepository {
   });
 
   @override
-  Future<AccountDetails?> details(String id) => _run(() async {
+  Future<AccountDetails?> details(String id) => adminCall(() async {
     final rows = await _rows({'p_id': id});
     if (rows.isEmpty) return null;
     final today = PhDate.today();
@@ -90,7 +91,7 @@ class SupabaseAdminUsersRepository implements AdminUsersRepository {
   });
 
   @override
-  Future<Uint8List> photo(String path) => _run(
+  Future<Uint8List> photo(String path) => adminCall(
     () => _client.storage.from(SupabaseProfileRepository.bucket).download(path),
   );
 
@@ -123,7 +124,7 @@ class SupabaseAdminUsersRepository implements AdminUsersRepository {
     'password': password,
   });
 
-  Future<dynamic> _ask(Map<String, dynamic> body) => _run(() async {
+  Future<dynamic> _ask(Map<String, dynamic> body) => adminCall(() async {
     try {
       final response = await _client.functions
           .invoke('admin-users', body: body)
@@ -148,26 +149,4 @@ class SupabaseAdminUsersRepository implements AdminUsersRepository {
       throw AuthFailure(message);
     }
   });
-
-  Future<T> _run<T>(Future<T> Function() call) async {
-    try {
-      return await call();
-    } on AuthFailure {
-      rethrow;
-    } on PostgrestException catch (e) {
-      if (e.code == '42501') {
-        throw const AdminAccessLost('This account is not an admin any more.');
-      }
-      throw const AuthFailure(AuthMessages.somethingWrong);
-    } catch (e) {
-      final text = e.toString().toLowerCase();
-      if (text.contains('socket') ||
-          text.contains('clientexception') ||
-          text.contains('failed host lookup') ||
-          text.contains('failed to fetch')) {
-        throw const AuthFailure(AuthMessages.noInternet);
-      }
-      throw const AuthFailure(AuthMessages.somethingWrong);
-    }
-  }
 }

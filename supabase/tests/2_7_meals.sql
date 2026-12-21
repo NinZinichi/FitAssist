@@ -85,8 +85,8 @@ begin
   insert into test_results(test, pass, note) values ('Search finds a food by its Filipino name', n >= 1, alt || ': ' || n);
 
   select * into t from public.search_foods('well-milled, boiled') s where s.fct_id = 'A020';
-  insert into test_results(test, pass, note) values ('Search gives per-100 g values and the rice cup (A020: 129 kcal, 155.04 g)',
-    t.energy_kcal = 129 and t.cup_grams = 155.04, coalesce(t.energy_kcal::text, '-') || ' kcal, cup ' || coalesce(t.cup_grams::text, '-'));
+  insert into test_results(test, pass, note) values ('Search gives per-100 g values and the rice cup (A020: 200 kcal; 155.04 g at 129 kcal)',
+    t.cup_grams = round(20000 / t.energy_kcal, 2), coalesce(t.energy_kcal::text, '-') || ' kcal, cup ' || coalesce(t.cup_grams::text, '-'));
   execute 'reset role';
 
   insert into test_results(test, pass, note) values ('Someone not signed in cannot run search_foods or recent_foods',

@@ -8,6 +8,8 @@
 //   supabase db query --remote --yes -f supabase/seed/foods.sql
 //
 // Running the SQL again updates the same foods (matched by FCT id) instead of adding copies.
+// It overwrites edits made on the Web Admin's Foods page and brings back deleted FNRI foods (without their
+// allergen tags), so run it again only for a new FNRI table (Allen, 2026-12-21).
 // Rules (see docs/SPEC.md section 5):
 //   - values are per 100 g edible portion, copied as they are;
 //   - carbohydrate = "Carbohydrate, total";
@@ -94,7 +96,8 @@ void main(List<String> args) {
     ..writeln('  name = excluded.name, alt_name = excluded.alt_name, food_group = excluded.food_group,')
     ..writeln('  edible_portion_pct = excluded.edible_portion_pct, energy_kcal = excluded.energy_kcal,')
     ..writeln('  protein_g = excluded.protein_g, fat_g = excluded.fat_g, carbs_g = excluded.carbs_g,')
-    ..writeln('  fiber_g = excluded.fiber_g, sugars_g = excluded.sugars_g, sodium_mg = excluded.sodium_mg;')
+    ..writeln('  fiber_g = excluded.fiber_g, sugars_g = excluded.sugars_g, sodium_mg = excluded.sodium_mg,')
+    ..writeln('  fnri_edited = false;')
     ..writeln('commit;');
 
   File(outPath)
