@@ -6,7 +6,8 @@
 // Secrets (Supabase dashboard / `supabase secrets set`, never in the repo):
 //   GEMINI_API_KEY     required
 //   GEMINI_MODEL       optional, default in gemini.ts
-//   COACH_DAILY_LIMIT  optional, questions per user per day (default 20)
+//   COACH_DAILY_LIMIT  questions per user per day. Not set = no limit (while testing, Allen
+//                      2026-12-21). SET IT (planned: 20) before real users.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { loadChat, saveExchange, splitTitle, TITLE_RULE } from "./chats.ts";
 import { buildContext } from "./context.ts";
@@ -14,7 +15,8 @@ import { askGemini, GeminiError, type Turn } from "./gemini.ts";
 import { findKnowledge } from "./knowledge.ts";
 import { COACH_RULES } from "./rules.ts";
 
-const DAILY_LIMIT = Number(Deno.env.get("COACH_DAILY_LIMIT") ?? "20") || 20;
+// 0 = no limit. Questions are still counted, so the limit works as soon as the secret is set.
+const DAILY_LIMIT = Number(Deno.env.get("COACH_DAILY_LIMIT") ?? "0") || 0;
 const MAX_QUESTION = 500;
 // 40 messages = a full day's 20 questions and answers, so the coach sees the whole chat.
 const MAX_HISTORY = 40;
@@ -116,7 +118,7 @@ Deno.serve(async (req) => {
   }
   const { data: usage } = await db.from("coach_usage").select("questions").eq("usage_date", today).maybeSingle();
   const used = Number(usage?.questions ?? 0);
-  if (used >= DAILY_LIMIT) {
+  if (DAILY_LIMIT > 0 && used >= DAILY_LIMIT) {
     return problem(429, "daily_limit", `You've used your ${DAILY_LIMIT} questions today. Try again tomorrow.`, {
       questions_left: 0,
     });
@@ -184,7 +186,7 @@ ${context}\n\nFITASSIST NOTES:\n${
   if (countError) console.error("coach_count_question failed:", countError.message);
   const newCount = typeof count === "number" ? count : used + 1;
 
-  const left = Math.max(0, DAILY_LIMIT - newCount);
+  const left = DAILY_LIMIT > 0 ? Math.max(0, DAILY_LIMIT - newCount) : null; // null = no limit
   if (!save) return reply(200, { reply: answer, questions_left: left });
   const savedId = await saveExchange(db, chatId, title, question, answer);
   return reply(200, { reply: answer, questions_left: left, chat_id: savedId });
