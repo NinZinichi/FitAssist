@@ -23,6 +23,7 @@ import '../../features/onboarding/presentation/saving_screen.dart';
 import '../../features/onboarding/presentation/sign_up_flow_screen.dart';
 import '../../features/profile/presentation/account_screens.dart';
 import '../../features/profile/presentation/complete_profile_screen.dart';
+import '../../features/profile/presentation/delete_account_screen.dart';
 import '../../features/profile/presentation/edit_section_screen.dart';
 import '../../features/profile/presentation/home_screen.dart';
 import '../../features/profile/presentation/profile_settings_screen.dart';
@@ -303,6 +304,10 @@ GoRouter buildRouter({
       GoRoute(
         path: AppRoutes.profilePassword,
         builder: (context, state) => const ChangePasswordScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.profileDelete,
+        builder: (context, state) => const DeleteAccountScreen(),
       ),
       GoRoute(
         path: AppRoutes.profileSecurity,

@@ -104,6 +104,11 @@ abstract class AuthRepository extends ChangeNotifier {
   /// Sends the email-change codes again.
   Future<void> resendEmailChange(String newEmail);
 
+  /// Profile & Settings: deletes the signed-in account with all its rows and
+  /// photos (server). A wrong [password] throws and deletes nothing. The
+  /// phone still has to be cleared after this (see deleteMyAccount).
+  Future<void> deleteAccount(String password);
+
   Future<void> signOut();
 }
 

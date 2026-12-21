@@ -1,6 +1,6 @@
 # FitAssist — System Specification
 
-Source of truth for features. Last updated: 2026-12-21 (step 2.9: AI coach).
+Source of truth for features. Last updated: 2026-12-21 (step 2.10: Delete account).
 Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later · **[OPEN]** question not yet answered.
 
 ---
@@ -28,6 +28,10 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 - **Change password** (decided 2026-12-18): Account & Personal Info → current password + new password (Strong rule) + confirm. A wrong current password is refused ("Your current password is wrong.").
 - **Change email** (decided 2026-12-18): Account & Personal Info → new email → 6-digit code. The email stays the old one until the code is typed. An email already used by another account is refused first (`email_is_taken()`). Supabase **"Secure email change" is on** (Allen, 2026-12-18): a code goes to **both** the new and the current address, and both are needed; either code may be typed first. The Supabase "Change email address" email template shows the code (`{{ .Token }}`), set in the dashboard. The profile's copy of the email follows by itself (database trigger).
 - **Account deletion**: by the user or the admin, after confirmation. All of the user's data is removed (rows + profile photo). Done by an Edge Function (needs the service role, which never goes in the app).
+  - **In the app** (decided 2026-12-21, step 2.10): **Delete My Account** at the bottom of Account & Personal Info → a screen that lists what goes → the **password** → a last popup (Cancel / Delete) → Welcome with "Your account has been deleted." It cannot be undone; the same email can sign up again and starts from zero.
+  - The Edge Function `delete-account` checks who is signed in and the password itself, then removes the photos, then the account (all rows go with it). If something fails: "Your account was not deleted. Please try again."
+  - The phone also forgets the PIN, an unfinished sign-up, a workout in progress and the sign-in.
+  - **Admin accounts are never deleted** (Allen, 2026-12-21): an admin must first be changed to a normal user. For now people can delete only their own account; the admin deleting a user comes with the Users page (Step 3), which reuses `delete.ts`. Step 3 must also stop the last admin from being changed to a normal user.
 - **Custom SMTP**: a separate FitAssist Gmail with an app password, set in the Supabase dashboard before testing sign-up.
 - **Forgot password** (decided 2026-12-17): 6-digit email code → set a new password (same Strong rule). The Supabase "Reset password" email template shows the code (`{{ .Token }}`), set in the dashboard.
 - **Wrong PIN** (decided 2026-12-17): tries 1–4 → "Wrong PIN", try again. 5th wrong → wait **30 seconds**; 6th → **1 minute**; 7th → **5 minutes**; then 1 last try, and the **8th** wrong PIN **locks** the PIN → 6-digit email code → set a new PIN (same as Forgot PIN). During a wait the keypad is grayed out with a countdown; "Forgot PIN?" still works during a wait (it needs the email code, so it is not guessing). The right PIN resets the count to 0. The count and wait are saved on the phone (closing the app does not reset them) and the wait does not use the phone's clock (changing the clock cannot skip it): it uses the phone's "time since it was turned on" counter. If the phone is **restarted during a wait, the wait starts over** (decided 2026-12-17). Logging in with email + password does **not** clear a lock or a wait (decided 2026-12-17): a locked PIN is unlocked only by the email code. Same for the admin.
@@ -70,7 +74,7 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 
 **Profile & Settings** (top-right avatar):
 - Header card: profile photo on the left (user can upload; Supabase Storage), full name (first + middle + last), email.
-  - Photo (decided 2026-12-18): **Take a photo** or **Choose from gallery**, shrunk to at most 600 × 600 (JPG, PNG or WEBP, up to 2 MB); **Remove photo** goes back to the initials. A new photo replaces the old file. The photo path must be inside the user's own folder (database rule).
+  - Photo (decided 2026-12-18): **Take a photo** or **Choose from gallery**, shrunk to at most 600 × 600 (JPG, PNG or WEBP, up to 2 MB); **Remove photo** goes back to the initials. A new photo replaces the old file: after the new one is saved, every other photo in the user's folder is deleted, so one missed earlier (no internet) goes too (Allen, 2026-12-21). The photo path must be inside the user's own folder (database rule).
 - Rows: Account & Personal Info · Physical Characteristics · Activity Level · Fitness Level & Schedule · Physical Conditions & Allergies · Fitness Goals · Security & PIN · Log Out. Each row shows a short summary (e.g. "Male • 25 yrs old • 170 cm • 70 kg", "Fat Loss • 2,046 kcal/day").
 - Sections 2–6 use the **same question screens and rules as sign-up** ("None" grays out the others, same limits), with a **Save Changes** button and no step bars. Each section saves only itself; pain areas, allergies and foods to avoid are saved together (`save_conditions()`, all or nothing). Leaving with unsaved changes asks "Discard changes?". A new weight is saved as today's weight (one per day; history kept).
 - Changing **fitness level** or **days per week** starts the program again at **Day 1** (section 4) and asks first ("Change fitness level?" / "Change days per week?"). Past workouts never change.

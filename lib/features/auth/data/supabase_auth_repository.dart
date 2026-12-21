@@ -264,6 +264,22 @@ class SupabaseAuthRepository extends AuthRepository {
   );
 
   @override
+  Future<void> deleteAccount(String password) => _run(() async {
+    try {
+      await _client.functions
+          .invoke('delete-account', body: {'password': password})
+          .timeout(const Duration(seconds: 45));
+    } on FunctionException catch (e) {
+      final details = e.details;
+      throw AuthFailure(
+        details is Map && details['message'] is String
+            ? details['message'] as String
+            : AuthMessages.somethingWrong,
+      );
+    }
+  });
+
+  @override
   Future<void> signOut() async {
     try {
       await _auth.signOut();

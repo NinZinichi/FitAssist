@@ -194,6 +194,19 @@ class FakeAuthRepository extends AuthRepository {
   Future<void> resendEmailChange(String newEmail) async =>
       emailChangeCodesSent++;
 
+  /// Set to make deleting fail with this message.
+  String? deleteFails;
+  bool deleted = false;
+
+  @override
+  Future<void> deleteAccount(String password) async {
+    if (deleteFails != null) throw AuthFailure(deleteFails!);
+    if (password != currentPassword) {
+      throw const AuthFailure('Your password is wrong.');
+    }
+    deleted = true;
+  }
+
   @override
   Future<void> signOut() async {
     signedIn = false;

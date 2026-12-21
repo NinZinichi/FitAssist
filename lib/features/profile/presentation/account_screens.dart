@@ -25,7 +25,8 @@ import 'profile_dialogs.dart';
 import 'widgets/profile_widgets.dart';
 
 /// Account & Personal Info (mockup 13A; no username, SPEC section 2):
-/// names and contact number, plus buttons to change email and password.
+/// names and contact number, plus buttons to change email and password and,
+/// at the bottom, Delete My Account.
 class AccountInfoScreen extends ConsumerStatefulWidget {
   const AccountInfoScreen({super.key});
 
@@ -219,6 +220,13 @@ class _AccountInfoScreenState extends ConsumerState<AccountInfoScreen> {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 28),
+          SecondaryButton(
+            key: const Key('delete-account'),
+            danger: true,
+            label: 'Delete My Account',
+            onPressed: () => context.push(AppRoutes.profileDelete),
           ),
         ],
       ),

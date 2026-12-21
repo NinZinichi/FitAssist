@@ -235,13 +235,6 @@ class SupabaseProfileRepository implements ProfileRepository {
           'webp' => 'image/webp',
           _ => 'image/jpeg',
         };
-        final old =
-            (await _client
-                    .from('profiles')
-                    .select('photo_path')
-                    .eq('id', uid)
-                    .single())['photo_path']
-                as String?;
         final path = '$uid/photo-${DateTime.now().millisecondsSinceEpoch}.$ext';
         final storage = _client.storage.from(bucket);
         await storage.uploadBinary(
@@ -255,35 +248,31 @@ class SupabaseProfileRepository implements ProfileRepository {
           await storage.remove([path]);
           rethrow;
         }
-        if (old != null && old != path) {
-          try {
-            await storage.remove([old]);
-          } catch (_) {
-            // The old file stays; account deletion removes the folder.
-          }
-        }
+        await _removePhotosExcept(path);
         return path;
       });
 
   @override
   Future<void> removePhoto() => _run(() async {
-    final uid = _uid;
-    final old =
-        (await _client
-                .from('profiles')
-                .select('photo_path')
-                .eq('id', uid)
-                .single())['photo_path']
-            as String?;
     await _update({'photo_path': null});
-    if (old != null) {
-      try {
-        await _client.storage.from(bucket).remove([old]);
-      } catch (_) {
-        // The link is gone; account deletion removes the folder.
-      }
-    }
+    await _removePhotosExcept(null);
   });
+
+  /// Deletes every photo in the user's folder except [keep], so a photo
+  /// missed before (e.g. the internet dropped) goes the next time.
+  Future<void> _removePhotosExcept(String? keep) async {
+    try {
+      final uid = _uid;
+      final storage = _client.storage.from(bucket);
+      final old = [
+        for (final f in await storage.list(path: uid))
+          if ('$uid/${f.name}' != keep) '$uid/${f.name}',
+      ];
+      if (old.isNotEmpty) await storage.remove(old);
+    } catch (_) {
+      // Tried again at the next photo change; account deletion removes all.
+    }
+  }
 
   @override
   Future<Uint8List> downloadPhoto(String path) =>

@@ -144,6 +144,14 @@ class PinLock extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Removes the PIN from this phone (the account was deleted).
+  Future<void> forget() async {
+    _unlockedFor = null;
+    _resetCodeOk = false;
+    await _clearSaved();
+    notifyListeners();
+  }
+
   /// Checks a typed PIN and applies the wrong-PIN rule.
   Future<PinResult> enter(String pin) async {
     if (!hasPin) return const PinRight();

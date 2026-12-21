@@ -57,6 +57,7 @@ abstract final class AppRoutes {
   static const profileAccount = '/profile/account';
   static const profileEmail = '/profile/email';
   static const profilePassword = '/profile/password';
+  static const profileDelete = '/profile/delete';
   static const profileSecurity = '/profile/security';
   static const profileChangePin = '/profile/change-pin';
 

@@ -13,8 +13,10 @@ import 'package:fitassist/features/profile/presentation/profile_settings_screen.
 import 'app_test_helpers.dart';
 import 'fake_auth_repository.dart';
 import 'fake_nutrition.dart';
+import 'fake_onboarding.dart';
 import 'fake_pin.dart';
 import 'fake_profile.dart';
+import 'fake_workout.dart';
 import 'sign_up_flow_test_helpers.dart';
 
 /// Juan, signed in, with the made-up TEST answers (SPEC worked example).
@@ -24,6 +26,8 @@ Future<FakeProfileRepository> openHome(
   FakeAuthRepository? auth,
   MemoryPinStore? pinStore,
   PhotoPicker? photoPicker,
+  MemoryDraftStore? draftStore,
+  MemoryWorkoutStore? workoutStore,
 }) async {
   final a = auth ?? (FakeAuthRepository()..signedIn = true);
   final repo = FakeProfileRepository(profile: profile, auth: a);
@@ -33,6 +37,8 @@ Future<FakeProfileRepository> openHome(
     profile: repo,
     pinStore: pinStore,
     photoPicker: photoPicker,
+    draftStore: draftStore,
+    workoutStore: workoutStore,
   );
   return repo;
 }
@@ -382,6 +388,79 @@ void main() {
       await tapKey(tester, const Key('save-password'));
       expect(auth.changedPassword, 'NewPass1!');
       expect(find.text('Password changed.'), findsOneWidget);
+    });
+
+    testWidgets('Delete My Account: password, popup, then phone cleared', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository()..signedIn = true;
+      // This phone keeps a PIN, a workout in progress and sign-up answers.
+      final pins = MemoryPinStore();
+      final setUp = PinLock(
+        store: pins,
+        clock: FakeDeviceClock(),
+        auth: auth,
+        hasher: fastHasher,
+      );
+      await setUp.setPin('123456');
+      final workouts = MemoryWorkoutStore()..data['user-juan'] = '{}';
+      final drafts = MemoryDraftStore();
+      await openHome(
+        tester,
+        auth: auth,
+        pinStore: pins,
+        workoutStore: workouts,
+        draftStore: drafts,
+      );
+      for (final d in '123456'.split('')) {
+        await tapText(tester, d);
+      }
+      workouts.data['user-juan'] = '{}';
+      drafts.json = '{}';
+      await openProfile(tester);
+      await tapKey(tester, const Key('row-account'));
+      await tapKey(tester, const Key('delete-account'));
+      const button = Key('confirm-delete-account');
+
+      // Nothing typed: no popup.
+      await tapKey(tester, button);
+      expect(find.text('Enter your password'), findsOneWidget);
+      expect(find.text('Delete your account?'), findsNothing);
+
+      // Cancel keeps the account.
+      await type(tester, 'delete-password', 'wrongPass1!');
+      await tapKey(tester, button);
+      await tapText(tester, 'Cancel');
+      expect(auth.deleted, isFalse);
+
+      // Wrong password: nothing is deleted, on the phone either.
+      await tapKey(tester, button);
+      await tapKey(tester, const Key('confirm'));
+      expect(find.text('Your password is wrong.'), findsOneWidget);
+      expect(auth.isSignedIn, isTrue);
+      expect(pins.data, isNotEmpty);
+      expect(workouts.data, isNotEmpty);
+      expect(drafts.json, isNotNull);
+
+      // The server could not delete it: the message shows.
+      auth.deleteFails = 'Your account was not deleted. Please try again.';
+      await type(tester, 'delete-password', FakeAuthRepository.password);
+      await tapKey(tester, button);
+      await tapKey(tester, const Key('confirm'));
+      expect(find.text(auth.deleteFails!), findsOneWidget);
+      expect(auth.isSignedIn, isTrue);
+
+      // Right password: Welcome, and the phone keeps nothing.
+      auth.deleteFails = null;
+      await tapKey(tester, button);
+      await tapKey(tester, const Key('confirm'));
+      expect(auth.deleted, isTrue);
+      expect(auth.isSignedIn, isFalse);
+      expect(find.text('Sign Up with Email'), findsOneWidget);
+      expect(find.text('Your account has been deleted.'), findsOneWidget);
+      expect(pins.data, isEmpty);
+      expect(workouts.data, isEmpty);
+      expect(drafts.json, isNull);
     });
 
     testWidgets('Change Email: taken and same refused; code changes it', (
