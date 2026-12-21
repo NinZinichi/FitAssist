@@ -1,101 +1,12 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:fitassist/admin/admin_app.dart';
 import 'package:fitassist/admin/auth/admin_pin_gate.dart';
-import 'package:fitassist/features/auth/data/auth_providers.dart';
 import 'package:fitassist/features/auth/domain/auth_repository.dart';
-import 'package:fitassist/features/auth/domain/pin_lock.dart';
 
+import 'admin_test_helpers.dart';
 import 'fake_auth_repository.dart';
-import 'fake_pin.dart';
-
-/// Everything one pretend browser has.
-class Browser {
-  final auth = FakeAuthRepository()
-    ..webAdmin = true
-    ..isAdmin = true;
-  final store = MemoryPinStore();
-  final clock = FakeDeviceClock();
-  DateTime time = DateTime(2026, 12, 21, 9);
-  bool checkWorks = true;
-
-  /// Opens (or refreshes) the page.
-  Future<void> open(
-    WidgetTester tester, {
-    Size size = const Size(1280, 800),
-  }) async {
-    tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(const SizedBox());
-    final pin = PinLock(
-      store: store,
-      clock: clock,
-      auth: auth,
-      hasher: fastHasher,
-    );
-    await tester.pumpWidget(
-      ProviderScope(
-        key: UniqueKey(),
-        overrides: [
-          authRepositoryProvider.overrideWithValue(auth),
-          pinLockProvider.overrideWithValue(pin),
-        ],
-        child: AdminStart(
-          auth: auth,
-          pin: pin,
-          check: () async => checkWorks,
-          now: () => time,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-  }
-
-  /// Nobody touches the page for [d].
-  Future<void> idle(WidgetTester tester, Duration d) async {
-    time = time.add(d);
-    await tester.pump(const Duration(seconds: 6));
-    await tester.pumpAndSettle();
-  }
-}
-
-Future<void> press(WidgetTester tester, String text) async {
-  await tester.ensureVisible(find.text(text).last);
-  await tester.tap(find.text(text).last);
-  await tester.pumpAndSettle();
-}
-
-Future<void> logIn(WidgetTester tester, {String? password}) async {
-  await tester.enterText(
-    find.byKey(const Key('email')),
-    FakeAuthRepository.email,
-  );
-  await tester.enterText(
-    find.byKey(const Key('password')),
-    password ?? FakeAuthRepository.password,
-  );
-  await press(tester, 'Sign In');
-}
-
-Future<void> digits(WidgetTester tester, String d) async {
-  await tester.enterText(find.byKey(const Key('code-field')), d);
-  await tester.pumpAndSettle();
-}
-
-/// Login, first PIN 482915, dashboard.
-Future<Browser> loggedIn(WidgetTester tester) async {
-  final b = Browser();
-  await b.open(tester);
-  await logIn(tester);
-  await digits(tester, '482915');
-  await digits(tester, '482915');
-  expect(find.text('Coming soon'), findsOneWidget);
-  return b;
-}
 
 void main() {
   group('Admin login', () {
@@ -161,6 +72,34 @@ void main() {
       await digits(tester, FakeAuthRepository.goodCode);
       expect(find.text('New Password'), findsWidgets);
       await tester.enterText(find.byKey(const Key('password')), 'Newpass1!');
+      await tester.enterText(
+        find.byKey(const Key('confirm-password')),
+        'Newpass1!',
+      );
+      await press(tester, 'Save Password');
+      expect(b.auth.newPassword, 'Newpass1!');
+      expect(find.text('Create Your PIN'), findsOneWidget);
+    });
+
+    testWidgets('First login: a new password, typed twice, before anything', (
+      tester,
+    ) async {
+      final b = Browser()..auth.defaultPassword = true;
+      await b.open(tester);
+      await logIn(tester);
+      expect(find.textContaining('Replace the default'), findsOneWidget);
+      expect(find.text('Create Your PIN'), findsNothing);
+      await tester.enterText(find.byKey(const Key('password')), 'weak1!');
+      await press(tester, 'Save Password');
+      expect(b.auth.newPassword, isNull);
+      await tester.enterText(find.byKey(const Key('password')), 'Newpass1!');
+      await tester.enterText(
+        find.byKey(const Key('confirm-password')),
+        'Newpass2!',
+      );
+      await press(tester, 'Save Password');
+      expect(find.text("Passwords don't match"), findsOneWidget);
+      expect(b.auth.newPassword, isNull);
       await tester.enterText(
         find.byKey(const Key('confirm-password')),
         'Newpass1!',
@@ -354,7 +293,10 @@ void main() {
         await tester.pumpAndSettle();
         await press(tester, name);
         expect(find.byType(Drawer), findsNothing);
-        expect(find.text(name), findsOneWidget);
+        expect(
+          find.text(name),
+          name == 'Users' ? findsNWidgets(2) : findsOneWidget,
+        );
       }
       await tester.tap(find.byTooltip('Menu'));
       await tester.pumpAndSettle();

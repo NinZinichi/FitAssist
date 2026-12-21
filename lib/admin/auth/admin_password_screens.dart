@@ -157,7 +157,9 @@ class _AdminNewPasswordScreenState
   Widget build(BuildContext context) {
     return AdminCard(
       title: 'New Password',
-      subtitle: 'Code accepted. Choose your new password.',
+      subtitle: ref.read(authRepositoryProvider).isChoosingFirstPassword
+          ? 'Welcome! Replace the default password with your own.'
+          : 'Code accepted. Choose your new password.',
       children: [
         LabeledField(
           label: 'New Password',

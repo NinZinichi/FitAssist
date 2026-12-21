@@ -62,8 +62,8 @@ begin
   select string_agg(p.proname, ', ' order by p.proname) into msg
   from pg_proc p join pg_namespace s on s.oid = p.pronamespace
   where s.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute');
-  insert into test_results(test, pass, note) values ('Signed-in users can run only the 24 intended functions (3 are yes/no plate checks; 2 food searches; 2 allergen lists; 2 dish lookups; 4 for the AI coach)',
-    msg = 'bmi_category, coach_count_question, coach_foods_in_question, coach_save_exchange, dish_allergen_codes, dish_values, dumbbell_plates_loadable, dumbbell_plates_ok, dumbbell_weights_ok, email_is_taken, ensure_daily_target, food_allergen_codes, get_body_stats, is_admin, ph_today, plates_fit, recent_foods, recommended_dishes, save_conditions, save_onboarding, save_workout, search_foods, search_foods_public, search_rag_documents', msg);
+  insert into test_results(test, pass, note) values ('Signed-in users can run only the 25 intended functions (1 for the admin user list; 3 are yes/no plate checks; 2 food searches; 2 allergen lists; 2 dish lookups; 4 for the AI coach)',
+    msg = 'admin_list_users, bmi_category, coach_count_question, coach_foods_in_question, coach_save_exchange, dish_allergen_codes, dish_values, dumbbell_plates_loadable, dumbbell_plates_ok, dumbbell_weights_ok, email_is_taken, ensure_daily_target, food_allergen_codes, get_body_stats, is_admin, ph_today, plates_fit, recent_foods, recommended_dishes, save_conditions, save_onboarding, save_workout, search_foods, search_foods_public, search_rag_documents', msg);
 
   select string_agg(p.proname, ', ') into bad
   from pg_proc p join pg_namespace s on s.oid = p.pronamespace
@@ -193,7 +193,7 @@ begin
     not ok and (select role from public.user_roles where user_id = ub) = 'client',
     'role: ' || (select role from public.user_roles where user_id = ub));
 
-  -- ---------- as the admin: can read everyone's data, except the coach chats (Allen, 2026-12-21) ----------
+  -- ---------- as the admin: can read everyone's data, except the coach chats, food logs and workouts (Allen, 2026-12-21) ----------
   bad := null;
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
   for tbl in
@@ -205,11 +205,11 @@ begin
     execute 'set local role authenticated';
     execute format('select count(*) from public.%I where user_id = $1', tbl) into n using ua;
     execute 'reset role';
-    if tbl in ('coach_chats', 'coach_messages') then
+    if tbl in ('coach_chats', 'coach_messages', 'food_logs', 'workout_logs', 'workout_sets') then
       if n > 0 then bad := coalesce(bad || ', ', '') || tbl || ' (must be private)'; end if;
     elsif n = 0 then bad := coalesce(bad || ', ', '') || tbl; end if;
   end loop;
-  insert into test_results(test, pass, note) values ('The admin can read TEST A''s data in every table except the private coach chats', bad is null, coalesce('wrong: ' || bad, 'ok'));
+  insert into test_results(test, pass, note) values ('The admin can read TEST A''s data in every table except the private coach chats, food logs and workouts', bad is null, coalesce('wrong: ' || bad, 'ok'));
 
   -- ---------- nothing of TEST A's was changed ----------
   total := 0;

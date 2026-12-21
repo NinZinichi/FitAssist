@@ -37,6 +37,11 @@ class FakeAuthRepository extends AuthRepository {
   @override
   bool get isResettingPassword => resetting;
 
+  /// Web Admin: a new admin who still has the default password.
+  bool defaultPassword = false;
+  @override
+  bool get isChoosingFirstPassword => resetting && defaultPassword;
+
   void _signInChecked() {
     if (webAdmin && !isAdmin) {
       resetting = false;
@@ -45,6 +50,7 @@ class FakeAuthRepository extends AuthRepository {
     if (isAdmin && !webAdmin) {
       throw const AuthFailure(AuthMessages.adminOnPhone);
     }
+    if (defaultPassword) resetting = true;
     signedIn = true;
     notifyListeners();
   }
@@ -129,6 +135,7 @@ class FakeAuthRepository extends AuthRepository {
   Future<void> setNewPassword(String password) async {
     newPassword = password;
     resetting = false;
+    defaultPassword = false;
     notifyListeners();
   }
 

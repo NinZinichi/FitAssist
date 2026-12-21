@@ -53,6 +53,10 @@ abstract class AuthRepository extends ChangeNotifier {
   /// True between a correct reset code and saving the new password.
   bool get isResettingPassword;
 
+  /// Web Admin: true while a new admin must replace the default password
+  /// (then [isResettingPassword] is true too).
+  bool get isChoosingFirstPassword => false;
+
   /// Yes/no: does this email already have a confirmed account?
   /// Asked on the Create Account screen, before signing in.
   Future<bool> isEmailTaken(String email);

@@ -18,6 +18,8 @@ import 'auth/admin_card.dart';
 import 'auth/admin_idle_lock.dart';
 import 'auth/admin_pin_gate.dart';
 import 'auth/browser_clock.dart';
+import 'users/admin_users_repository.dart';
+import 'users/supabase_admin_users_repository.dart';
 
 /// Starts the Web Admin (called by main.dart in a browser).
 void startAdmin(SupabaseClient client) {
@@ -32,6 +34,9 @@ void startAdmin(SupabaseClient client) {
       overrides: [
         authRepositoryProvider.overrideWithValue(auth),
         pinLockProvider.overrideWithValue(pin),
+        adminUsersRepositoryProvider.overrideWithValue(
+          SupabaseAdminUsersRepository(client),
+        ),
       ],
       child: AdminStart(auth: auth, pin: pin, check: auth.checkSavedSignIn),
     ),

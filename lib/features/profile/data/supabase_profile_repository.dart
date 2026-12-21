@@ -30,25 +30,35 @@ class SupabaseProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<UserProfile> load() => _run(() async {
-    final uid = _uid;
-    final p = await _client.from('profiles').select().eq('id', uid).single();
-    final weights = await _client
+  Future<UserProfile> load() => _run(
+    () => readProfile(_client, _uid, email: _client.auth.currentUser?.email),
+  );
+
+  /// One account with its latest weight, pain areas and allergies. Also used
+  /// by the Web Admin's Users page; the database decides who may read it.
+  /// [email]: when it is known better than the profile's copy.
+  static Future<UserProfile> readProfile(
+    SupabaseClient client,
+    String uid, {
+    String? email,
+  }) async {
+    final p = await client.from('profiles').select().eq('id', uid).single();
+    final weights = await client
         .from('body_weights')
         .select('weight_kg')
         .eq('user_id', uid)
         .order('recorded_on', ascending: false)
         .limit(1);
-    final pains = await _client
+    final pains = await client
         .from('user_pain_areas')
         .select('pain_area')
         .eq('user_id', uid);
-    final allergies = await _client
+    final allergies = await client
         .from('user_allergies')
         .select('id, allergen, other_name')
         .eq('user_id', uid)
         .order('id', ascending: true);
-    final avoided = await _client
+    final avoided = await client
         .from('user_avoided_foods')
         .select('user_allergy_id, foods(id, name, alt_name)')
         .eq('user_id', uid);
@@ -71,7 +81,7 @@ class SupabaseProfileRepository implements ProfileRepository {
     final birth = p['birthdate'] as String?;
     return UserProfile(
       id: uid,
-      email: _client.auth.currentUser?.email ?? (p['email'] as String? ?? ''),
+      email: email ?? (p['email'] as String? ?? ''),
       firstName: p['first_name'] as String? ?? '',
       middleName: p['middle_name'] as String? ?? '',
       lastName: p['last_name'] as String? ?? '',
@@ -112,7 +122,7 @@ class SupabaseProfileRepository implements ProfileRepository {
       photoPath: p['photo_path'] as String?,
       onboardingCompleted: p['onboarding_completed'] == true,
     );
-  });
+  }
 
   @override
   Future<DailyTarget?> todayTarget() => _run(() async {

@@ -18,6 +18,7 @@ void main() {
     AppSide side, {
     required int status,
     bool? admin,
+    bool mustChange = false,
   }) {
     final exp = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600;
     final server = MockClient((request) async {
@@ -44,10 +45,28 @@ void main() {
           },
         });
       }
-      if (request.url.path.endsWith('/rpc/is_admin')) {
+      if (request.url.path.endsWith('/user_roles')) {
+        // Admins can read every role: only their own row counts.
+        expect(request.url.queryParameters['user_id'], 'eq.u1');
         return status == 200
-            ? json(admin)
+            ? json([
+                {
+                  'role': admin == true ? 'admin' : 'client',
+                  'must_change_password': mustChange,
+                },
+              ])
             : json({'message': 'down', 'code': 'X'}, status);
+      }
+      if (request.url.path.endsWith('/user')) {
+        // The real server refuses the password already in use.
+        final sent = jsonDecode(request.body) as Map<String, dynamic>;
+        if (sent['password'] == 'Default1!') {
+          return json({
+            'code': 422,
+            'error_code': 'same_password',
+            'msg': 'New password should be different from the old password.',
+          }, 422);
+        }
       }
       return json({}); // Sign out.
     });
@@ -105,6 +124,36 @@ void main() {
       fails(AuthMessages.adminOnPhone),
     );
     expect(admin.isSignedIn, isFalse);
+  });
+
+  test('Web Admin: the default password must be replaced first', () async {
+    final r = repo(
+      AppSide.webAdmin,
+      status: 200,
+      admin: true,
+      mustChange: true,
+    );
+    await r.signIn('a@test.local', 'x');
+    expect(r.isSignedIn, isTrue);
+    expect(r.isResettingPassword, isTrue);
+    expect(r.isChoosingFirstPassword, isTrue);
+    await expectLater(
+      r.setNewPassword('Default1!'),
+      fails('Your new password must be different from the old one.'),
+    );
+    expect(r.isResettingPassword, isTrue);
+    expect(r.isChoosingFirstPassword, isTrue);
+    await r.setNewPassword('Newpass1!');
+    expect(r.isResettingPassword, isFalse);
+  });
+
+  test('The phone refuses a new admin with the default password too', () async {
+    final r = repo(AppSide.phone, status: 200, admin: true, mustChange: true);
+    await expectLater(
+      r.signIn('a@test.local', 'x'),
+      fails(AuthMessages.adminOnPhone),
+    );
+    expect(r.isSignedIn, isFalse);
   });
 
   /// A sign-in that is already there when the app opens (or one made in

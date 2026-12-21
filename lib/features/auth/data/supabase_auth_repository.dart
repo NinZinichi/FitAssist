@@ -84,6 +84,11 @@ class SupabaseAuthRepository extends AuthRepository {
   @override
   bool get isResettingPassword => _resetting;
 
+  bool _firstPassword = false;
+
+  @override
+  bool get isChoosingFirstPassword => _resetting && _firstPassword;
+
   /// When the app opens with a saved sign-in: sign out an account that does
   /// not belong in this app. Returns false when the check could not finish.
   /// Phone: without internet the saved sign-in is kept (the next sign-in
@@ -92,14 +97,15 @@ class SupabaseAuthRepository extends AuthRepository {
     final userId = _auth.currentSession?.user.id;
     if (userId == null) return true;
     try {
-      final check = _isAdmin();
-      final admin = side == AppSide.phone
+      final check = _role();
+      final (:admin, :mustChange) = side == AppSide.phone
           ? await check
           : await check.timeout(const Duration(seconds: 20));
       if (side == AppSide.phone) {
         if (admin) await _auth.signOut();
       } else if (admin) {
         _checkedAdminId = userId;
+        _resetting = _firstPassword = mustChange;
         notifyListeners();
       } else {
         await signOut();
@@ -208,7 +214,7 @@ class SupabaseAuthRepository extends AuthRepository {
   Future<void> setNewPassword(String password) => _quietly(
     () => _run(() async {
       await _auth.updateUser(UserAttributes(password: password));
-      _resetting = false;
+      _resetting = _firstPassword = false;
     }),
   );
 
@@ -327,6 +333,7 @@ class SupabaseAuthRepository extends AuthRepository {
   @override
   Future<void> signOut() async {
     _checkedAdminId = null;
+    _resetting = _firstPassword = false;
     try {
       await _auth.signOut();
     } catch (_) {
@@ -335,16 +342,30 @@ class SupabaseAuthRepository extends AuthRepository {
     notifyListeners();
   }
 
-  Future<bool> _isAdmin() async =>
-      (await _client.rpc<dynamic>('is_admin')) == true;
+  /// The signed-in account's role, and whether it is a new admin who still
+  /// has the default password.
+  Future<({bool admin, bool mustChange})> _role() async {
+    final row = await _client
+        .from('user_roles')
+        .select('role, must_change_password')
+        .eq('user_id', _auth.currentUser!.id)
+        .maybeSingle();
+    final admin = row?['role'] == 'admin';
+    return (
+      admin: admin,
+      mustChange: admin && row?['must_change_password'] == true,
+    );
+  }
 
   /// Right after a sign-in: signs out an account that does not belong in
   /// this app and says why.
   Future<void> _checkRole() async {
     _checkedAdminId = null;
+    _firstPassword = false;
     final bool admin;
+    final bool mustChange;
     try {
-      admin = await _isAdmin();
+      (:admin, :mustChange) = await _role();
     } catch (_) {
       // Could not check: do not let an unchecked account in.
       _resetting = false;
@@ -352,7 +373,12 @@ class SupabaseAuthRepository extends AuthRepository {
       rethrow;
     }
     if (admin == (side == AppSide.webAdmin)) {
-      if (admin) _checkedAdminId = _auth.currentUser?.id;
+      if (admin) {
+        _checkedAdminId = _auth.currentUser?.id;
+        // Nothing opens before the default password is replaced (the
+        // database gives no admin power until then either).
+        if (mustChange && !_resetting) _resetting = _firstPassword = true;
+      }
       return;
     }
     _resetting = false;

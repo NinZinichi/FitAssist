@@ -6,12 +6,17 @@ import 'auth/admin_login_screen.dart';
 import 'auth/admin_password_screens.dart';
 import 'shell/admin_shell.dart';
 import 'shell/coming_soon_page.dart';
+import 'users/user_page.dart';
+import 'users/users_page.dart';
 
 /// Addresses of the login screens.
 abstract final class AdminRoutes {
   static const login = '/login';
   static const forgotPassword = '/forgot-password';
   static const newPassword = '/new-password';
+
+  /// One account on the Users page.
+  static String user(String id) => '/users/$id';
 }
 
 /// The pages in the menu, in order (SPEC section 9). Pain Rules joins in
@@ -98,9 +103,20 @@ GoRouter buildAdminRouter(AuthRepository auth) {
               path: page.route,
               pageBuilder: (context, state) => NoTransitionPage(
                 key: state.pageKey,
-                child: ComingSoonPage(page: page),
+                child: switch (page) {
+                  AdminPage.users => const UsersPage(),
+                  _ => ComingSoonPage(page: page),
+                },
               ),
             ),
+          // Not inside the Users page: going back opens a fresh list.
+          GoRoute(
+            path: AdminRoutes.user(':id'),
+            pageBuilder: (context, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: UserPage(id: state.pathParameters['id']!),
+            ),
+          ),
         ],
       ),
     ],

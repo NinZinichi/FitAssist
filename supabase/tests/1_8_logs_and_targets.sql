@@ -336,7 +336,7 @@ begin
   exception when others then ok := true; msg := sqlerrm;
   end;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('Admin can read TEST A''s logs and targets', n = 2 + 1 + 1 + 2, n || ' rows');
+  insert into test_results(test, pass, note) values ('Admin can read TEST A''s targets, not the food logs and workouts (3.2)', n = 0 + 2, n || ' rows (targets only)');
   insert into test_results(test, pass, note) values ('Admin cannot add logs for a user', ok, msg);
 
   -- ================= NOT SIGNED IN =================
