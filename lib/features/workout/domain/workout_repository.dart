@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'exercise_info.dart';
 import 'workout_models.dart';
 
 /// Talking to the server about workouts. Screens use only this, so tests
@@ -21,6 +24,12 @@ abstract class WorkoutRepository {
 
   /// The dumbbell (kg) used last time for each of these exercises.
   Future<Map<int, double>> lastDumbbells(List<int> exerciseIds);
+
+  /// Pictures, steps and muscles of these exercises, by exercise id.
+  Future<Map<int, ExerciseInfo>> exerciseInfo(List<int> exerciseIds);
+
+  /// A picture or GIF from the private online folder.
+  Future<Uint8List> picture(String path);
 
   /// Saves a finished workout with its sets, all or nothing
   /// (`save_workout()`). The database works out the date, weight, MET and

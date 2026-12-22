@@ -4,11 +4,15 @@ import 'package:fitassist/features/auth/domain/auth_repository.dart';
 import 'package:fitassist/core/widgets/gradient_button.dart';
 import 'package:fitassist/features/onboarding/presentation/widgets/choice_widgets.dart';
 import 'package:fitassist/features/workout/data/supabase_workout_repository.dart';
+import 'package:fitassist/features/workout/domain/exercise_info.dart';
 import 'package:fitassist/features/workout/domain/workout_controller.dart';
 import 'package:fitassist/features/workout/domain/workout_models.dart';
 import 'package:fitassist/features/workout/domain/workout_rules.dart';
 import 'package:fitassist/features/workout/domain/workout_session.dart';
 import 'package:fitassist/features/workout/presentation/widgets/workout_cards.dart';
+import 'package:fitassist/features/workout/data/workout_providers.dart';
+import 'package:fitassist/features/workout/presentation/workout_session_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -492,6 +496,51 @@ void main() {
       expect(back.lastUsedKg, {20: 10});
       expect(back.startedAt, t);
       expect(back.routine.lines.first.name, 'TEST Curl');
+    });
+  });
+
+  group('Timers stand still while the how-to card is open', () {
+    test('Rest: the same seconds left after a minute of reading', () {
+      final s = session();
+      final t0 = wednesdayMorning();
+      s.next(t0);
+      final open = t0.add(const Duration(seconds: 12));
+      s.pause(open);
+      final close = open.add(const Duration(minutes: 1));
+      expect(s.restRemaining(close), 18);
+      expect(s.tick(close), TickEvent.none);
+      // Also when the app was closed in between.
+      final again = WorkoutSession.fromJson(
+        (jsonDecode(jsonEncode(s.toJson())) as Map).cast<String, Object?>(),
+      )..resume(close);
+      expect(again.restRemaining(close), 18);
+      expect(
+        again.tick(close.add(const Duration(seconds: 17))),
+        TickEvent.none,
+      );
+      expect(
+        again.tick(close.add(const Duration(seconds: 18))),
+        TickEvent.restEnded,
+      );
+      // The workout's own start does not move.
+      expect(again.startedAt, s.startedAt);
+    });
+
+    test('Hold: goes on from the same second', () {
+      final s = WorkoutSession(
+        routine: TestRoutines.beginner,
+        order: const [2, 0, 1],
+        startedAt: wednesdayMorning(),
+      );
+      final t0 = wednesdayMorning();
+      s.startHold(t0);
+      final open = t0.add(const Duration(seconds: 20));
+      s.pause(open);
+      final close = open.add(const Duration(minutes: 5));
+      s.resume(close);
+      expect(s.holdRemaining(close), 25);
+      s.stopHold(close);
+      expect(s.values.values.single, 20);
     });
   });
 
@@ -1078,6 +1127,126 @@ void main() {
       );
       await tapKey(tester, const Key('continue-workout'));
       expect(textOf(tester, const Key('set-label')), 'Set 2 of 2  •  Legs');
+    });
+
+    const squatInfo = ExerciseInfo(
+      picture: 'gif/squat.gif',
+      credit: pictureCredit,
+      steps: ['Stand up straight.', 'Bend your knees.'],
+      mainMuscle: 'glutes',
+      otherMuscles: ['hamstrings'],
+    );
+
+    testWidgets('Picture on the set screen; ? opens the card, timers wait', (
+      tester,
+    ) async {
+      final clock = FakeClock(wednesdayMorning());
+      final repo = FakeWorkoutRepository()..infos = const {1: squatInfo};
+      await startApp(
+        tester,
+        auth: FakeAuthRepository()..signedIn = true,
+        workout: repo,
+        workoutClock: clock,
+      );
+      await tapKey(tester, const Key('start-workout'));
+      // The routine list: a ? only where there is something to show.
+      expect(find.byKey(const Key('how-to-101')), findsOneWidget);
+      expect(find.byIcon(Icons.help), findsOneWidget);
+      await tapKey(tester, const Key('preview-start'));
+
+      expect(find.byKey(const Key('exercise-picture')), findsOneWidget);
+      expect(find.text(pictureCredit), findsNothing); // only on the card
+      await tapNow(tester, const Key('next-set'));
+      clock.advance(const Duration(seconds: 12));
+      await pumpShort(tester);
+      expect(textOf(tester, const Key('countdown')), '18');
+
+      // On the rest timer.
+      await tapNow(tester, const Key('how-to-101'));
+      await tester.pumpAndSettle();
+      expect(textOf(tester, const Key('how-to-name')), 'TEST Squat');
+      expect(find.text(pictureCredit), findsOneWidget);
+      expect(textOf(tester, const Key('how-to-target')), '8–10 reps');
+      expect(find.text('Bend your knees.'), findsOneWidget);
+      expect(find.text('Glutes'), findsOneWidget);
+      expect(find.text('Hamstrings'), findsOneWidget);
+      clock.advance(const Duration(minutes: 1));
+      await pumpShort(tester);
+      await tapNow(tester, const Key('how-to-close'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('how-to-card')), findsNothing);
+      expect(textOf(tester, const Key('countdown')), '18');
+
+      // Swiping down closes it too.
+      await tapNow(tester, const Key('how-to-101'));
+      await tester.pumpAndSettle();
+      await tester.fling(
+        find.byKey(const Key('how-to-name')),
+        const Offset(0, 500),
+        2000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('how-to-card')), findsNothing);
+      clock.advance(const Duration(seconds: 18));
+      await pumpShort(tester);
+      expect(textOf(tester, const Key('set-label')), 'Set 2 of 2  •  Legs');
+      // One picture for the whole workout, not one per set.
+      expect(repo.asked, ['gif/squat.gif']);
+
+      // The lunge has nothing: no box and no ?.
+      await tapNow(tester, const Key('next-set'));
+      await tapNow(tester, const Key('rest-skip'));
+      expect(textOf(tester, const Key('exercise-name')), 'TEST Lunge');
+      expect(find.byKey(const Key('exercise-picture')), findsNothing);
+      expect(find.byIcon(Icons.help), findsNothing);
+    });
+
+    testWidgets('No internet: the steps still open, the picture can be tried '
+        'again', (tester) async {
+      final repo = FakeWorkoutRepository()..infos = const {1: squatInfo};
+      final auth = FakeAuthRepository()..signedIn = true;
+      final store = MemoryWorkoutStore();
+      // A workout in progress, and the app is opened again without internet.
+      final before = WorkoutController(
+        repo: repo,
+        auth: auth,
+        store: store,
+        device: FakeWorkoutDevice(),
+        now: wednesdayMorning,
+      );
+      await before.refresh();
+      await before.start(TestRoutines.beginner, const [0, 1, 2]);
+      repo.offline = true;
+      final c = WorkoutController(
+        repo: repo,
+        auth: auth,
+        store: store,
+        device: FakeWorkoutDevice(),
+        now: wednesdayMorning,
+      );
+      await c.refresh();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [workoutControllerProvider.overrideWithValue(c)],
+          child: const MaterialApp(home: WorkoutSessionScreen()),
+        ),
+      );
+      await pumpShort(tester);
+      expect(
+        textOf(tester, const Key('picture-note')),
+        'Picture needs internet.\nTap to try again.',
+      );
+      await tapNow(tester, const Key('how-to-101'));
+      await pumpShort(tester);
+      expect(find.text('Stand up straight.'), findsOneWidget);
+      await tapNow(tester, const Key('how-to-close'));
+      await pumpShort(tester);
+      repo.offline = false;
+      await tapNow(tester, const Key('picture-again'));
+      expect(find.byKey(const Key('exercise-picture')), findsOneWidget);
+      await tapNow(tester, const Key('next-set'));
+      expect(find.byKey(const Key('rest-view')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('No internet when saving: Try Again works', (tester) async {

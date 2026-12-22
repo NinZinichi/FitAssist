@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/utils/ph_date.dart';
 import '../../auth/domain/auth_repository.dart';
+import 'exercise_info.dart';
 import 'workout_models.dart';
 import 'workout_repository.dart';
 import 'workout_rules.dart';
@@ -36,6 +37,10 @@ class WorkoutController extends ChangeNotifier {
   WorkoutProgram? _program;
   List<WorkoutLog> _weekLogs = const [];
   WorkoutSession? _session;
+  Map<int, ExerciseInfo> _infos = const {};
+
+  /// Pictures already loaded; only while a workout is in progress.
+  final _pictures = <String, Future<Uint8List>>{};
   bool _sessionLoaded = false;
   bool _loading = false;
   String? _error;
@@ -46,6 +51,42 @@ class WorkoutController extends ChangeNotifier {
   WorkoutSession? get session => _session;
   bool get loading => _loading;
   String? get error => _error;
+
+  /// Picture, steps and muscles of an exercise; null when not known (yet).
+  ExerciseInfo? infoOf(int exerciseId) =>
+      _infos[exerciseId] ?? _session?.infos[exerciseId];
+
+  /// A picture from the internet. During a workout it is loaded once.
+  Future<Uint8List> picture(String path) {
+    final known = _pictures[path];
+    if (known != null) return known;
+    final load = repo.picture(path);
+    if (_session == null) return load;
+    _pictures[path] = load;
+    // Not loaded: the next time it is asked for, try again.
+    load.then<void>(
+      (_) {},
+      onError: (_) {
+        if (_pictures[path] == load) _pictures.remove(path);
+      },
+    );
+    return load;
+  }
+
+  /// The workout works without these, so a failure is quiet.
+  Future<void> _loadInfos(WorkoutProgram program, int no) async {
+    try {
+      final infos = await repo.exerciseInfo(
+        {
+          for (final r in program.routines)
+            for (final l in r.lines) l.exerciseId,
+        }.toList(),
+      );
+      if (no == _loadNo) _infos = infos;
+    } on AuthFailure {
+      // Keeps what it had.
+    }
+  }
 
   DateTime get today => PhDate.today(now());
 
@@ -66,6 +107,8 @@ class WorkoutController extends ChangeNotifier {
     _program = null;
     _weekLogs = const [];
     _session = null;
+    _infos = const {};
+    _pictures.clear();
     _sessionLoaded = false;
     _loading = false;
     _error = null;
@@ -84,11 +127,13 @@ class WorkoutController extends ChangeNotifier {
     try {
       if (!_sessionLoaded) await _loadSession(uid);
       final program = await repo.loadProgram();
+      final infos = _loadInfos(program, no);
       final start = WorkoutRules.weekStart(today);
       final logs = await repo.logsBetween(
         start,
         start.add(const Duration(days: 6)),
       );
+      await infos;
       if (no != _loadNo) return;
       _program = program;
       _weekLogs = logs;
@@ -153,6 +198,9 @@ class WorkoutController extends ChangeNotifier {
         // Without it the lightest dumbbell is pre-selected.
       }
     }
+    if (routine.lines.any((l) => !_infos.containsKey(l.exerciseId))) {
+      await _loadInfos(program, _loadNo);
+    }
     _session = WorkoutSession(
       routine: routine,
       order: order,
@@ -160,6 +208,9 @@ class WorkoutController extends ChangeNotifier {
       dumbbells: program.dumbbells,
       plates: program.plates,
       lastUsedKg: last,
+      infos: {
+        for (final l in routine.lines) l.exerciseId: ?_infos[l.exerciseId],
+      },
     );
     await _persist();
     notifyListeners();
@@ -208,6 +259,7 @@ class WorkoutController extends ChangeNotifier {
       sets: s.setsForSaving(),
     );
     _session = null;
+    _pictures.clear();
     await store.clear(uid);
     notifyListeners();
     await refresh();
@@ -218,6 +270,7 @@ class WorkoutController extends ChangeNotifier {
   Future<void> quit() async {
     final uid = auth.currentUserId;
     _session = null;
+    _pictures.clear();
     if (uid != null) await store.clear(uid);
     notifyListeners();
   }

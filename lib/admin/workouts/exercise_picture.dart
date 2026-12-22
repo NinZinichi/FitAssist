@@ -8,14 +8,11 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/labeled_field.dart';
 import '../../features/auth/data/auth_providers.dart';
 import '../../features/auth/domain/auth_repository.dart';
+import '../../features/workout/domain/exercise_info.dart' show pictureCredit;
 import '../foods/food_form_parts.dart';
 import '../shell/admin_widgets.dart';
 import '../users/user_dialogs.dart' show leaveIfAccessLost;
 import 'admin_workouts_repository.dart';
-
-/// Must stay under every picture of the exercise dataset (its license), and
-/// never under an admin's own picture.
-const pictureCredit = '© Gym visual — https://gymvisual.com/';
 
 /// Asks for a file from the computer; null = cancelled. Tests give a pretend
 /// one.

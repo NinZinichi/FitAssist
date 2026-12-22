@@ -1,4 +1,5 @@
 import '../../../core/utils/dumbbell_plates.dart';
+import 'exercise_info.dart';
 import 'workout_models.dart';
 import 'workout_rules.dart';
 
@@ -40,6 +41,8 @@ class WorkoutSession {
     this.holdEndsAt,
     this.holdSeconds,
     this.completedAt,
+    this.pausedAt,
+    this.infos = const {},
     Map<String, int>? values,
     Map<String, double>? kgs,
     Set<String>? done,
@@ -101,6 +104,13 @@ class WorkoutSession {
   /// tried again.
   DateTime? completedAt;
 
+  /// Since when the how-to card is open; the timers stand still (Allen,
+  /// 2026-12-22). The workout's own minutes keep counting.
+  DateTime? pausedAt;
+
+  /// Picture, steps and muscles by exercise id, as at the start.
+  final Map<int, ExerciseInfo> infos;
+
   /// Reps or seconds per set (key = SessionStep.key).
   final Map<String, int> values;
   final Map<String, double> kgs;
@@ -150,6 +160,27 @@ class WorkoutSession {
     if (optionsFor(step.line).contains(kg)) kgs[step.key] = kg;
   }
 
+  // ---------- pause (how-to card open) ----------
+
+  void pause(DateTime now) => pausedAt ??= now;
+
+  /// The timers go on from the same second.
+  void resume(DateTime now) {
+    final since = pausedAt;
+    if (since == null) return;
+    pausedAt = null;
+    final away = now.difference(since);
+    if (away.isNegative) return;
+    restEndsAt = restEndsAt?.add(away);
+    holdEndsAt = holdEndsAt?.add(away);
+  }
+
+  int _secondsLeft(DateTime? end, DateTime now) {
+    if (end == null) return 0;
+    final ms = end.difference(pausedAt ?? now).inMilliseconds;
+    return ms <= 0 ? 0 : (ms / 1000).ceil();
+  }
+
   // ---------- holds ----------
 
   void startHold(DateTime now) {
@@ -159,12 +190,7 @@ class WorkoutSession {
     holdEndsAt = now.add(Duration(seconds: seconds));
   }
 
-  int holdRemaining(DateTime now) {
-    final end = holdEndsAt;
-    if (end == null) return 0;
-    final ms = end.difference(now).inMilliseconds;
-    return ms <= 0 ? 0 : (ms / 1000).ceil();
-  }
+  int holdRemaining(DateTime now) => _secondsLeft(holdEndsAt, now);
 
   /// "Stop" before the end: the seconds really held are saved (at least 1).
   void stopHold(DateTime now) {
@@ -219,12 +245,7 @@ class WorkoutSession {
     stepIndex--;
   }
 
-  int restRemaining(DateTime now) {
-    final end = restEndsAt;
-    if (end == null) return 0;
-    final ms = end.difference(now).inMilliseconds;
-    return ms <= 0 ? 0 : (ms / 1000).ceil();
-  }
+  int restRemaining(DateTime now) => _secondsLeft(restEndsAt, now);
 
   void addRest() {
     if (phase == SessionPhase.rest && restEndsAt != null) {
@@ -240,6 +261,7 @@ class WorkoutSession {
   /// Checks the timers. A finished rest opens the next set; a finished
   /// hold saves the full time.
   TickEvent tick(DateTime now) {
+    if (pausedAt != null) return TickEvent.none;
     if (phase == SessionPhase.rest && restEndsAt != null) {
       if (!now.isBefore(restEndsAt!)) {
         skipRest();
@@ -283,6 +305,8 @@ class WorkoutSession {
     'hold_ends_at': holdEndsAt?.toUtc().toIso8601String(),
     'hold_seconds': holdSeconds,
     'completed_at': completedAt?.toUtc().toIso8601String(),
+    'paused_at': pausedAt?.toUtc().toIso8601String(),
+    'infos': {for (final e in infos.entries) '${e.key}': e.value.toJson()},
     'values': values,
     'kgs': kgs,
     'done': done.toList(),
@@ -317,6 +341,13 @@ class WorkoutSession {
       holdEndsAt: _time(j['hold_ends_at']),
       holdSeconds: (j['hold_seconds'] as num?)?.toInt(),
       completedAt: _time(j['completed_at']),
+      pausedAt: _time(j['paused_at']),
+      infos: {
+        for (final e in ((j['infos'] as Map?) ?? const {}).entries)
+          int.parse(e.key as String): ExerciseInfo.fromJson(
+            (e.value as Map).cast<String, Object?>(),
+          ),
+      },
       values: {
         for (final e in ((j['values'] as Map?) ?? const {}).entries)
           e.key as String: (e.value as num).toInt(),

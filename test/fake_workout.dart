@@ -1,6 +1,10 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:fitassist/core/utils/ph_date.dart';
 import 'package:fitassist/features/auth/domain/auth_repository.dart';
 import 'package:fitassist/features/workout/data/supabase_workout_repository.dart';
+import 'package:fitassist/features/workout/domain/exercise_info.dart';
 import 'package:fitassist/features/workout/domain/workout_models.dart';
 import 'package:fitassist/features/workout/domain/workout_repository.dart';
 import 'package:fitassist/features/workout/domain/workout_rules.dart';
@@ -300,6 +304,33 @@ class FakeWorkoutRepository implements WorkoutRepository {
       for (final id in exerciseIds)
         if (lastKg[id] != null) id: lastKg[id]!,
     };
+  }
+
+  /// By exercise id; empty = no exercise has a picture or steps.
+  Map<int, ExerciseInfo> infos = const {};
+
+  /// Every picture asked for, in order.
+  final asked = <String>[];
+
+  @override
+  Future<Map<int, ExerciseInfo>> exerciseInfo(List<int> exerciseIds) async {
+    _check();
+    return {
+      for (final id in exerciseIds) id: infos[id] ?? const ExerciseInfo(),
+    };
+  }
+
+  /// A white dot.
+  static final _png = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/'
+    'PchI7wAAAABJRU5ErkJggg==',
+  );
+
+  @override
+  Future<Uint8List> picture(String path) async {
+    asked.add(path);
+    _check();
+    return _png;
   }
 
   @override

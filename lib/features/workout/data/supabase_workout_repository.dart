@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/ph_date.dart';
 import '../../auth/domain/auth_repository.dart';
+import '../domain/exercise_info.dart';
 import '../domain/workout_models.dart';
 import '../domain/workout_repository.dart';
 
@@ -147,6 +150,27 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
         }
         return last;
       });
+
+  @override
+  Future<Map<int, ExerciseInfo>> exerciseInfo(List<int> exerciseIds) => _run(
+    () async {
+      if (exerciseIds.isEmpty) return {};
+      final rows = await _client
+          .from('exercises')
+          .select(
+            'id, own_picture_path, picture_credit, picture_hidden, '
+            'gif_path, instruction_steps, target_muscle, secondary_muscles',
+          )
+          .inFilter('id', exerciseIds);
+      return {
+        for (final r in rows) (r['id'] as num).toInt(): ExerciseInfo.fromDb(r),
+      };
+    },
+  );
+
+  @override
+  Future<Uint8List> picture(String path) =>
+      _run(() => _client.storage.from('exercise-media').download(path));
 
   @override
   Future<WorkoutLog> saveWorkout({

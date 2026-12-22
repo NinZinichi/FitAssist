@@ -11,6 +11,7 @@ import '../../auth/domain/auth_repository.dart';
 import '../data/workout_providers.dart';
 import '../domain/workout_models.dart';
 import '../domain/workout_rules.dart';
+import 'widgets/exercise_how_to.dart';
 import 'widgets/workout_cards.dart';
 
 /// One routine's exercises (sets × target). The routine up next can be
@@ -277,6 +278,10 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                                             ),
                                         ],
                                       ),
+                                    ),
+                                    HowToButton(
+                                      line: line,
+                                      controller: controller,
                                     ),
                                   ],
                                 ),

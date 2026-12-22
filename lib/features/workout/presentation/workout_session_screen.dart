@@ -18,6 +18,7 @@ import '../domain/workout_controller.dart';
 import '../domain/workout_models.dart';
 import '../domain/workout_rules.dart';
 import '../domain/workout_session.dart';
+import 'widgets/exercise_how_to.dart';
 import 'widgets/workout_cards.dart';
 
 /// The workout itself (SPEC section 4): one set per screen -> Next ->
@@ -44,6 +45,10 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     super.initState();
     _controller = ref.read(workoutControllerProvider);
     _awake(true);
+    // Closed while the how-to card was open: the timers go on from there.
+    if (_controller.session?.pausedAt != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _resume());
+    }
     _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) {
       final s = _controller.session;
       if (s == null) return;
@@ -65,6 +70,16 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     _awake(false);
     super.dispose();
   }
+
+  void _pause() => _controller.update((s) => s.pause(_controller.now()));
+  void _resume() => _controller.update((s) => s.resume(_controller.now()));
+
+  HowToButton _howTo(RoutineLine line) => HowToButton(
+    line: line,
+    controller: _controller,
+    onOpen: _pause,
+    onClosed: _resume,
+  );
 
   Future<void> _next() async {
     final s = _controller.session;
@@ -175,13 +190,19 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
             onEnd: _askEnd,
           );
         } else if (s.phase == SessionPhase.rest) {
-          body = _RestView(session: s, now: now, controller: _controller);
+          body = _RestView(
+            session: s,
+            now: now,
+            controller: _controller,
+            howTo: _howTo(s.step.line),
+          );
         } else {
           body = _SetView(
             session: s,
             now: now,
             controller: _controller,
             onNext: _next,
+            howTo: _howTo(s.step.line),
           );
         }
         final doneCount = s.done.length;
@@ -297,11 +318,13 @@ class _RestView extends StatelessWidget {
     required this.session,
     required this.now,
     required this.controller,
+    required this.howTo,
   });
 
   final WorkoutSession session;
   final DateTime now;
   final WorkoutController controller;
+  final Widget howTo;
 
   @override
   Widget build(BuildContext context) {
@@ -356,13 +379,20 @@ class _RestView extends StatelessWidget {
                 style: TextStyle(color: AppColors.textMuted, fontSize: 12),
               ),
               const SizedBox(height: 2),
-              Text(
-                up.line.name,
-                key: const Key('up-next'),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      up.line.name,
+                      key: const Key('up-next'),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  howTo,
+                ],
               ),
               Text(
                 'Set ${up.setNumber} of ${up.line.sets} • '
@@ -383,12 +413,14 @@ class _SetView extends StatelessWidget {
     required this.now,
     required this.controller,
     required this.onNext,
+    required this.howTo,
   });
 
   final WorkoutSession session;
   final DateTime now;
   final WorkoutController controller;
   final VoidCallback onNext;
+  final Widget howTo;
 
   @override
   Widget build(BuildContext context) {
@@ -396,6 +428,7 @@ class _SetView extends StatelessWidget {
     final step = s.step;
     final line = step.line;
     final kg = s.kgFor(step);
+    final picture = controller.infoOf(line.exerciseId)?.picture;
     return Column(
       key: const Key('set-view'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -416,16 +449,37 @@ class _SetView extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 6),
-                GradientText(
-                  line.name,
-                  key: const Key('exercise-name'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    height: 1.15,
+                if (picture != null) ...[
+                  const SizedBox(height: 14),
+                  // Smaller on a short phone, so the reps stay in view.
+                  ExercisePicture(
+                    picture,
+                    controller: controller,
+                    size: (MediaQuery.sizeOf(context).height * 0.22).clamp(
+                      120,
+                      200,
+                    ),
                   ),
+                  const SizedBox(height: 8),
+                ],
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: GradientText(
+                        line.name,
+                        key: const Key('exercise-name'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          height: 1.15,
+                        ),
+                      ),
+                    ),
+                    howTo,
+                  ],
                 ),
                 const SizedBox(height: 6),
                 Text(
