@@ -19,15 +19,20 @@ declare
   msg   text;
   m     int;
   real_on text[];
+  before  text;
 begin
   select count(*) into n from public.rag_documents where name like 'test-%';
   select n + count(*) into n from auth.users where email like 'test-%@fitassist.test';
   insert into test_results(test, pass, note) values ('No leftover TEST notes or users before starting', n = 0, n || ' found');
 
   -- The real notes are switched off during the checks (so only TEST notes can be found) and
-  -- switched back on at the end.
+  -- switched back on at the end. The "last changed" time is paused meanwhile, so an admin who
+  -- has a note open is not told that someone else changed it (3.6).
   select coalesce(array_agg(name), '{}') into real_on from public.rag_documents where active;
+  select md5(string_agg(d::text, '|' order by d.id)) into before from public.rag_documents d;
+  alter table public.rag_documents disable trigger rag_documents_set_updated_at;
   update public.rag_documents set active = false where active;
+  alter table public.rag_documents enable trigger rag_documents_set_updated_at;
 
   -- TEST notes
   insert into public.rag_documents (name, title, body, source) values
@@ -90,7 +95,7 @@ begin
   insert into test_results(test, pass, note) values ('At most 3 notes are returned', n <= 3, n || ' returned');
 
   select count(*) into n from public.rag_documents where name like 'test-%';
-  insert into test_results(test, pass, note) values ('Signed-in users can read the notes (like foods)', n = 4, n || ' seen');
+  insert into test_results(test, pass, note) values ('Signed-in users can read the notes that are switched on, not the others', n = 3, n || ' seen');
 
   begin
     insert into public.rag_documents (name, title, body, source) values ('test-user', 'x', 'x', 'x');
@@ -195,7 +200,11 @@ begin
 
   delete from auth.users where id in (ub, adm);
   delete from public.rag_documents where name like 'test-%';
+  alter table public.rag_documents disable trigger rag_documents_set_updated_at;
   update public.rag_documents set active = true where name = any(real_on);
+  alter table public.rag_documents enable trigger rag_documents_set_updated_at;
+  select md5(string_agg(d::text, '|' order by d.id)) into msg from public.rag_documents d;
+  insert into test_results(test, pass, note) values ('The real notes are exactly as before', msg = before, '');
   select count(*) into n from public.rag_documents where name like 'test-%';
   select n + count(*) into n from auth.users where email like 'test-%@fitassist.test';
   insert into test_results(test, pass, note) values ('TEST notes and pretend users cleaned up', n = 0, n || ' left');

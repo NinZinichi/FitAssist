@@ -22,6 +22,9 @@ class LabeledField extends StatefulWidget {
     this.onSubmitted,
     this.fieldKey,
     this.textCapitalization = TextCapitalization.none,
+    this.helper,
+    this.minLines,
+    this.maxLines = 1,
   });
 
   final String label;
@@ -42,6 +45,13 @@ class LabeledField extends StatefulWidget {
   /// Key on the text box itself (for tests).
   final Key? fieldKey;
   final TextCapitalization textCapitalization;
+
+  /// Small gray text under the box while there is no [error].
+  final String? helper;
+
+  /// For a tall box: how many lines it shows at least and at most.
+  final int? minLines;
+  final int? maxLines;
 
   @override
   State<LabeledField> createState() => _LabeledFieldState();
@@ -84,6 +94,8 @@ class _LabeledFieldState extends State<LabeledField> {
           autofillHints: widget.autofillHints,
           inputFormatters: widget.inputFormatters,
           obscureText: _hidden,
+          minLines: widget.minLines,
+          maxLines: widget.maxLines,
           enableSuggestions: !widget.obscure,
           autocorrect: !widget.obscure,
           textCapitalization: widget.textCapitalization,
@@ -92,6 +104,7 @@ class _LabeledFieldState extends State<LabeledField> {
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           decoration: InputDecoration(
             hintText: widget.hint,
+            helperText: widget.helper,
             errorText: widget.error,
             errorMaxLines: 3,
             isDense: true,

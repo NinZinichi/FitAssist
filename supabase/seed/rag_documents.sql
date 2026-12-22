@@ -2,10 +2,12 @@
 -- facts); the "source" says which section. Everyday words (Tagalog too) are added so the keyword
 -- search finds a note when a user asks in their own words.
 -- Load:  supabase db query --remote --yes -f supabase/seed/rag_documents.sql
--- Loading again updates each note by its name (no copies). To stop using a note, set active = false.
--- Later the admin edits these on the Web Admin "RAG Documents" page.
+-- Only for an empty table (a new database). When there is any note it does nothing, so it can never undo
+-- an admin's edits or bring back a deleted note. To change a note, use the Web Admin "RAG Documents" page (3.6).
 
-insert into public.rag_documents (name, title, body, source) values
+insert into public.rag_documents (name, title, body, source, starting_note)
+select v.name, v.title, v.body, v.source, true
+from (values
 
 ('calorie-target', 'Daily calorie target',
  'FitAssist works out a daily calorie target (calories, kcal, kain): resting calories (Mifflin-St Jeor: men 10 x kg + 6.25 x cm - 5 x age + 5; women the same - 161) times the activity level (1.2, 1.375, 1.55 or 1.725), then -500 for fat loss, +250 for muscle gain, +0 for general fitness. There is no -500 when BMI is under 18.5, and the target is never below resting calories. Example: man, 25 years, 170 cm, 70 kg, activity 1.55, fat loss: 1,642.5 x 1.55 = 2,546 - 500 = 2,046 kcal.',
@@ -44,7 +46,7 @@ insert into public.rag_documents (name, title, body, source) values
  'FitAssist SPEC 6b (formula 9)'),
 
 ('levels-and-routines', 'Fitness levels and routines',
- 'The routines are made by the team''s coach. Beginner has 1 routine (full body), Intermediate 2 (Legs, Shoulders, Biceps and Abs; Chest, Back, Triceps and Abs), Advanced 3 (Legs, Shoulders and Abs; Chest, Back, Biceps and Abs; Back, Triceps and Abs). Each comes in a bodyweight and a dumbbell version. The user picks the level; there is no fitness test. The goal changes the food targets only, not the routine.',
+ 'Each fitness level (Beginner, Intermediate, Advanced) has its own routines, made by the FitAssist team, in a bodyweight and a dumbbell version. The user picks the level; there is no fitness test. The goal changes the food targets only, not the routine.',
  'FitAssist SPEC 4'),
 
 ('program-days', 'Program days and skipped days',
@@ -60,11 +62,11 @@ insert into public.rag_documents (name, title, body, source) values
  'FitAssist SPEC 3 and 4'),
 
 ('workout-screen', 'How a workout works',
- 'A workout shows one set per screen. Reps start at the top of the target range (8-10 shows 10) and can be changed; holds (like Plank or Superman Hold) count down. After each set there is a rest timer, usually 30 seconds; each routine has its own rest time (+10 s or Skip). There is no skip-exercise button. The order of exercises can be changed for that day only. Workout Complete shows calories burned, minutes, body weight and MET.',
+ 'A workout shows one set per screen. Reps start at the top of the target range (8-10 shows 10) and can be changed; holds count down. After each set there is a rest timer; each routine has its own rest time (+10 s or Skip). There is no skip-exercise button. The order of exercises can be changed for that day only. Workout Complete shows calories burned, minutes, body weight and MET.',
  'FitAssist SPEC 4'),
 
 ('dumbbells', 'Dumbbells',
- 'The weight shown is always the weight of one dumbbell. Each dumbbell exercise uses 1 dumbbell (for example Goblet Squat, Single-Arm Row, Concentration Curl) or 2. Only the user''s own dumbbells can be picked; last time''s weight is chosen first. With adjustable dumbbells only the plates count, not the handle: one dumbbell = 2 x the plates on one end.',
+ 'The weight shown is always the weight of one dumbbell. Each dumbbell exercise uses 1 dumbbell or 2. Only the user''s own dumbbells can be picked; last time''s weight is chosen first. With adjustable dumbbells only the plates count, not the handle: one dumbbell = 2 x the plates on one end.',
  'FitAssist SPEC 4'),
 
 ('pain-areas', 'Pain areas and exercise changes',
@@ -88,12 +90,12 @@ insert into public.rag_documents (name, title, body, source) values
  'FitAssist SPEC 5'),
 
 ('recommended-meals', 'Recommended meals',
- 'Recommended meals (ulam, meal ideas) are dishes made by the admin from FNRI foods. A meal is left out if it has any of your allergies (Contains or May contain) or a food you avoid, or if one serving is more than your calories left today. On the Meals card the nutrient you are furthest behind on today (protein, carbs or fat, eaten divided by target) picks the meals with the most of it. For now there are 8 meals, each 1 serving = 100 g until the dietitian gives real serving sizes.',
+ 'Recommended meals (ulam, meal ideas) are dishes made by the admin from FNRI foods. A meal is left out if it has any of your allergies (Contains or May contain) or a food you avoid, or if one serving is more than your calories left today. On the Meals card the nutrient you are furthest behind on today (protein, carbs or fat, eaten divided by target) picks the meals with the most of it.',
  'FitAssist SPEC 5'),
 
 ('reports', 'Reports and averages',
  'The Reports tab shows a week (Sunday to Saturday) or a month: workouts, calories burned, minutes, food eaten and average protein, carbs and fat per day. Averages count only days with food logged, so empty days do not pull them down. Export PDF Report makes a PDF of the last 7 or 30 days.',
  'FitAssist SPEC 7')
 
-on conflict (name) do update
-  set title = excluded.title, body = excluded.body, source = excluded.source;
+) as v (name, title, body, source)
+where not exists (select 1 from public.rag_documents);

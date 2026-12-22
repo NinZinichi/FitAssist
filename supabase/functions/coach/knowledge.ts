@@ -10,5 +10,10 @@ export async function findKnowledge(db: SupabaseClient, question: string): Promi
     return [];
   }
   // The note's source stays in the table for the team; the coach does not name it to users.
-  return data.map((n: { title: string; body: string }) => `- ${n.title}: ${n.body}`);
+  return data.map((n: { title: string; body: string }) => `<note title="${plain(n.title)}">\n${plain(n.body)}\n</note>`);
+}
+
+/** A note cannot end itself early or open another part: it has no "<" or ">" of its own. */
+function plain(text: string): string {
+  return text.replaceAll("<", "less than ").replaceAll(">", "more than ").replaceAll('"', "'");
 }

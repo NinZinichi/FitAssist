@@ -6,6 +6,8 @@ import 'auth/admin_login_screen.dart';
 import 'auth/admin_password_screens.dart';
 import 'dishes/dish_page.dart';
 import 'dishes/dishes_page.dart';
+import 'documents/note_page.dart';
+import 'documents/notes_page.dart';
 import 'foods/food_page.dart';
 import 'foods/foods_page.dart';
 import 'shell/admin_shell.dart';
@@ -42,6 +44,10 @@ abstract final class AdminRoutes {
   static String exercise(Object id) => '/workouts/exercises/$id';
   static const newRoutine = '/workouts/routines/new';
   static String routine(Object id) => '/workouts/routines/$id';
+
+  /// The form of a note of the AI coach.
+  static const newNote = '/documents/new';
+  static String note(Object id) => '/documents/$id';
 
   /// The id in an address; -1 (nothing has it) when it is not a number.
   static int idOf(GoRouterState state) =>
@@ -140,6 +146,7 @@ GoRouter buildAdminRouter(AuthRepository auth) {
                   AdminPage.foods => const FoodsPage(),
                   AdminPage.dishes => const DishesPage(),
                   AdminPage.workouts => const WorkoutsPage(),
+                  AdminPage.documents => const NotesPage(),
                   _ => ComingSoonPage(page: page),
                 },
               ),
@@ -190,6 +197,8 @@ GoRouter buildAdminRouter(AuthRepository auth) {
             (AdminRoutes.exercise(':id'), (id) => ExercisePage(id: id)),
             (AdminRoutes.newRoutine, (_) => const RoutinePage()),
             (AdminRoutes.routine(':id'), (id) => RoutinePage(id: id)),
+            (AdminRoutes.newNote, (_) => const NotePage()),
+            (AdminRoutes.note(':id'), (id) => NotePage(id: id)),
           ])
             GoRoute(
               path: path,

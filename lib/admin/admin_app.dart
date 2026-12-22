@@ -20,6 +20,8 @@ import 'auth/admin_pin_gate.dart';
 import 'auth/browser_clock.dart';
 import 'dishes/admin_dishes_repository.dart';
 import 'dishes/supabase_admin_dishes_repository.dart';
+import 'documents/admin_notes_repository.dart';
+import 'documents/supabase_admin_notes_repository.dart';
 import 'foods/admin_foods_repository.dart';
 import 'foods/supabase_admin_foods_repository.dart';
 import 'users/admin_users_repository.dart';
@@ -51,6 +53,9 @@ void startAdmin(SupabaseClient client) {
         ),
         adminWorkoutsRepositoryProvider.overrideWithValue(
           SupabaseAdminWorkoutsRepository(client),
+        ),
+        adminNotesRepositoryProvider.overrideWithValue(
+          SupabaseAdminNotesRepository(client),
         ),
       ],
       child: AdminStart(auth: auth, pin: pin, check: auth.checkSavedSignIn),
