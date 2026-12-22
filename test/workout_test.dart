@@ -884,7 +884,7 @@ void main() {
         ...TestRoutines.squat.toJson(),
         'name': 'TEST Bridge',
         'replaces': 'TEST Squat',
-        'pain_areas': ['Knee', 'Hip'],
+        'pain_areas': ['Knee', 'Back'],
       });
       final repo = FakeWorkoutRepository(
         program: WorkoutProgram(
@@ -902,9 +902,6 @@ void main() {
               dayNumber: 1,
               restSeconds: 45,
               lines: [line],
-              leftOut: const [
-                LeftOut('TEST Lunge', ['Knee']),
-              ],
             ),
           ],
         ),
@@ -919,11 +916,7 @@ void main() {
       await tapKey(tester, const Key('view-program'));
       await tapKey(tester, const Key('program-start-1'));
       expect(find.text('45 s rest'), findsOneWidget);
-      expect(find.text('Changed for your knee and hip pain'), findsOneWidget);
-      expect(
-        find.text('Left out for your knee pain: TEST Lunge'),
-        findsOneWidget,
-      );
+      expect(find.text('Changed for your knee and back pain'), findsOneWidget);
       await tapNow(tester, const Key('preview-start'));
       await pumpShort(tester);
       expect(find.byKey(const Key('changed-note')), findsOneWidget);

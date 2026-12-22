@@ -36,13 +36,13 @@ begin
   execute 'set local role authenticated';
 
   perform public.save_onboarding('male', adult, 170, 70.0, 1.55, 'beginner', 'bodyweight', '{}'::numeric[],
-    4, 'fat_loss', array['knee', 'hip'], array['eggs'],
+    4, 'fat_loss', array['knee', 'waist'], array['eggs'],
     jsonb_build_array(jsonb_build_object('name', 'Sesame', 'food_ids', jsonb_build_array(f1, f2))));
 
   select string_agg(pain_area, ',' order by pain_area) into msg from public.user_pain_areas where user_id = ua;
   execute 'reset role';
   insert into test_results(test, pass, note) values ('Sign-up save still saves pain areas (now through save_conditions)',
-    msg = 'hip,knee', msg);
+    msg = 'knee,waist', msg);
   execute 'set local role authenticated';
 
   -- Edit: new pain areas, new allergies, the typed allergy gets other foods.
@@ -173,12 +173,12 @@ begin
   -- ---------- other users ----------
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
-  perform public.save_conditions(array['hip'], array['soy_gluten'], '[]'::jsonb);
+  perform public.save_conditions(array['waist'], array['soy_gluten'], '[]'::jsonb);
   execute 'reset role';
   select string_agg(pain_area, ',') into msg from public.user_pain_areas where user_id = ua;
-  select count(*) into n from public.user_pain_areas where user_id = ub and pain_area = 'hip';
+  select count(*) into n from public.user_pain_areas where user_id = ub and pain_area = 'waist';
   insert into test_results(test, pass, note) values ('save_conditions only changes the caller''s own rows',
-    msg = 'knee' and n = 1, 'A: ' || coalesce(msg, 'none') || ', B hip: ' || n);
+    msg = 'knee' and n = 1, 'A: ' || coalesce(msg, 'none') || ', B waist: ' || n);
 
   execute 'set local role authenticated';
   update public.profiles set first_name = 'HACKED' where id = ua;

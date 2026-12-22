@@ -290,25 +290,6 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                           },
                         ),
                       ),
-                      if (r.leftOut.isNotEmpty)
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(24, 10, 20, 8),
-                          sliver: SliverList.list(
-                            children: [
-                              for (final x in r.leftOut)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 4),
-                                  child: Text(
-                                    x.note,
-                                    style: const TextStyle(
-                                      color: AppColors.textMuted,
-                                      fontSize: 12.5,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
                     ],
                   ),
                 ),

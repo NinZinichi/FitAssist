@@ -139,7 +139,7 @@ void main() {
       await tapKey(tester, 'save-exercise');
       expect(find.text('Enter a name'), findsOneWidget);
       await type(tester, 'exercise-name', ' TEST Jump ');
-      await tapKey(tester, 'safety-hip-1');
+      await tapKey(tester, 'safety-waist-1');
       await tapKey(tester, 'safety-shoulder-3');
       await tapKey(tester, 'safety-knee-2');
       await tapKey(tester, 'save-exercise');
@@ -165,11 +165,11 @@ void main() {
       expect(s.dumbbells, isNull);
       expect(
         [for (final r in s.rules) '${r.area} ${r.action.name}'],
-        ['knee replace', 'shoulder remove', 'hip allow'],
+        ['shoulder remove', 'waist allow', 'knee replace'],
       );
-      expect(s.rules.first.replacementId, 4);
-      expect(s.rules.first.target!.min, 12);
-      expect(s.rules.first.target!.max, 15);
+      expect(s.rules.last.replacementId, 4);
+      expect(s.rules.last.target!.min, 12);
+      expect(s.rules.last.target!.max, 15);
       expect(find.text('TEST Jump was added.'), findsOneWidget);
     });
 

@@ -112,24 +112,6 @@ class RoutineLine {
   );
 }
 
-/// An exercise the safety filter took out of the user's routine.
-class LeftOut {
-  const LeftOut(this.name, this.painAreas);
-  final String name;
-  final List<String> painAreas;
-
-  /// "Left out for your knee pain: Jump Squat".
-  String get note =>
-      'Left out for your ${RoutineLine.painText(painAreas)}: $name';
-
-  Map<String, Object?> toJson() => {'name': name, 'pain_areas': painAreas};
-
-  factory LeftOut.fromJson(Map<String, Object?> j) => LeftOut(
-    j['name'] as String,
-    [for (final a in (j['pain_areas'] as List? ?? const [])) '$a'],
-  );
-}
-
 /// One coach's routine (one "day" of a level + equipment).
 class Routine {
   const Routine({
@@ -140,7 +122,6 @@ class Routine {
     this.title,
     this.restSeconds = 30,
     required this.lines,
-    this.leftOut = const [],
   });
 
   final int id;
@@ -154,9 +135,9 @@ class Routine {
   /// Rest between sets (set by the admin since 3.5).
   final int restSeconds;
 
-  /// The exercises as this user does them (after the safety filter).
+  /// The exercises as this user does them (after the safety filter). The
+  /// ones it removed are simply not there; no note says so (Allen, tweak 5).
   final List<RoutineLine> lines;
-  final List<LeftOut> leftOut;
 
   String get name => 'Routine $dayNumber';
   int get totalSets => lines.fold(0, (sum, l) => sum + l.sets);
@@ -176,7 +157,6 @@ class Routine {
     'title': title,
     'rest_seconds': restSeconds,
     'lines': [for (final l in lines) l.toJson()],
-    'left_out': [for (final l in leftOut) l.toJson()],
   };
 
   /// From the phone's own copy ("level") or the database ("fitness_level").
@@ -190,10 +170,6 @@ class Routine {
     lines: [
       for (final l in (j['lines'] as List))
         RoutineLine.fromJson((l as Map).cast<String, Object?>()),
-    ],
-    leftOut: [
-      for (final l in (j['left_out'] as List? ?? const []))
-        LeftOut.fromJson((l as Map).cast<String, Object?>()),
     ],
   );
 }

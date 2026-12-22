@@ -189,7 +189,7 @@ class WorkoutsPage extends ConsumerWidget {
 
 String shownText(bool shown) => shown ? 'Shown to users' : 'Not shown yet';
 
-/// "Not set", "2 of 7 set".
+/// "Not set", "2 of 8 set".
 String safetyText(int rules) =>
     rules == 0 ? 'Not set' : '$rules of ${PainAreas.all.length} set';
 

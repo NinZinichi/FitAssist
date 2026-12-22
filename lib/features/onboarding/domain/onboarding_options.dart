@@ -101,13 +101,14 @@ abstract final class Goals {
 /// Same list as the database table pain_areas. No "Other" (SPEC section 3).
 abstract final class PainAreas {
   static const all = [
-    Choice('knee', 'Knee'),
-    Choice('lower_back', 'Lower back'),
+    Choice('chest', 'Chest'),
+    Choice('back', 'Back'),
+    Choice('arms', 'Arms'),
+    Choice('legs', 'Legs'),
+    Choice('neck', 'Neck'),
     Choice('shoulder', 'Shoulder'),
-    Choice('wrist_elbow', 'Wrist / Elbow'),
-    Choice('neck_upper_back', 'Neck / Upper back'),
-    Choice('ankle_foot', 'Ankle / Foot'),
-    Choice('hip', 'Hip'),
+    Choice('waist', 'Waist'),
+    Choice('knee', 'Knee'),
   ];
 }
 

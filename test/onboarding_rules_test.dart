@@ -107,15 +107,21 @@ void main() {
       ]);
     });
 
+    test('a saved draft drops a pain area that is no longer listed', () {
+      final d = SignUpDraft()..painAreas = {'knee', 'lower_back'};
+      expect(SignUpDraft.fromJson(d.toJson()).painAreas, {'knee'});
+    });
+
     test('pain area and allergy codes match the database lists', () {
       expect(PainAreas.all.map((p) => p.value), [
-        'knee',
-        'lower_back',
+        'chest',
+        'back',
+        'arms',
+        'legs',
+        'neck',
         'shoulder',
-        'wrist_elbow',
-        'neck_upper_back',
-        'ankle_foot',
-        'hip',
+        'waist',
+        'knee',
       ]);
       expect(Allergens.all.map((a) => a.value), [
         'seafood',

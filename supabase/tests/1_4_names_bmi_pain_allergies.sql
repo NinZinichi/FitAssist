@@ -69,7 +69,7 @@ begin
 
   select count(*) into n from public.pain_areas;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('User can read the 7 pain areas', n = 7, n || ' found');
+  insert into test_results(test, pass, note) values ('User can read the 8 pain areas', n = 8, n || ' found');
   execute 'set local role authenticated';
 
   select count(*) into n from public.allergens;
@@ -87,7 +87,7 @@ begin
   execute 'set local role authenticated';
 
   begin
-    insert into public.user_pain_areas(user_id, pain_area) values (ua, 'knee'), (ua, 'hip');
+    insert into public.user_pain_areas(user_id, pain_area) values (ua, 'knee'), (ua, 'back');
     ok := true; msg := 'saved 2';
   exception when others then ok := false; msg := sqlerrm;
   end;

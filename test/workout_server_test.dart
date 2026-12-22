@@ -35,7 +35,7 @@ void main() {
         'left_out': [
           {
             'name': 'TEST Lunge',
-            'pain_areas': ['Knee', 'Hip'],
+            'pain_areas': ['Knee', 'Back'],
           },
         ],
         'equipment': 'dumbbells',
@@ -84,10 +84,8 @@ void main() {
     final r = p.routines.single;
     expect((r.level, r.restSeconds), ('intermediate', 45));
     expect(r.lines.single.changedNote, 'Changed for your knee pain');
-    expect(
-      r.leftOut.single.note,
-      'Left out for your knee and hip pain: TEST Lunge',
-    );
+    // Removed by the safety filter: not in the list, and no note.
+    expect(r.lines.map((l) => l.name), ['TEST Bridge']);
   });
 
   test('Which picture and credit an exercise shows', () async {

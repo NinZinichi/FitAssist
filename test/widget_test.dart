@@ -282,9 +282,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(box('pain-knee').value, isFalse);
       expect(box('pain-knee').onChanged, isNull); // grayed out
-      await tapKey(tester, const Key('pain-hip'));
+      await tapKey(tester, const Key('pain-waist'));
       await tester.pumpAndSettle();
-      expect(box('pain-hip').value, isFalse); // can't be clicked
+      expect(box('pain-waist').value, isFalse); // can't be clicked
 
       await tapKey(tester, const Key('pain-none'));
       await tester.pumpAndSettle();

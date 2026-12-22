@@ -303,7 +303,12 @@ class SignUpDraft {
         Plate.fromJson((p as Map).cast<String, Object?>()),
     ];
     d.daysPerWeek = (j['days'] as num?)?.toInt();
-    d.painAreas = {...(j['pain'] as List? ?? const []).cast<String>()};
+    // Only areas still on the list (an older draft may have a removed one).
+    final pains = (j['pain'] as List? ?? const []).toSet();
+    d.painAreas = {
+      for (final p in PainAreas.all)
+        if (pains.contains(p.value)) p.value,
+    };
     d.noPain = j['noPain'] == true;
     d.allergens = {...(j['allergens'] as List? ?? const []).cast<String>()};
     d.othersOn = j['othersOn'] == true;

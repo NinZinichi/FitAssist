@@ -37,7 +37,7 @@ begin
   execute 'set local role authenticated';
 
   perform public.save_onboarding('male', adult, 170.2, 70.0, 1.55, 'beginner', 'dumbbells', array[2, 5, 10]::numeric[],
-    4, 'fat_loss', array['knee', 'hip'], array['eggs', 'dairy'],
+    4, 'fat_loss', array['knee', 'waist'], array['eggs', 'dairy'],
     jsonb_build_array(jsonb_build_object('name', ' Sesame ', 'food_ids', jsonb_build_array(f1, f2, f1))));
 
   select * into r from public.profiles where id = ua;
@@ -56,7 +56,7 @@ begin
 
   select string_agg(pain_area, ',' order by pain_area) into msg from public.user_pain_areas where user_id = ua;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('Pain areas saved', msg = 'hip,knee', msg);
+  insert into test_results(test, pass, note) values ('Pain areas saved', msg = 'knee,waist', msg);
   execute 'set local role authenticated';
 
   select string_agg(coalesce(allergen, 'other:' || other_name), ',' order by coalesce(allergen, 'other:' || other_name)) into msg

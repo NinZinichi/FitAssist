@@ -89,7 +89,7 @@ begin
   insert into test_results(test, pass, note) values ('No dumbbell exercise in a bodyweight routine', n = 0, n || ' found');
 
   select count(*) into n from public.pain_rules;
-  insert into test_results(test, pass, note) values ('Pain rules are empty (pending from our team)', n = 0, n || ' rows');
+  insert into test_results(test, pass, note) values ('Safety filter: 2,983 rules (t5_pain_rules checks them)', n = 2983, n || ' rows');
 
   -- ---------- setup ----------
   insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
@@ -130,7 +130,7 @@ begin
   execute 'set local role authenticated';
 
   begin
-    insert into public.pain_rules (exercise_id, pain_area, action) values (pike, 'shoulder', 'remove');
+    insert into public.pain_rules (exercise_id, pain_area, action) values (pike, 'chest', 'remove');
     ok := false; msg := 'was accepted';
   exception when others then ok := true; msg := sqlerrm;
   end;
@@ -185,7 +185,7 @@ begin
   begin
     insert into public.pain_rules (exercise_id, pain_area, action, replacement_exercise_id, target_min, target_max, unit)
       values (ex1, 'knee', 'replace', ex2, 12, 12, 'reps');
-    insert into public.pain_rules (exercise_id, pain_area, action) values (ex1, 'hip', 'remove');
+    insert into public.pain_rules (exercise_id, pain_area, action) values (ex1, 'waist', 'remove');
     ok := true; msg := 'saved replace + remove';
   exception when others then ok := false; msg := sqlerrm;
   end;
@@ -203,7 +203,7 @@ begin
   execute 'set local role authenticated';
 
   begin
-    insert into public.pain_rules (exercise_id, pain_area, action, replacement_exercise_id) values (ex1, 'wrist_elbow', 'remove', ex2);
+    insert into public.pain_rules (exercise_id, pain_area, action, replacement_exercise_id) values (ex1, 'arms', 'remove', ex2);
     ok := false; msg := 'was accepted';
   exception when others then ok := true; msg := sqlerrm;
   end;
@@ -252,7 +252,7 @@ begin
   delete from auth.users where id in (ua, adm);
   select (select count(*) from auth.users where email like 'test-%@fitassist.test')
        + (select count(*) from public.exercises where name like 'TEST%')
-       + (select count(*) from public.pain_rules) into n;
+       + (select abs(count(*) - 2983) from public.pain_rules) into n;
   insert into test_results(test, pass, note) values ('Pretend users and TEST data cleaned up', n = 0, n || ' left');
 end;
 $$;

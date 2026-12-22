@@ -69,7 +69,7 @@ begin
     and not exists (select 1 from public.admin_list_exercises(p_limit => 100) x where x.added_by_name <> 'admin'), n || ' / ' || m);
   select max(total) into n from public.admin_list_exercises(p_equipment => 'bodyweight');
   select max(total) into m from public.admin_list_exercises(p_equipment => '1');
-  select count(*) into r from public.admin_list_exercises('squat goblet', p_equipment => '1', p_muscle => 'Legs', p_used => true, p_safety => false);
+  select count(*) into r from public.admin_list_exercises('squat goblet', p_equipment => '1', p_muscle => 'Legs', p_used => true, p_safety => true);
   insert into test_results(test, pass, note) values ('Exercise filters: 337 bodyweight, 105 with 1 dumbbell; search + 4 filters together',
     n = 337 and m = 105 and r.count = 1, n || ' / ' || m || ' / ' || r.count);
 
@@ -90,7 +90,7 @@ begin
   -- the safety filter
   perform public.admin_save_exercise(e1, r.updated_at, 'TEST Jump', null, jsonb_build_array(
     jsonb_build_object('pain_area', 'knee', 'action', 'replace', 'replacement_exercise_id', e2, 'target_min', 12, 'target_max', 12, 'unit', 'reps'),
-    jsonb_build_object('pain_area', 'hip', 'action', 'remove'),
+    jsonb_build_object('pain_area', 'waist', 'action', 'remove'),
     jsonb_build_object('pain_area', 'shoulder', 'action', 'allow')));
   ls := public.admin_exercise_details(e1);
   insert into test_results(test, pass, note) values ('Safety filter saved with the exercise: replace, remove, allow',
@@ -200,12 +200,12 @@ begin
     and prog #>> '{routines,1,lines,0,sets}' = '2' and prog #>> '{routines,1,lines,0,per_side}' is null
     and prog #>> '{routines,1,lines,0,replaces}' = 'TEST Jump' and prog #> '{routines,1,lines,0,pain_areas}' = '["Knee"]',
     prog #>> '{routines,1,lines,0,name}');
-  insert into public.user_pain_areas (user_id, pain_area) values (ua, 'hip');
+  insert into public.user_pain_areas (user_id, pain_area) values (ua, 'waist');
   prog := public.my_program();
   insert into test_results(test, pass, note) values ('Two pain areas: the strictest (Remove) wins, and it is listed as left out',
     jsonb_array_length(prog #> '{routines,1,lines}') = 1 and prog #>> '{routines,1,left_out,0,name}' = 'TEST Jump'
-    and prog #> '{routines,1,left_out,0,pain_areas}' = '["Hip"]', prog #>> '{routines,1,left_out}');
-  delete from public.user_pain_areas where user_id = ua and pain_area = 'hip';
+    and prog #> '{routines,1,left_out,0,pain_areas}' = '["Waist"]', prog #>> '{routines,1,left_out}');
+  delete from public.user_pain_areas where user_id = ua and pain_area = 'waist';
 
   -- the replacement is itself not safe
   execute 'reset role';
