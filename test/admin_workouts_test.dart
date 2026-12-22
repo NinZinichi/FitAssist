@@ -104,6 +104,7 @@ void main() {
       expect(find.text('Not set'), findsWidgets);
       await choose(tester, 'filter-safety', 'Arms');
       expect(b.workouts.lastExercises!.filters, {'safety': 'arms'});
+      expect(find.text('Safety filter: Arms'), findsOneWidget);
       expect(shown(tester, 'workout-count'), '1 exercise');
     });
 

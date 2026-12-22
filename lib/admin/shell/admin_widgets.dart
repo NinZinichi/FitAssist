@@ -79,8 +79,8 @@ class AdminFilter extends StatelessWidget {
   final ValueChanged<String?> onChanged;
 
   /// A long choice is cut with "…" so the pill fits a phone-size window.
-  static Widget _label(String text) => ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: 230),
+  static Widget _label(String text, {double max = 230}) => ConstrainedBox(
+    constraints: BoxConstraints(maxWidth: max),
     child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
   );
 
@@ -111,6 +111,14 @@ class AdminFilter extends StatelessWidget {
             DropdownMenuItem(value: null, child: _label('$name: All')),
             for (final (code, label) in choices)
               DropdownMenuItem(value: code, child: _label(label)),
+          ],
+          // The closed button keeps the filter's name: "Safety filter: Arms".
+          selectedItemBuilder: (_) => [
+            for (final label in ['All', for (final c in choices) c.$2])
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: _label('$name: $label', max: 260),
+              ),
           ],
           onChanged: onChanged,
         ),
