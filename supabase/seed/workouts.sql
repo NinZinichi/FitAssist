@@ -12,6 +12,16 @@
 
 begin;
 
+-- Since tweak 1 (2026-12-22) 40 of these exercises have the dataset's names; this file would add the old ones again.
+-- On a new, empty database: load this file first, then exercises.sql.
+do $$
+begin
+  if exists (select 1 from public.exercises where dataset_id is not null) then
+    raise exception 'Stopped, nothing changed: the exercise dataset is already loaded';
+  end if;
+end;
+$$;
+
 -- ---------- exercises ----------
 insert into public.exercises (name, uses_dumbbell, dumbbell_count) values
   -- bodyweight (33)

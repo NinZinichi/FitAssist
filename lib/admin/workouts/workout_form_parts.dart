@@ -101,6 +101,7 @@ class FormDropdown<T> extends StatelessWidget {
     required this.onChanged,
     this.hint = '',
     this.wrong = false,
+    this.fill = false,
   });
 
   final T? value;
@@ -110,6 +111,9 @@ class FormDropdown<T> extends StatelessWidget {
   /// Shown while nothing is chosen; red when [wrong].
   final String hint;
   final bool wrong;
+
+  /// As wide as there is room; a long choice is cut with "…".
+  final bool fill;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -123,6 +127,7 @@ class FormDropdown<T> extends StatelessWidget {
       child: DropdownButton<T>(
         value: value,
         isDense: true,
+        isExpanded: fill,
         focusColor: Colors.transparent,
         borderRadius: BorderRadius.circular(16),
         dropdownColor: AppColors.cardGradient.colors.first,
@@ -141,7 +146,10 @@ class FormDropdown<T> extends StatelessWidget {
         ),
         items: [
           for (final (v, label) in choices)
-            DropdownMenuItem(value: v, child: Text(label)),
+            DropdownMenuItem(
+              value: v,
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
         ],
         onChanged: onChanged,
       ),

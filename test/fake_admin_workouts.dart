@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
 import 'package:fitassist/admin/workouts/admin_workouts_repository.dart';
 import 'package:fitassist/features/auth/domain/auth_repository.dart';
 
@@ -8,11 +12,14 @@ class FakeAdminWorkouts implements AdminWorkoutsRepository {
     _exercise(2, 'TEST Plank', muscles: ['Abs'], addedBy: 'Ana Cruz'),
     _exercise(3, 'TEST Curl', dumbbells: 2, muscles: ['Biceps'], routines: 1),
     _exercise(4, 'TEST Bridge', addedBy: null),
+    _exercise(5, 'TEST Pulldown', equipment: 'cable', bodyPart: 'back'),
   ];
 
   static AdminExercise _exercise(
     int id,
     String name, {
+    String? equipment,
+    String? bodyPart,
     int? dumbbells,
     List<String> muscles = const [],
     int routines = 0,
@@ -21,6 +28,8 @@ class FakeAdminWorkouts implements AdminWorkoutsRepository {
   }) => AdminExercise(
     id: id,
     name: name,
+    equipment: equipment ?? (dumbbells == null ? 'bodyweight' : 'dumbbell'),
+    bodyPart: bodyPart,
     dumbbells: dumbbells,
     muscles: muscles,
     routineCount: routines,
@@ -94,7 +103,11 @@ class FakeAdminWorkouts implements AdminWorkoutsRepository {
     return _page([
       for (final x in exercises_)
         if (_named(x.name, q) &&
-            (e == null || '${x.dumbbells ?? 'bodyweight'}' == e) &&
+            (e == null ||
+                e == x.equipment ||
+                e == '${x.dumbbells}' ||
+                (e == 'no_dumbbell' && x.dumbbells == null)) &&
+            (q.filters['body'] == null || q.filters['body'] == x.bodyPart) &&
             (q.yes('used') == null || q.yes('used') == x.routineCount > 0))
           x,
     ], q);
@@ -111,6 +124,13 @@ class FakeAdminWorkouts implements AdminWorkoutsRepository {
             routines: [if (id == 1) routines_[0], if (id == 3) routines_[1]],
             replacementFor: replacementFor,
             rules: rules[id] ?? const [],
+            otherMuscles: [
+              if (id == 5) ...['biceps', 'delts'],
+            ],
+            steps: [
+              if (id == 5) ...['Sit down.', 'Pull the bar.'],
+            ],
+            picture: id == 5 ? 'videos/5.gif' : null,
           );
   }
 
@@ -125,6 +145,19 @@ class FakeAdminWorkouts implements AdminWorkoutsRepository {
     _act();
     deleted.add(id);
     exercises_.removeWhere((e) => e.id == id);
+  }
+
+  bool pictureWorks = true;
+  final picturesAsked = <String>[];
+
+  @override
+  Future<Uint8List> picture(String path) async {
+    picturesAsked.add(path);
+    if (!pictureWorks) throw const AuthFailure(AuthMessages.noInternet);
+    // One see-through dot.
+    return base64Decode(
+      'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+    );
   }
 
   @override
@@ -147,6 +180,7 @@ class FakeAdminWorkouts implements AdminWorkoutsRepository {
     RoutineItem item(AdminExercise e, Target t) => RoutineItem(
       exerciseId: e.id,
       name: e.name,
+      equipment: e.equipment,
       dumbbells: e.dumbbells,
       muscle: e.muscles.first,
       sets: 3,

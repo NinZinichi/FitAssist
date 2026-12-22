@@ -299,8 +299,9 @@ begin
 
   select count(*) filter (where dumbbell_count = 1), count(*) filter (where dumbbell_count = 2),
          count(*) filter (where uses_dumbbell <> (dumbbell_count is not null))
-    into n, plan, pd from public.exercises;
-  insert into test_results(test, pass, note) values ('Exercises: 8 use 1 dumbbell, 13 use 2, bodyweight none',
+    into n, plan, pd from public.exercises
+    where id in (select exercise_id from public.routine_exercises);
+  insert into test_results(test, pass, note) values ('The coach''s exercises: 8 use 1 dumbbell, 13 use 2, bodyweight none',
     n = 8 and plan = 13 and pd = 0, n || ' / ' || plan || ' / ' || pd || ' wrong');
 
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);

@@ -22,12 +22,20 @@ import 'workouts_page.dart' show shownText;
 
 /// One exercise of the routine while it is being typed.
 class _Item {
-  _Item(this.id, this.name, this.dumbbells, {this.muscle, int? sets, Target? t})
-    : sets = TextEditingController(text: sets == null ? '' : '$sets'),
-      target = TargetForm(t);
+  _Item(
+    this.id,
+    this.name,
+    this.equipment,
+    this.dumbbells, {
+    this.muscle,
+    int? sets,
+    Target? t,
+  }) : sets = TextEditingController(text: sets == null ? '' : '$sets'),
+       target = TargetForm(t);
 
   final int id;
   final String name;
+  final String equipment;
   final int? dumbbells;
   String? muscle;
   final TextEditingController sets;
@@ -40,6 +48,7 @@ class _Item {
   RoutineItem get value => RoutineItem(
     exerciseId: id,
     name: name,
+    equipment: equipment,
     dumbbells: dumbbells,
     muscle: muscle!,
     sets: wholeNumber(sets)!,
@@ -146,6 +155,7 @@ class _RoutinePageState extends ConsumerState<RoutinePage> {
               _Item(
                 i.exerciseId,
                 i.name,
+                i.equipment,
                 i.dumbbells,
                 muscle: i.muscle,
                 sets: i.sets,
@@ -226,7 +236,15 @@ class _RoutinePageState extends ConsumerState<RoutinePage> {
   // ---------- the exercises ----------
 
   void _add(AdminExercise e) {
-    _items.add(_Item(e.id, e.name, e.dumbbells, muscle: e.muscles.firstOrNull));
+    _items.add(
+      _Item(
+        e.id,
+        e.name,
+        e.equipment,
+        e.dumbbells,
+        muscle: e.muscles.firstOrNull,
+      ),
+    );
     _edited();
   }
 
@@ -420,7 +438,7 @@ class _RoutinePageState extends ConsumerState<RoutinePage> {
     if (_items.length < RoutinePage.maxItems)
       ExerciseSearch(
         name: 'exercise',
-        bodyweightOnly: _equipment == Equipments.bodyweight,
+        noDumbbell: _equipment == Equipments.bodyweight,
         without: {for (final i in _items) i.id},
         onPick: _add,
       )
@@ -454,7 +472,7 @@ class _RoutinePageState extends ConsumerState<RoutinePage> {
             Expanded(
               child: AdminNames(
                 '${n + 1}. ${i.name}',
-                dumbbellsText(i.dumbbells),
+                equipmentText(i.equipment, i.dumbbells),
               ),
             ),
             IconButton(

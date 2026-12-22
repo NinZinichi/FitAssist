@@ -18,7 +18,7 @@ class ExerciseSearch extends ConsumerStatefulWidget {
     super.key,
     required this.name,
     required this.onPick,
-    required this.bodyweightOnly,
+    required this.noDumbbell,
     this.without = const {},
     this.hint = 'Search an exercise to add',
   });
@@ -26,7 +26,9 @@ class ExerciseSearch extends ConsumerStatefulWidget {
   /// For the keys: "search-name", "pick-name-5".
   final String name;
   final ValueChanged<AdminExercise> onPick;
-  final bool bodyweightOnly;
+
+  /// For a bodyweight routine or exercise: everything but dumbbells.
+  final bool noDumbbell;
 
   /// Exercises that cannot be picked (already there).
   final Set<int> without;
@@ -41,7 +43,7 @@ class _ExerciseSearchState extends ConsumerState<ExerciseSearch> {
 
   final _box = TextEditingController();
   Timer? _typing;
-  List<AdminExercise>? _found;
+  PageOf<AdminExercise>? _found;
   String? _error;
   int _searchNo = 0;
 
@@ -57,7 +59,7 @@ class _ExerciseSearchState extends ConsumerState<ExerciseSearch> {
     _typing = Timer(const Duration(milliseconds: 350), _search);
   }
 
-  void _show(List<AdminExercise>? found, {String? error}) => setState(() {
+  void _show(PageOf<AdminExercise>? found, {String? error}) => setState(() {
     _found = found;
     _error = error;
   });
@@ -78,11 +80,11 @@ class _ExerciseSearchState extends ConsumerState<ExerciseSearch> {
             ListQuery(
               search: text,
               pageSize: 50,
-              filters: {if (widget.bodyweightOnly) 'equipment': 'bodyweight'},
+              filters: {if (widget.noDumbbell) 'equipment': 'no_dumbbell'},
             ),
           );
       if (!mounted || no != _searchNo) return;
-      _show(found.rows);
+      _show(found);
     } on AuthFailure catch (e) {
       if (!mounted || no != _searchNo) return;
       _show(null, error: e.message);
@@ -100,7 +102,14 @@ class _ExerciseSearchState extends ConsumerState<ExerciseSearch> {
 
   @override
   Widget build(BuildContext context) {
-    final found = _found?.where((e) => !widget.without.contains(e.id)).toList();
+    final all = _found;
+    final found = all?.rows
+        .where((e) => !widget.without.contains(e.id))
+        .toList();
+    // The ones on the server that are not shown here.
+    final more = all == null
+        ? 0
+        : all.total - (all.rows.length - found!.length) - _most;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -127,8 +136,8 @@ class _ExerciseSearchState extends ConsumerState<ExerciseSearch> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                widget.bodyweightOnly
-                    ? 'No other bodyweight exercise found.'
+                widget.noDumbbell
+                    ? 'No other exercise without dumbbells found.'
                     : 'No other exercise found.',
                 style: adminMuted,
               ),
@@ -146,16 +155,16 @@ class _ExerciseSearchState extends ConsumerState<ExerciseSearch> {
                     const SizedBox(width: 10),
                     Expanded(child: AdminNames(e.name, null)),
                     const SizedBox(width: 10),
-                    Text(dumbbellsText(e.dumbbells), style: adminMuted),
+                    Text(e.equipmentLabel, style: adminMuted),
                   ],
                 ),
               ),
             ),
-          if (found.length > _most)
+          if (more > 0)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Text(
-                '${found.length - _most} more. '
+                '$more more. '
                 'Type another word to narrow it down.',
                 style: adminMuted,
               ),

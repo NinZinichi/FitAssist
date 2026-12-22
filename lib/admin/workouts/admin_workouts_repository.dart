@@ -10,11 +10,48 @@ const muscleGroups = [
   'Legs', 'Calves', 'Back', 'Chest', 'Shoulders', 'Biceps', 'Triceps', 'Abs', //
 ];
 
-/// "Bodyweight", "1 dumbbell", "2 dumbbells".
-String dumbbellsText(int? count) => switch (count) {
-  null => 'Bodyweight',
+/// What an exercise can need besides dumbbells (same as the database).
+const otherEquipment = [
+  Equipments.bodyweight, 'assisted', 'band', 'barbell', 'bosu ball', //
+  'cable', 'elliptical machine', 'ez barbell', 'hammer', 'kettlebell',
+  'leverage machine', 'medicine ball', 'olympic barbell',
+  'resistance band', 'roller', 'rope', 'skierg machine', 'sled machine',
+  'smith machine', 'stability ball', 'stationary bike', 'stepmill machine',
+  'tire', 'trap bar', 'upper body ergometer', 'weighted', 'wheel roller',
+];
+
+/// Every equipment choice: its code ('1' and '2' = dumbbells) and label.
+final equipmentChoices = [
+  (Equipments.bodyweight, 'Bodyweight'),
+  ('1', '1 dumbbell'),
+  ('2', '2 dumbbells'),
+  for (final e in otherEquipment.skip(1)) (e, capital(e)),
+];
+
+const bodyParts = [
+  'back', 'cardio', 'chest', 'lower arms', 'lower legs', 'neck', //
+  'shoulders', 'upper arms', 'upper legs', 'waist',
+];
+
+const targetMuscles = [
+  'abductors', 'abs', 'adductors', 'biceps', 'calves', //
+  'cardiovascular system', 'delts', 'forearms', 'glutes', 'hamstrings',
+  'lats', 'levator scapulae', 'pectorals', 'quads', 'serratus anterior',
+  'spine', 'traps', 'triceps', 'upper back',
+];
+
+/// "smith machine" → "Smith machine".
+String capital(String s) => switch (s) {
+  'ez barbell' => 'EZ barbell',
+  '' => '',
+  _ => s[0].toUpperCase() + s.substring(1),
+};
+
+/// "Bodyweight", "Cable", "1 dumbbell", "2 dumbbells".
+String equipmentText(String equipment, int? dumbbells) => switch (dumbbells) {
+  null => capital(equipment),
   1 => '1 dumbbell',
-  _ => '$count dumbbells',
+  _ => '$dumbbells dumbbells',
 };
 
 /// How much of an exercise: "8–10 reps each leg", "30–45 seconds".
@@ -50,7 +87,10 @@ class AdminExercise {
   const AdminExercise({
     required this.id,
     required this.name,
+    this.equipment = Equipments.bodyweight,
     this.dumbbells,
+    this.bodyPart,
+    this.target,
     this.muscles = const [],
     this.routineCount = 0,
     this.ruleCount = 0,
@@ -61,8 +101,15 @@ class AdminExercise {
   final int id;
   final String name;
 
-  /// 1 or 2; null = bodyweight.
+  /// 'bodyweight', 'dumbbell', 'cable' …
+  final String equipment;
+
+  /// 1 or 2; null = not a dumbbell exercise.
   final int? dumbbells;
+
+  /// Null = not filled in.
+  final String? bodyPart;
+  final String? target;
 
   /// The groups it has in the routines that use it.
   final List<String> muscles;
@@ -76,6 +123,7 @@ class AdminExercise {
   /// saving, so another admin's change is never overwritten.
   final String version;
 
+  String get equipmentLabel => equipmentText(equipment, dumbbells);
   String get addedByText => _addedBy(addedBy);
 }
 
@@ -135,6 +183,9 @@ class ExerciseDetails {
     this.routines = const [],
     this.replacementFor = const [],
     this.rules = const [],
+    this.otherMuscles = const [],
+    this.steps = const [],
+    this.picture,
   });
 
   final AdminExercise exercise;
@@ -143,16 +194,35 @@ class ExerciseDetails {
   /// Exercises whose safety filter gives this one instead.
   final List<String> replacementFor;
   final List<SafetyRule> rules;
+  final List<String> otherMuscles;
+
+  /// How to do it; empty = no how-to yet.
+  final List<String> steps;
+
+  /// The GIF in the pictures folder; null = none.
+  final String? picture;
 }
 
 class ExerciseInput {
   const ExerciseInput({
     required this.name,
+    this.equipment = Equipments.bodyweight,
     this.dumbbells,
+    this.bodyPart,
+    this.target,
+    this.otherMuscles = const [],
+    this.steps = const [],
     required this.rules,
   });
   final String name;
+  final String equipment;
+
+  /// Only (and always) for equipment 'dumbbell'.
   final int? dumbbells;
+  final String? bodyPart;
+  final String? target;
+  final List<String> otherMuscles;
+  final List<String> steps;
   final List<SafetyRule> rules;
 }
 
@@ -190,6 +260,7 @@ class RoutineItem {
   const RoutineItem({
     required this.exerciseId,
     required this.name,
+    this.equipment = Equipments.bodyweight,
     this.dumbbells,
     required this.muscle,
     required this.sets,
@@ -198,6 +269,7 @@ class RoutineItem {
 
   final int exerciseId;
   final String name;
+  final String equipment;
   final int? dumbbells;
   final String muscle;
   final int sets;
@@ -304,7 +376,8 @@ class ListQuery {
 /// The Workouts page's server calls. Every method throws an AuthFailure
 /// with plain words when it fails.
 abstract class AdminWorkoutsRepository {
-  /// Filters: equipment ('bodyweight', '1', '2'), muscle, used, safety.
+  /// Filters: equipment (one of [equipmentChoices] or 'no_dumbbell'), body,
+  /// muscle, used, safety.
   Future<PageOf<AdminExercise>> exercises(ListQuery query);
 
   /// Null when it no longer exists.
@@ -313,6 +386,9 @@ abstract class AdminWorkoutsRepository {
   /// [old] null = a new one. Refused when someone else changed [old].
   Future<void> saveExercise(AdminExercise? old, ExerciseInput input);
   Future<void> deleteExercise(int id);
+
+  /// A picture or GIF of an exercise.
+  Future<Uint8List> picture(String path);
 
   /// Filters: level, equipment, shown.
   Future<PageOf<AdminRoutine>> routines(ListQuery query);

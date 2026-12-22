@@ -124,7 +124,7 @@ begin
     values ((select id from public.routines where fitness_level = 'beginner' and equipment = 'bodyweight'),
             now() - interval '40 minutes', now()) returning id into wlog;
   insert into public.workout_sets (workout_log_id, position, set_number, exercise_id, actual_value)
-    values (wlog, 1, 1, (select id from public.exercises where name = 'Bodyweight Squat'), 12);
+    values (wlog, 1, 1, (select id from public.exercises where name = 'Potty Squat'), 12);
   perform public.ensure_daily_target();
   perform public.coach_count_question();   -- AI coach question counter (2.9)
   perform public.coach_save_exchange(null, 'TEST chat', 'TEST question', 'TEST answer');   -- chat history (2.9b)

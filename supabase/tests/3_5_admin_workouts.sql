@@ -65,13 +65,13 @@ begin
   -- ================= EXERCISES =================
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
   select count(*), max(total) into n, m from public.admin_list_exercises(p_limit => 100);
-  insert into test_results(test, pass, note) values ('Exercise list: 54, all "Added by admin"', n = 54 and m = 54
+  insert into test_results(test, pass, note) values ('Exercise list: 1,338, all "Added by admin"', n = 100 and m = 1338
     and not exists (select 1 from public.admin_list_exercises(p_limit => 100) x where x.added_by_name <> 'admin'), n || ' / ' || m);
   select max(total) into n from public.admin_list_exercises(p_equipment => 'bodyweight');
   select max(total) into m from public.admin_list_exercises(p_equipment => '1');
   select count(*) into r from public.admin_list_exercises('squat goblet', p_equipment => '1', p_muscle => 'Legs', p_used => true, p_safety => false);
-  insert into test_results(test, pass, note) values ('Exercise filters: 33 bodyweight, 8 with 1 dumbbell; search + 4 filters together',
-    n = 33 and m = 8 and r.count = 1, n || ' / ' || m || ' / ' || r.count);
+  insert into test_results(test, pass, note) values ('Exercise filters: 337 bodyweight, 105 with 1 dumbbell; search + 4 filters together',
+    n = 337 and m = 105 and r.count = 1, n || ' / ' || m || ' / ' || r.count);
 
   e1 := public.admin_save_exercise(null, null, ' TEST Jump ', null, '[]');
   e2 := public.admin_save_exercise(null, null, 'TEST Bridge', null, '[]');

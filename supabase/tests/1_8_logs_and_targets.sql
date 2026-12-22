@@ -20,7 +20,7 @@ declare
   tfood bigint;
   rb    bigint;   -- beginner bodyweight routine
   rad1  bigint;   -- advanced dumbbells day 1
-  line1 bigint;   -- beginner bodyweight line 1 (Bodyweight Squat)
+  line1 bigint;   -- beginner bodyweight line 1 (Potty Squat)
   squat bigint;
   wa    bigint;   -- TEST A's workout
   wb    bigint;   -- TEST B's workout
@@ -36,7 +36,7 @@ begin
   select id into rb   from public.routines where fitness_level = 'beginner' and equipment = 'bodyweight' and day_number = 1;
   select id into rad1 from public.routines where fitness_level = 'advanced' and equipment = 'dumbbells' and day_number = 1;
   select id into line1 from public.routine_exercises where routine_id = rb and position = 1;
-  select id into squat from public.exercises where name = 'Bodyweight Squat';
+  select id into squat from public.exercises where name = 'Potty Squat';
 
   -- ---------- setup (like onboarding) ----------
   insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
@@ -256,13 +256,13 @@ begin
   select * into t from public.workout_sets where workout_log_id = wa;
   execute 'reset role';
   insert into test_results(test, pass, note) values ('Set saved with copies of the exercise name and target',
-    t.exercise_name = 'Bodyweight Squat' and t.target_min = 12 and t.target_max = 12 and t.unit = 'reps' and t.actual_value = 11,
+    t.exercise_name = 'Potty Squat' and t.target_min = 12 and t.target_max = 12 and t.unit = 'reps' and t.actual_value = 11,
     t.exercise_name || ': did ' || t.actual_value || ' of ' || t.target_min || ' ' || t.unit);
 
   update public.exercises set name = 'TEST renamed squat' where id = squat;
   select exercise_name into msg from public.workout_sets where workout_log_id = wa;
-  update public.exercises set name = 'Bodyweight Squat' where id = squat;   -- put it back
-  insert into test_results(test, pass, note) values ('Renaming an exercise later does not change old sets', msg = 'Bodyweight Squat', msg);
+  update public.exercises set name = 'Potty Squat' where id = squat;   -- put it back
+  insert into test_results(test, pass, note) values ('Renaming an exercise later does not change old sets', msg = 'Potty Squat', msg);
 
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';

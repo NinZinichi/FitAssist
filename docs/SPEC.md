@@ -88,10 +88,20 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
 
 ## 4. Workouts
 - Coach's programs: **Beginner (1 routine), Intermediate (2), Advanced (3)**, each in a bodyweight and a dumbbell version → **12 routines**. Source: `Workout-Alternatives-FitAssist.pdf`.
-  - Exercise list settled when seeding (2026-12-17): **54 exercises, 33 bodyweight and 21 dumbbell** (the old decision list said 50: 28 + 22). "Pike Push-up (modified)" and "Diamond Push-up (modified if needed)" are saved as plain **Pike Push-up** and **Diamond Push-up** — no modified versions for now (Allen's decision). "Weighted Crunch" and "Concentration Curl" count as dumbbell exercises (they appear only in dumbbell routines). Replacements (about 20–30) are still pending.
+  - Exercise list settled when seeding (2026-12-17; names changed since, see Exercise dataset below): **54 exercises, 33 bodyweight and 21 dumbbell** (the old decision list said 50: 28 + 22). "Pike Push-up (modified)" and "Diamond Push-up (modified if needed)" are saved as plain **Pike Push-up** and **Diamond Push-up** — no modified versions for now (Allen's decision). "Weighted Crunch" and "Concentration Curl" count as dumbbell exercises (they appear only in dumbbell routines). Replacements (about 20–30) are still pending.
   - Each routine line keeps the muscle group as the coach wrote it there (e.g., Advanced Dumbbell Day 1 lists Dumbbell Reverse Fly under Shoulders; elsewhere it is Back). Routine titles are the coach's day titles; Beginner routines have none.
   - Load: `supabase/seed/workouts.sql` (copied by hand from the PDF; loading again updates, no copies).
-  - [PENDING] The replacements (alternatives) list — not found in the PDF yet. Exercise images/instructions: none yet.
+  - [PENDING] The replacements (alternatives) list — not found in the PDF yet.
+- **Exercise dataset** (Allen, 2026-12-22, tweak 1): all **1,324** exercises of the exercises dataset are in the `exercises` table, English only. With our 14 that are not in it, the table has **1,338**.
+  - **40 of the first 54 were overwritten** and now have the dataset's names (e.g. Bodyweight Squat → Potty Squat, Bicycle Crunch → Air Bike, Dumbbell Reverse Lunge → Dumbbell Rear Lunge). Same rows, so routines, sets, days, the safety filter and the last-used dumbbell weight did not change. Finished workouts keep the old names.
+  - **14 are not in the dataset** and stay without picture or how-to: Reverse Lunge, Superman Hold, Reverse Snow Angels, Pike Push-up, Elevated Pike Push-up, Self-Resisted Biceps Curl, Hamstring Walkout, Prone W Raises, Prone Y Raises, Prone Swimmers, Plank, Bulgarian Split Squat, Dumbbell Floor Press, Dumbbell Squeeze Press.
+  - **Kept for each**: dataset number, name, equipment, body part, main muscle, other muscles, how-to steps, picture, moving picture (GIF). The full how-to text is made from the steps by the database.
+  - **Names**: capital letters; "(Male)" stays, "(female)" is taken out; the second exercise of a double name gets "v. 2".
+  - **6 have empty steps** (Allen), because the dataset's steps do not match the picture or name: Kneeling Push-up (Male), Bodyweight Kneeling Triceps Extension, Dumbbell Standing Triceps Extension, Push-up (On Stability Ball) v. 2, and both Self Assisted Inverse Leg Curls.
+  - **1 or 2 dumbbells**: the coach's approved numbers stay; the new ones were read from the steps, and from the picture where the steps were unclear or different.
+  - **Pictures** © Gym visual (https://gymvisual.com/), credit shown under each one. They are in a private online folder that only signed-in users can open, not inside the app or the code. [PENDING] Gym visual's written permission, to keep in `docs/permissions/`.
+  - **Equipment**: admins may put any exercise in a routine or the safety filter, also barbell and gym machine ones (Allen); a bodyweight routine takes everything except dumbbell exercises. For those the app records no weight, and calories still use MET 3.0 or 3.5.
+  - Users do not see pictures or steps yet: the workout library and the place of the GIF during a workout come in the next tweak.
   - Targets come as ranges ("8–10"), per side ("12 each leg/side/arm") or holds ("30–45 seconds"). Stored as min, max, unit (reps or seconds) and a per-side flag.
   - **Superman Hold** values (12/15/20) are **seconds**.
   - Beginner dumbbell Bicycle Crunch: the PDF says "12" while bodyweight says "12 each side"; decided **12 each side** (Allen, 2026-12-17), matching every other level.
@@ -297,11 +307,11 @@ Built in step 2.9 (Allen's choices, 2026-12-21). Mockup 11 is used for colors an
   - **Small window** (under 900 wide): one card per account, filters below the search box; the user's page has one column instead of two.
 - **CRUD**: foods, dishes (ingredient picker with live totals), exercises with their safety filter, routines.
 - **Workouts** (decided 2026-12-22, step 3.5): one page with two buttons, **Exercises | Routines**. Same behavior as Foods and Dishes: search, filters, 10 / 25 / 50 per page, cards in a small window, "Discard changes?", nothing overwritten when another admin saved first, delete without a password.
-  - **Exercises**: name (unique; capital letters do not matter), bodyweight or 1 / 2 dumbbells, and the **safety filter** for the 7 pain areas (section 4). Filters: equipment, muscle group, used / not used, safety set / not set. An exercise in a bodyweight routine cannot become a dumbbell exercise. **Delete** only when no routine and no safety filter uses it; the window says where it is used. Pictures and how-to text are not here yet (2.12).
+  - **Exercises**: name (unique; capital letters do not matter), bodyweight or 1 / 2 dumbbells, and the **safety filter** for the 7 pain areas (section 4). Since tweak 1 also equipment, body part, main muscle, other muscles, how-to steps (one per line) and the picture with its credit (view only). Filters: equipment, body part, muscle in routines, used / not used, safety set / not set. An exercise in a bodyweight routine cannot become a dumbbell exercise. **Delete** only when no routine and no safety filter uses it; the window says where it is used.
   - **Routines**: name, level, equipment, rest between sets, 1 to 30 exercises (each once; drag for the order) and days. Each exercise: muscle group, sets, from–to, reps or seconds, each leg / side / arm (reps only). The coach's 12 routines work the same as new ones (Allen). Filters: level, equipment, shown / not shown to users.
   - **Days**: for each plan (3 to 7 days a week), the days the routine is done. A day without a routine is a rest day. A 3-day plan always keeps 3 workout days, a 4-day plan 4, and so on; taking another routine's day asks "Replace it?". **A routine with days is what users get; one without days is only saved.** While it has days its level and equipment are locked and it cannot be deleted: give its days to another routine first.
   - **Limits** (also in the database): 1–10 sets, up to 300 reps or 600 seconds, rest 10–300 seconds.
-  - **Who added it**: same as Foods; the first 54 exercises and 12 routines say "Added by admin".
+  - **Who added it**: same as Foods; the first 54 exercises, the dataset's exercises and the 12 routines say "Added by admin".
 - **Dishes** (decided 2026-12-21, step 3.4): view, search, filter, add, edit and delete dishes. A dish is the meal; its ingredients are the lines inside it. **The recipe is one serving.**
   - **List**: name, Filipino name, serving grams, kcal, protein, carbs, fat (for one serving), allergens, who added it; 10 / 25 / 50 per page; cards in a small window. **Search** by English or Filipino name. **One filter**: allergen (Contains or May contain; also "No allergens").
   - **Form**: English name, Filipino name (optional) and 1 to 50 ingredients, each with its grams (up to 5,000, two decimals). Search a food from the list and click it. The **same food may be used twice** (e.g. egg in the omelet and egg in the coating); the lines keep their order.
@@ -357,6 +367,8 @@ Built in step 2.9 (Allen's choices, 2026-12-21). Mockup 11 is used for colors an
 - Nutritionist-dietitian approval of targets
 - Allergen list for typed ("Others") allergies
 - Exercise replacements list (not found in the current PDF)
+- Gym visual's written permission for the exercise pictures (Allen has the message)
+- How-to steps for the 14 exercises that are not in the dataset and the 6 with empty steps (coach); typed on the Web Admin
 
 ## 13. Decided later
 - Supabase project creation (guided during setup step 1.2)

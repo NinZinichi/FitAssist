@@ -113,16 +113,17 @@ class WorkoutsPage extends ConsumerWidget {
               addLabel: 'Add Exercise',
               hint: 'Search name',
               filters: [
+                ('equipment', 'Equipment', equipmentChoices),
                 (
-                  'equipment',
-                  'Equipment',
-                  const [
-                    (Equipments.bodyweight, 'Bodyweight'),
-                    ('1', '1 dumbbell'),
-                    ('2', '2 dumbbells'),
-                  ],
+                  'body',
+                  'Body part',
+                  [for (final b in bodyParts) (b, capital(b))],
                 ),
-                ('muscle', 'Muscle', [for (final m in muscleGroups) (m, m)]),
+                (
+                  'muscle',
+                  'Muscle in routines',
+                  [for (final m in muscleGroups) (m, m)],
+                ),
                 (
                   'used',
                   'Routines',
@@ -137,6 +138,7 @@ class WorkoutsPage extends ConsumerWidget {
               columns: const [
                 ('Name', 9),
                 ('Equipment', 5),
+                ('Body part', 4),
                 ('Muscle groups', 6),
                 ('In routines', 4),
                 ('Safety filter', 4),
@@ -147,7 +149,10 @@ class WorkoutsPage extends ConsumerWidget {
                 onTap: () => context.go(AdminRoutes.exercise(e.id)),
                 cells: [
                   AdminNames(e.name, null),
-                  AdminTable.cell(dumbbellsText(e.dumbbells)),
+                  AdminTable.cell(e.equipmentLabel, lines: 2),
+                  AdminTable.cell(
+                    e.bodyPart == null ? '–' : capital(e.bodyPart!),
+                  ),
                   AdminTable.cell(
                     e.muscles.isEmpty ? '–' : e.muscles.join(', '),
                     lines: 2,
@@ -163,7 +168,11 @@ class WorkoutsPage extends ConsumerWidget {
                 key: Key('exercise-${e.id}'),
                 name: e.name,
                 lines: [
-                  [dumbbellsText(e.dumbbells), ...e.muscles].join(' • '),
+                  [
+                    e.equipmentLabel,
+                    if (e.bodyPart != null) capital(e.bodyPart!),
+                    ...e.muscles,
+                  ].join(' • '),
                   e.routineCount == 0
                       ? 'Not used in a routine'
                       : 'In ${e.routineCount} '

@@ -23,16 +23,17 @@ begin
 
   -- ---------- library contents (from the PDF) ----------
   select count(*) into n from public.exercises;
-  insert into test_results(test, pass, note) values ('54 exercises: 33 bodyweight, 21 dumbbell',
-    n = 54 and (select count(*) from public.exercises where uses_dumbbell) = 21,
+  insert into test_results(test, pass, note) values ('1,338 exercises: 337 bodyweight, 297 dumbbell, 704 other',
+    n = 1338 and (select count(*) from public.exercises where uses_dumbbell) = 297
+      and (select count(*) from public.exercises where equipment = 'bodyweight') = 337,
     n || ' total, ' || (select count(*) from public.exercises where uses_dumbbell) || ' dumbbell');
 
-  select count(*) into n from public.exercises where name ilike '%modified%';
-  insert into test_results(test, pass, note) values ('No "(modified)" exercise names (decided 2026-12-17)', n = 0, n || ' found');
+  select count(*) into n from public.exercises where name ilike '%modified%'
+    and id in (select exercise_id from public.routine_exercises);
+  insert into test_results(test, pass, note) values ('No "(modified)" names in the routines (decided 2026-12-17)', n = 0, n || ' found');
 
-  select count(*) into n from public.exercises e
-  where not exists (select 1 from public.routine_exercises re where re.exercise_id = e.id);
-  insert into test_results(test, pass, note) values ('Every exercise is used in at least one routine', n = 0, n || ' unused');
+  select count(distinct re.exercise_id) into n from public.routine_exercises re;
+  insert into test_results(test, pass, note) values ('The routines still use the coach''s 54 exercises', n = 54, n || ' used');
 
   select string_agg(x.lvl || '/' || x.eq || ' ' || x.c, ', ' order by x.lvl, x.eq) into msg
   from (select fitness_level lvl, equipment eq, count(*) c from public.routines group by 1, 2) x;
@@ -58,8 +59,8 @@ begin
   select re.sets, re.target_min, re.target_max, re.unit into r
   from public.routine_exercises re join public.routines ro on ro.id = re.routine_id
   join public.exercises e on e.id = re.exercise_id
-  where ro.fitness_level = 'beginner' and ro.equipment = 'bodyweight' and e.name = 'Knee Push-up';
-  insert into test_results(test, pass, note) values ('Beginner BW: Knee Push-up 2 sets, 8-10 reps (a range)',
+  where ro.fitness_level = 'beginner' and ro.equipment = 'bodyweight' and e.name = 'Kneeling Push-up (Male)';
+  insert into test_results(test, pass, note) values ('Beginner BW: Kneeling Push-up 2 sets, 8-10 reps (a range)',
     r.sets = 2 and r.target_min = 8 and r.target_max = 10 and r.unit = 'reps',
     r.sets || ' x ' || r.target_min || '-' || r.target_max || ' ' || r.unit);
 
@@ -72,8 +73,8 @@ begin
   select re.target_min, re.per_side into r
   from public.routine_exercises re join public.routines ro on ro.id = re.routine_id
   join public.exercises e on e.id = re.exercise_id
-  where ro.fitness_level = 'beginner' and ro.equipment = 'dumbbells' and e.name = 'Bicycle Crunch';
-  insert into test_results(test, pass, note) values ('Beginner Dumbbell Bicycle Crunch is 12 each side (decided 2026-12-17)',
+  where ro.fitness_level = 'beginner' and ro.equipment = 'dumbbells' and e.name = 'Air Bike';
+  insert into test_results(test, pass, note) values ('Beginner Dumbbell Air Bike (was Bicycle Crunch) is 12 each side (decided 2026-12-17)',
     r.target_min = 12 and r.per_side = 'side', r.target_min || ' each ' || coalesce(r.per_side, '(none)'));
 
   select re.muscle_group into msg
@@ -106,7 +107,7 @@ begin
   select (select count(*) from public.exercises) + (select count(*) from public.routines)
        + (select count(*) from public.routine_exercises) into n;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('User can read exercises, routines and their lines', n = 54 + 12 + 134, n || ' rows');
+  insert into test_results(test, pass, note) values ('User can read exercises, routines and their lines', n = 1338 + 12 + 134, n || ' rows');
   execute 'set local role authenticated';
 
   begin
@@ -143,7 +144,7 @@ begin
   begin
     insert into public.exercises (name, uses_dumbbell, dumbbell_count) values ('TEST Exercise A', true, 2) returning id into ex1;
     insert into public.exercises (name) values ('TEST Exercise B') returning id into ex2;
-    update public.exercises set instructions = 'TEST instructions' where id = ex2;
+    update public.exercises set instruction_steps = array['TEST instructions'] where id = ex2;
     ok := true; msg := 'added 2, changed 1';
   exception when others then ok := false; msg := sqlerrm;
   end;

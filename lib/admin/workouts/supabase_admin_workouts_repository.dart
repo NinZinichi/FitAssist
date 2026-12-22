@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../shell/admin_calls.dart';
@@ -6,11 +8,15 @@ import 'admin_workouts_repository.dart';
 typedef _Row = Map<String, dynamic>;
 
 /// The real server calls: database functions that answer only admins
-/// (migration 20261223090000_admin_workouts.sql).
+/// (migrations 20261223090000_admin_workouts.sql and
+/// 20261225090000_exercise_dataset.sql).
 class SupabaseAdminWorkoutsRepository implements AdminWorkoutsRepository {
   SupabaseAdminWorkoutsRepository(this._client);
 
   final SupabaseClient _client;
+
+  /// The private storage folder of the exercise pictures.
+  static const pictures = 'exercise-media';
 
   static List<_Row> _rows(Object? list) => [
     for (final r in (list as List? ?? const [])) (r as Map).cast(),
@@ -45,7 +51,10 @@ class SupabaseAdminWorkoutsRepository implements AdminWorkoutsRepository {
   static AdminExercise _exercise(_Row r) => AdminExercise(
     id: _int(r['id']),
     name: r['name'] as String,
+    equipment: r['equipment'] as String,
     dumbbells: (r['dumbbell_count'] as num?)?.toInt(),
+    bodyPart: r['body_part'] as String?,
+    target: r['target_muscle'] as String?,
     muscles: (r['muscle_groups'] as List).cast<String>(),
     routineCount: _int(r['routine_count']),
     ruleCount: _int(r['rule_count']),
@@ -76,6 +85,7 @@ class SupabaseAdminWorkoutsRepository implements AdminWorkoutsRepository {
   Future<PageOf<AdminExercise>> exercises(ListQuery q) =>
       _page('admin_list_exercises', q, {
         'p_equipment': q.filters['equipment'],
+        'p_body_part': q.filters['body'],
         'p_muscle': q.filters['muscle'],
         'p_used': q.yes('used'),
         'p_safety': q.yes('safety'),
@@ -96,6 +106,9 @@ class SupabaseAdminWorkoutsRepository implements AdminWorkoutsRepository {
       routines: [for (final r in _rows(d['routines'])) _ref(r)],
       replacementFor: (d['replacement_for'] as List).cast<String>(),
       rules: [for (final r in _rows(d['rules'])) _rule(r)],
+      otherMuscles: (d['secondary_muscles'] as List).cast<String>(),
+      steps: (d['steps'] as List).cast<String>(),
+      picture: d['gif_path'] as String?,
     );
   });
 
@@ -117,6 +130,13 @@ class SupabaseAdminWorkoutsRepository implements AdminWorkoutsRepository {
               ...?r.target?.toJson(),
             },
         ],
+        'p_details': {
+          'equipment': d.equipment,
+          'body_part': d.bodyPart,
+          'target_muscle': d.target,
+          'secondary_muscles': d.otherMuscles,
+          'steps': d.steps,
+        },
       },
     ),
     explain: (e) => switch ((e.hint, e.code)) {
@@ -147,6 +167,10 @@ class SupabaseAdminWorkoutsRepository implements AdminWorkoutsRepository {
       _ => null,
     },
   );
+
+  @override
+  Future<Uint8List> picture(String path) =>
+      adminCall(() => _client.storage.from(pictures).download(path));
 
   // ---------- routines ----------
 
@@ -182,7 +206,7 @@ class SupabaseAdminWorkoutsRepository implements AdminWorkoutsRepository {
         .from('routine_exercises')
         .select(
           'exercise_id, muscle_group, sets, target_min, target_max, unit, '
-          'per_side, exercises(name, dumbbell_count)',
+          'per_side, exercises(name, equipment, dumbbell_count)',
         )
         .eq('routine_id', id)
         .order('position', ascending: true);
@@ -191,6 +215,7 @@ class SupabaseAdminWorkoutsRepository implements AdminWorkoutsRepository {
         RoutineItem(
           exerciseId: _int(l['exercise_id']),
           name: l['exercises']['name'] as String,
+          equipment: l['exercises']['equipment'] as String,
           dumbbells: (l['exercises']['dumbbell_count'] as num?)?.toInt(),
           muscle: l['muscle_group'] as String,
           sets: _int(l['sets']),

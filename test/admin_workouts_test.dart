@@ -31,6 +31,14 @@ Future<void> type(WidgetTester tester, String key, String text) async {
 /// Picks [choice] in the drop-down [key].
 Future<void> choose(WidgetTester tester, String key, String choice) async {
   await tapKey(tester, key);
+  // A long list builds only the choices near the chosen one.
+  final menu = find.byType(Scrollable).last;
+  if (find.text(choice).evaluate().isEmpty) {
+    await tester.drag(menu, const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text(choice), 100, scrollable: menu);
+    await tester.pumpAndSettle();
+  }
   await tester.tap(find.text(choice).last);
   await tester.pumpAndSettle();
 }
@@ -62,7 +70,7 @@ void main() {
       tester,
     ) async {
       final b = await onWorkouts(tester);
-      expect(shown(tester, 'workout-count'), '4 exercises');
+      expect(shown(tester, 'workout-count'), '5 exercises');
       expect(find.text('2 dumbbells'), findsOneWidget);
       expect(find.text('Added by a deleted admin'), findsOneWidget);
       await type(tester, 'workout-search', 'curl');
@@ -72,7 +80,7 @@ void main() {
       expect(shown(tester, 'workout-count'), '1 exercise');
       await tapKey(tester, 'clear-filters');
       await choose(tester, 'filter-used', 'Not used');
-      expect(shown(tester, 'workout-count'), '2 exercises');
+      expect(shown(tester, 'workout-count'), '3 exercises');
       await choose(tester, 'filter-safety', 'Not set');
       await choose(tester, 'filter-muscle', 'Abs');
       expect(b.workouts.lastExercises!.filters, {
@@ -80,7 +88,7 @@ void main() {
         'safety': 'no',
         'muscle': 'Abs',
       });
-      await choose(tester, 'filter-muscle', 'Muscle: All');
+      await choose(tester, 'filter-muscle', 'Muscle in routines: All');
       expect(b.workouts.lastExercises!.filters.keys, ['used', 'safety']);
     });
 
@@ -110,7 +118,7 @@ void main() {
       expect(find.text(AuthMessages.noInternet), findsOneWidget);
       b.workouts.failure = null;
       await press(tester, 'Try Again');
-      expect(shown(tester, 'workout-count'), '4 exercises');
+      expect(shown(tester, 'workout-count'), '5 exercises');
       b.workouts.failure = const AdminAccessLost('Not an admin any more.');
       await tapKey(tester, 'page-size-50');
       expect(b.auth.isSignedIn, isFalse);
@@ -131,9 +139,12 @@ void main() {
       expect(find.text('Pick an exercise'), findsOneWidget);
       expect(b.workouts.actions, 0);
 
-      // A bodyweight exercise never gets a dumbbell exercise instead.
+      // An exercise without dumbbells never gets a dumbbell exercise instead.
       await type(tester, 'search-knee', 'curl');
-      expect(find.text('No other bodyweight exercise found.'), findsOneWidget);
+      expect(
+        find.text('No other exercise without dumbbells found.'),
+        findsOneWidget,
+      );
       await type(tester, 'search-knee', 'bridge');
       await tapKey(tester, 'pick-knee-4');
       expect(shown(tester, 'replacement-knee'), 'TEST Bridge');
@@ -191,20 +202,63 @@ void main() {
       expect(b.workouts.savedExercise!.rules, isEmpty);
     });
 
+    testWidgets('Equipment, muscles, how-to and picture', (tester) async {
+      final b = await onWorkouts(tester);
+      await choose(tester, 'filter-equipment', 'Cable');
+      await choose(tester, 'filter-body', 'Back');
+      expect(shown(tester, 'workout-count'), '1 exercise');
+      await tapKey(tester, 'exercise-5');
+      expect(b.workouts.picturesAsked, ['videos/5.gif']);
+      expect(find.byKey(const Key('exercise-picture')), findsOneWidget);
+      expect(find.textContaining('© Gym visual'), findsOneWidget);
+      expect(find.text('Sit down.\nPull the bar.'), findsOneWidget);
+      expect(find.text('biceps, delts'), findsOneWidget);
+
+      await choose(tester, 'equipment', 'Band');
+      await choose(tester, 'target', 'Lats');
+      await type(tester, 'other-muscles', ' biceps ,, traps');
+      await type(tester, 'steps', 'x\n' * 31);
+      expect(find.text('Use at most 30 steps'), findsOneWidget);
+      await tapKey(tester, 'save-exercise');
+      expect(b.workouts.actions, 0);
+      await type(tester, 'steps', ' Stand up.\n\nPull. ');
+      await tapKey(tester, 'save-exercise');
+      final s = b.workouts.savedExercise!;
+      expect((s.equipment, s.dumbbells), ('band', null));
+      expect((s.bodyPart, s.target), ('back', 'lats'));
+      expect(s.otherMuscles, ['biceps', 'traps']);
+      expect(s.steps, ['Stand up.', 'Pull.']);
+    });
+
+    testWidgets('A picture that does not load: Try Again; none: no card', (
+      tester,
+    ) async {
+      final b = await onWorkouts(tester);
+      await tapKey(tester, 'exercise-1');
+      expect(find.text('Picture'), findsNothing);
+      await press(tester, '←  Back');
+      b.workouts.pictureWorks = false;
+      await tapKey(tester, 'exercise-5');
+      expect(find.text('The picture could not be loaded.'), findsOneWidget);
+      b.workouts.pictureWorks = true;
+      await press(tester, 'Try Again');
+      expect(find.byKey(const Key('exercise-picture')), findsOneWidget);
+    });
+
     testWidgets('No dumbbell while a bodyweight routine uses it', (
       tester,
     ) async {
       final b = await onWorkouts(tester);
       await tapKey(tester, 'exercise-1');
-      await tapKey(tester, 'dumbbells-1');
+      await choose(tester, 'equipment', '1 dumbbell');
       expect(find.byKey(const Key('in-bodyweight')), findsOneWidget);
       await tapKey(tester, 'save-exercise');
       expect(b.workouts.actions, 0);
-      await tapKey(tester, 'dumbbells-0');
+      await choose(tester, 'equipment', 'Bodyweight');
       await press(tester, '←  Back');
       // In a dumbbell routine it may change, with a warning.
       await tapKey(tester, 'exercise-3');
-      await tapKey(tester, 'dumbbells-1');
+      await choose(tester, 'equipment', '1 dumbbell');
       expect(find.textContaining('changes for users in 1'), findsOneWidget);
       await tapKey(tester, 'save-exercise');
       expect(b.workouts.savedExercise!.dumbbells, 1);
@@ -249,9 +303,12 @@ void main() {
       await type(tester, 'rest-seconds', '5');
       expect(find.text('10–300'), findsOneWidget);
       await type(tester, 'rest-seconds', '60');
-      // Only bodyweight exercises can be found for a bodyweight routine.
+      // A bodyweight routine finds everything but dumbbell exercises.
       await type(tester, 'search-exercise', 'curl');
-      expect(find.text('No other bodyweight exercise found.'), findsOneWidget);
+      expect(
+        find.text('No other exercise without dumbbells found.'),
+        findsOneWidget,
+      );
       await type(tester, 'search-exercise', 'bridge');
       await tapKey(tester, 'pick-exercise-4');
       await tapKey(tester, 'save-routine');
@@ -428,6 +485,9 @@ void main() {
           {
             'id': 5,
             'name': 'TEST',
+            'equipment': 'cable',
+            'body_part': 'back',
+            'target_muscle': 'lats',
             'dumbbell_count': null,
             'muscle_groups': ['Legs'],
             'routine_count': 1,
@@ -438,6 +498,9 @@ void main() {
           },
         ],
         'admin_exercise_details': {
+          'secondary_muscles': ['biceps'],
+          'steps': ['One.', 'Two.'],
+          'gif_path': 'videos/5.gif',
           'routines': [
             {
               'id': 1,
@@ -470,11 +533,27 @@ void main() {
       expect(d.replacementFor, ['TEST B']);
       await r.saveExercise(
         d.exercise,
-        ExerciseInput(name: 'TEST', rules: d.rules),
+        ExerciseInput(
+          name: 'TEST',
+          equipment: d.exercise.equipment,
+          bodyPart: d.exercise.bodyPart,
+          target: d.exercise.target,
+          otherMuscles: d.otherMuscles,
+          steps: d.steps,
+          rules: d.rules,
+        ),
       );
       final body = sent.last.$2! as Map;
       expect(body['p_updated_at'], '2026-12-22T01:02:03.123456+00:00');
+      expect(d.picture, 'videos/5.gif');
       expect(body['p_dumbbells'], isNull);
+      expect(body['p_details'], {
+        'equipment': 'cable',
+        'body_part': 'back',
+        'target_muscle': 'lats',
+        'secondary_muscles': ['biceps'],
+        'steps': ['One.', 'Two.'],
+      });
       expect((body['p_rules'] as List).single, {
         'pain_area': 'knee',
         'action': 'replace',
@@ -484,6 +563,14 @@ void main() {
         'unit': 'reps',
         'per_side': 'leg',
       });
+    });
+
+    test('Labels of equipment', () {
+      expect(equipmentText('dumbbell', 1), '1 dumbbell');
+      expect(equipmentText('dumbbell', 2), '2 dumbbells');
+      expect(equipmentText('bodyweight', null), 'Bodyweight');
+      expect(equipmentText('ez barbell', null), 'EZ barbell');
+      expect(equipmentText('smith machine', null), 'Smith machine');
     });
 
     test('Filters and pages go to the database', () async {

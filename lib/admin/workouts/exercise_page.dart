@@ -12,6 +12,7 @@ import '../foods/food_form_parts.dart';
 import '../shell/unsaved_changes.dart';
 import '../users/user_dialogs.dart' show leaveIfAccessLost;
 import 'admin_workouts_repository.dart';
+import 'exercise_picture.dart';
 import 'exercise_search.dart';
 import 'workout_form_parts.dart';
 
@@ -50,8 +51,8 @@ class _Rule {
   };
 }
 
-/// One exercise: its name, dumbbells and safety filter. [id] null = Add
-/// Exercise.
+/// One exercise: its name, equipment, muscles, how-to, picture and safety
+/// filter. [id] null = Add Exercise.
 class ExercisePage extends ConsumerStatefulWidget {
   const ExercisePage({super.key, this.id});
   final int? id;
@@ -62,7 +63,13 @@ class ExercisePage extends ConsumerStatefulWidget {
 
 class _ExercisePageState extends ConsumerState<ExercisePage> {
   final _name = TextEditingController();
-  int? _dumbbells;
+  final _others = TextEditingController();
+  final _steps = TextEditingController();
+
+  /// One of [equipmentChoices].
+  String _equipment = Equipments.bodyweight;
+  String? _bodyPart;
+  String? _target;
   final _rules = {for (final a in PainAreas.all) a.value: _Rule()};
 
   late final UnsavedChanges _unsaved = ref.read(unsavedChangesProvider);
@@ -77,9 +84,24 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
   bool get _isNew => widget.id == null;
   String get _state => [
     _name.text.trim(),
-    _dumbbells,
+    _equipment,
+    _bodyPart,
+    _target,
+    _otherList.join(','),
+    ..._stepList,
     for (final r in _rules.values) r.state,
   ].join('\n');
+
+  /// 1 or 2; null = not a dumbbell exercise.
+  int? get _dumbbells => int.tryParse(_equipment);
+
+  static List<String> _parts(TextEditingController c, String split) => [
+    for (final p in c.text.split(split))
+      if (p.trim().isNotEmpty) p.trim(),
+  ];
+  List<String> get _otherList => _parts(_others, ',');
+  List<String> get _stepList => _parts(_steps, '\n');
+
   bool get _changed => _ready && _state != _opened;
 
   @override
@@ -96,6 +118,8 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
   @override
   void dispose() {
     _name.dispose();
+    _others.dispose();
+    _steps.dispose();
     for (final r in _rules.values) {
       r.target.dispose();
     }
@@ -116,7 +140,11 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
         }
         _old = d;
         _name.text = d.exercise.name;
-        _dumbbells = d.exercise.dumbbells;
+        _equipment = '${d.exercise.dumbbells ?? d.exercise.equipment}';
+        _bodyPart = d.exercise.bodyPart;
+        _target = d.exercise.target;
+        _others.text = d.otherMuscles.join(', ');
+        _steps.text = d.steps.join('\n');
         for (final r in d.rules) {
           _rules[r.area] = _Rule(r);
         }
@@ -143,6 +171,15 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
     return t.length > 80 ? 'Use at most 80 letters' : null;
   }
 
+  String? get _othersError =>
+      _otherList.length > 10 ? 'Use at most 10 muscles' : null;
+
+  String? get _stepsError {
+    final s = _stepList;
+    if (s.length > 30) return 'Use at most 30 steps';
+    return s.join(' ').length > 2000 ? 'Use at most 2,000 letters' : null;
+  }
+
   /// Bodyweight routines that use it: then it cannot need a dumbbell.
   List<RoutineRef> get _bodyweightRoutines => _dumbbells == null
       ? const []
@@ -153,6 +190,8 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
 
   bool get _formOk =>
       _nameError == null &&
+      _othersError == null &&
+      _stepsError == null &&
       _bodyweightRoutines.isEmpty &&
       _rules.values.every((r) => r.ok);
 
@@ -177,7 +216,12 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
         _old?.exercise,
         ExerciseInput(
           name: name,
+          equipment: _dumbbells == null ? _equipment : 'dumbbell',
           dumbbells: _dumbbells,
+          bodyPart: _bodyPart,
+          target: _target,
+          otherMuscles: _otherList,
+          steps: _stepList,
           rules: [for (final e in _rules.entries) ?e.value.value(e.key)],
         ),
       );
@@ -242,8 +286,11 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
       deleteLabel: 'Delete Exercise',
       onDelete: _busy ? null : _delete,
     ),
-    left: () => [_exerciseCard(), if (!_isNew) _usedCard()],
-    right: () => [_safetyCard()],
+    left: () => [_exerciseCard(), _howToCard(), if (!_isNew) _usedCard()],
+    right: () => [
+      if (_old?.picture case final path?) ExercisePicture(path),
+      _safetyCard(),
+    ],
     problem: _problem,
     saveKey: const Key('save-exercise'),
     saveLabel: _isNew ? 'Add Exercise' : 'Save Changes',
@@ -262,28 +309,29 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
         error: _tried ? _nameError : null,
         onChanged: _edited,
       ),
-      ChoiceRow<int?>(
-        name: 'dumbbells',
-        value: _dumbbells,
-        choices: const [
-          (null, 'Bodyweight'),
-          (1, '1 dumbbell'),
-          (2, '2 dumbbells'),
-        ],
-        onChanged: (v) {
-          _dumbbells = v;
-          // A bodyweight exercise never gets a dumbbell replacement, and
-          // the picked one may be one: pick again.
-          if (v == null) {
-            for (final r in _rules.values) {
-              if (r.replacementId != null) {
-                r.replacementId = null;
-                r.replacementName = null;
+      _choice(
+        'Equipment',
+        FormDropdown<String>(
+          key: const Key('equipment'),
+          fill: true,
+          value: _equipment,
+          choices: equipmentChoices,
+          onChanged: (v) {
+            final had = _dumbbells != null;
+            _equipment = v!;
+            // Without dumbbells it never gets a dumbbell replacement, and the
+            // picked one may be one: pick again.
+            if (had && _dumbbells == null) {
+              for (final r in _rules.values) {
+                if (r.replacementId != null) {
+                  r.replacementId = null;
+                  r.replacementName = null;
+                }
               }
             }
-          }
-          _edited();
-        },
+            _edited();
+          },
+        ),
       ),
       if (wrong.isNotEmpty)
         Text(
@@ -293,14 +341,69 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
           style: const TextStyle(color: AppColors.error, fontSize: 13),
         )
       else if (old != null &&
-          old.exercise.dumbbells != _dumbbells &&
+          _equipment != '${old.exercise.dumbbells ?? old.exercise.equipment}' &&
           old.routines.isNotEmpty)
         WarningText(
           'This changes for users in ${old.routines.length} '
           'routine${old.routines.length == 1 ? '' : 's'}.',
         ),
+      _choice(
+        'Body part',
+        _muscleChoice('body-part', _bodyPart, bodyParts, (v) => _bodyPart = v),
+      ),
+      _choice(
+        'Main muscle',
+        _muscleChoice('target', _target, targetMuscles, (v) => _target = v),
+      ),
+      LabeledField(
+        label: 'Other muscles',
+        optional: true,
+        hint: 'glutes, hamstrings',
+        controller: _others,
+        fieldKey: const Key('other-muscles'),
+        error: _othersError,
+        onChanged: _edited,
+      ),
     ]);
   }
+
+  Widget _choice(String label, Widget child) => Row(
+    children: [
+      SizedBox(width: 110, child: Text(label, style: adminMuted)),
+      Expanded(child: child),
+    ],
+  );
+
+  Widget _muscleChoice(
+    String key,
+    String? value,
+    List<String> all,
+    ValueChanged<String?> set,
+  ) => FormDropdown<String>(
+    key: Key(key),
+    fill: true,
+    value: value ?? '',
+    choices: [('', 'Not filled in'), for (final m in all) (m, capital(m))],
+    onChanged: (v) {
+      set(v == '' ? null : v);
+      _edited();
+    },
+  );
+
+  Widget _howToCard() => FormCard('How to do it', [
+    LabeledField(
+      label: 'Steps, one per line',
+      optional: true,
+      controller: _steps,
+      fieldKey: const Key('steps'),
+      keyboardType: TextInputType.multiline,
+      textInputAction: TextInputAction.newline,
+      minLines: 4,
+      maxLines: 14,
+      error: _stepsError,
+      onChanged: _edited,
+    ),
+  ]);
 
   Widget _usedCard() {
     final d = _old!;
@@ -371,7 +474,7 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
             ExerciseSearch(
               name: area,
               hint: 'Search the exercise they get instead',
-              bodyweightOnly: _dumbbells == null,
+              noDumbbell: _dumbbells == null,
               without: {?widget.id},
               onPick: (e) {
                 r.replacementId = e.id;
