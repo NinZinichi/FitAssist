@@ -35,6 +35,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # Welcome screen pictures (tweak 7): small copies of Allen's originals.
+  assets:
+    - assets/images/welcome/
+
   # Inter font, put inside the app (license: assets/fonts/inter/OFL.txt).
   # Only the 5 weights the mockup (fitassist_mobile_app_updated.html) uses.
   fonts:

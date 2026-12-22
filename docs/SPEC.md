@@ -371,6 +371,12 @@ Built in step 2.9 (Allen's choices, 2026-12-21). Mockup 11 is used for colors an
 
 ## 11. UI
 - HTML mockup: `C:\Users\Allen\Downloads\FitAssist UI\` — `fitassist_mobile_app_updated.html` (Android app; Aurora colors) and `fitassist_web_admin_updated.html` (Web Admin). Used for **colors and layout only**; this spec decides features (see the differences listed in section 3).
+- **First screen (Welcome)** (Allen, 2026-12-23, tweak 7): a picture gallery between the name and the buttons. Design only; tapping a picture does nothing.
+  - 3 pictures in this order: green poster, arm with dumbbell, face. Square corners; the edges of the previous and next picture show at the sides, a little smaller.
+  - Moves on every **2 seconds** and loops both ways without an end; it can be swiped. It waits while a finger is on it (then a fresh 2 seconds), while another screen is open or the app is in the background, and when the phone's "remove animations" setting is on (swiping still works).
+  - 3 dots under the picture; the bigger white one is the picture shown.
+  - Small copies are inside the app (`assets/images/welcome/`, 800 × 1131, about 0.4 MB together). The pictures shrink on small phones so the buttons always fit; a phone held sideways shows no pictures.
+  - "FitAssist" is 40 (was 46) and sits closer to the pictures on taller phones.
 
 ## 12. Pending from others
 - Safety filter rules (coach): check the starting rules of tweak 5, above all our own 14 exercises and the knee rules; changes are typed into each exercise's safety filter
