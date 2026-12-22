@@ -223,6 +223,16 @@ class FakeAuthRepository extends AuthRepository {
     deleted = true;
   }
 
+  /// How often the other browsers were logged out; set [logOutFails] to fail.
+  int othersLoggedOut = 0;
+  bool logOutFails = false;
+
+  @override
+  Future<void> logOutOtherBrowsers() async {
+    if (logOutFails) throw const AuthFailure(AuthMessages.noInternet);
+    othersLoggedOut++;
+  }
+
   @override
   Future<void> signOut() async {
     signedIn = false;

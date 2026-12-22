@@ -5,6 +5,10 @@
 
 create temp table if not exists test_results (n serial, test text, pass boolean, note text);
 truncate test_results;
+-- The Dashboard's meals total (3.7) never goes down, so it is put back at the end of this check.
+create temp table if not exists meals_before (n bigint);
+truncate meals_before;
+insert into meals_before select meals_logged from public.app_totals for update;
 
 do $$
 declare
@@ -62,8 +66,8 @@ begin
   select string_agg(p.proname, ', ' order by p.proname) into msg
   from pg_proc p join pg_namespace s on s.oid = p.pronamespace
   where s.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute');
-  insert into test_results(test, pass, note) values ('Signed-in users can run only the 48 intended functions (20 for the Web Admin, which refuse everyone else; 3 are yes/no plate checks; 2 food searches; 2 allergen lists; 4 dish lookups; 4 for the AI coach; 3 for workouts)',
-    msg = 'admin_delete_dish, admin_delete_exercise, admin_delete_food, admin_delete_note, admin_delete_routine, admin_dish_lines, admin_dish_preview, admin_exercise_details, admin_food_uses, admin_list_dishes, admin_list_exercises, admin_list_foods, admin_list_notes, admin_list_routines, admin_list_users, admin_save_dish, admin_save_exercise, admin_save_food, admin_save_note, admin_save_routine, bmi_category, coach_count_question, coach_foods_in_question, coach_save_exchange, dish_allergen_codes, dish_total, dish_total_allergens, dish_values, dumbbell_plates_loadable, dumbbell_plates_ok, dumbbell_weights_ok, email_is_taken, ensure_daily_target, food_allergen_codes, get_body_stats, is_admin, my_program, ph_today, plates_fit, recent_foods, recommended_dishes, save_conditions, save_onboarding, save_workout, search_foods, search_foods_public, search_rag_documents, start_workout', msg);
+  insert into test_results(test, pass, note) values ('Signed-in users can run only the 49 intended functions (21 for the Web Admin, which refuse everyone else; 3 are yes/no plate checks; 2 food searches; 2 allergen lists; 4 dish lookups; 4 for the AI coach; 3 for workouts)',
+    msg = 'admin_dashboard, admin_delete_dish, admin_delete_exercise, admin_delete_food, admin_delete_note, admin_delete_routine, admin_dish_lines, admin_dish_preview, admin_exercise_details, admin_food_uses, admin_list_dishes, admin_list_exercises, admin_list_foods, admin_list_notes, admin_list_routines, admin_list_users, admin_save_dish, admin_save_exercise, admin_save_food, admin_save_note, admin_save_routine, bmi_category, coach_count_question, coach_foods_in_question, coach_save_exchange, dish_allergen_codes, dish_total, dish_total_allergens, dish_values, dumbbell_plates_loadable, dumbbell_plates_ok, dumbbell_weights_ok, email_is_taken, ensure_daily_target, food_allergen_codes, get_body_stats, is_admin, my_program, ph_today, plates_fit, recent_foods, recommended_dishes, save_conditions, save_onboarding, save_workout, search_foods, search_foods_public, search_rag_documents, start_workout', msg);
 
   select string_agg(p.proname, ', ') into bad
   from pg_proc p join pg_namespace s on s.oid = p.pronamespace
@@ -251,6 +255,8 @@ begin
   insert into test_results(test, pass, note) values ('Pretend users cleaned up', n = 0, n || ' left');
 end;
 $$;
+
+update public.app_totals set meals_logged = (select n from meals_before) where id;
 
 select n, case when pass then 'PASS' else 'FAIL' end as result, test, note
 from test_results order by n;

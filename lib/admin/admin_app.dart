@@ -18,12 +18,16 @@ import 'auth/admin_card.dart';
 import 'auth/admin_idle_lock.dart';
 import 'auth/admin_pin_gate.dart';
 import 'auth/browser_clock.dart';
+import 'dashboard/admin_dashboard_repository.dart';
+import 'dashboard/supabase_admin_dashboard_repository.dart';
 import 'dishes/admin_dishes_repository.dart';
 import 'dishes/supabase_admin_dishes_repository.dart';
 import 'documents/admin_notes_repository.dart';
 import 'documents/supabase_admin_notes_repository.dart';
 import 'foods/admin_foods_repository.dart';
 import 'foods/supabase_admin_foods_repository.dart';
+import 'profile/admin_profile_repository.dart';
+import 'profile/supabase_admin_profile_repository.dart';
 import 'users/admin_users_repository.dart';
 import 'users/supabase_admin_users_repository.dart';
 import 'workouts/admin_workouts_repository.dart';
@@ -42,6 +46,12 @@ void startAdmin(SupabaseClient client) {
       overrides: [
         authRepositoryProvider.overrideWithValue(auth),
         pinLockProvider.overrideWithValue(pin),
+        adminDashboardRepositoryProvider.overrideWithValue(
+          SupabaseAdminDashboardRepository(client),
+        ),
+        adminProfileRepositoryProvider.overrideWithValue(
+          SupabaseAdminProfileRepository(client),
+        ),
         adminUsersRepositoryProvider.overrideWithValue(
           SupabaseAdminUsersRepository(client),
         ),

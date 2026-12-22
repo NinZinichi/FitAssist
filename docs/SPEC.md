@@ -277,7 +277,11 @@ Built in step 2.9 (Allen's choices, 2026-12-21). Mockup 11 is used for colors an
   - A browser has no locked storage: the PIN is kept scrambled, and when it is **missing** (e.g. the browser's data was cleared) the admin is **logged out** and needs the password. So the password is another way past a locked PIN. Leaving the page for 2 minutes while choosing the first PIN also logs out.
 - **Layout** (decided 2026-12-21): the mockup's login card, top bar (☰, title, email, profile button) and slide-out menu on every screen size: Dashboard, Users, Foods, Dishes, Workouts, RAG Documents, Admin Profile, Log Out. Pain rules are on each exercise's page (3.5), not a menu item. Same colors as the app (black, cards #1C1A26, buttons #2D2FA4, no outlines except text boxes). Left out of the mockup: color switcher, Settings page, usernames, teens, "Endurance", meal type, Add User, white buttons.
 - Runs only on Allen's computer for now; put online in step 3.9.
-- **Dashboard**: total users (male/female, 18–25, 26+), meals logged, exercises in the library (count of library exercises only), foods.
+- **Dashboard** (decided 2026-12-22, step 3.7): the first page after login. **Total numbers only**, never a name, a row or anything about one person. The numbers load when the page opens and with **Refresh**. No chart.
+  - **Users**: normal accounts only, no admins; male / female and 18–25 / 26+. "No answer yet" shows only when someone has no sex or birthdate.
+  - **Meals logged**: every food or dish logged adds 1. One all-time total, shown even with only 1 user, never split by day, sex or age. It **never goes down** (Allen): deleting a log or an account deletes the logs, not the number. Only the number is kept, not who or what. It started from the logs that existed on 2026-12-22. Known limit: with very few users, an admin who sees it go up can guess that somebody logged something, but not who or what.
+  - **Exercises** (with the number of routines), **Foods** (with the number of dishes), and a line with the number of AI coach notes.
+  - Users, Exercises and Foods open their page, without old filters. Meals logged opens nothing, because food logs are private.
 - **Users** (decided 2026-12-21, step 3.2): view, search, filter and delete users; add and remove admins (no suspended status).
   - **List**: **Users | Admins** buttons (opens on Users). Photo or initials, name, email, age / sex, goal, level, date joined, newest first; a missing answer is "–"; a sign-up whose code was never typed says "Email not confirmed". Admins show only name (with an "Admin" badge), email and date joined.
   - **Search** by words of the name or email. **Filters**: sex, age (18–25 / 26+), goal, level; "Clear filters"; the number found. Pages of 10 / 25 / 50. They stay as they were when coming back from a user's page.
@@ -326,7 +330,11 @@ Built in step 2.9 (Allen's choices, 2026-12-21). Mockup 11 is used for colors an
   - **Try a Question**: shows which saved notes (3 at most) the coach would find. It is the coach's own search; Gemini is not asked and nothing is saved. A short follow-up in a real chat also uses the message before it, which this window does not know.
   - **Notes that are Off can be read by admins only.** Notes that are On can be read by every signed-in user, so no personal information in them.
   - **Facts that change often stay out of the notes** (Allen, 2026-12-22): the names and number of routines, exercise names, the usual rest time and the number of meals were taken out of 4 notes, because admins can change them. The coach still knows the user's own workout and meals, but can no longer list the routine names of every level. By hand when the time comes: `targets-pending` and `rice-cups` (dietitian; or when white rice is edited on the Foods page), `calories-burned` and `burn-time` (2.11).
-- Admin profile and password. Table page size 10 / 25 / 50.
+- **Admin Profile** (decided 2026-12-22, step 3.7): the admin's own name, email, password and PIN. No contact number or photo. No delete button: only another admin can delete the account.
+  - **Name**: first and last name, both needed. It changes "Added by" on everything that admin added, also earlier. Leaving with unsaved changes asks "Discard changes?".
+  - **Password**: the current one, then a new Strong one typed twice. **Email**: a code from the new and one from the old address, in any order. **PIN** (this browser only): the current one, then the new one twice; the 5th wrong try locks the page with the usual wait.
+  - **After a password or email change the admin's other browsers are logged out** at their next click; the browser in use stays logged in. If that step fails, the page says so and shows Try Again.
+- Table page size 10 / 25 / 50.
 
 ## 10. Security
 - RLS on every table.
@@ -335,6 +343,8 @@ Built in step 2.9 (Allen's choices, 2026-12-21). Mockup 11 is used for colors an
 - Coach chats (`coach_chats`, `coach_messages`) can be read and deleted only by the user who wrote them; the admin cannot see them.
 - Food logs and workouts can be read only by their owner, not by the admin (step 3.2). The admin can view profiles, weights, pain areas, allergies and daily targets, and change none of them.
 - Roles change only through the `admin-users` Edge Function; there is always at least one admin.
+- Admin power also needs a login that still exists (step 3.7): once a login is ended, that browser gets nothing more from the database, even if its page is still open.
+- The Dashboard's meals total (`app_totals`) is one number without any person, date or food; only an admin can read it and nobody can change it from the app.
 - No secret keys in the app or the repo.
 
 ## 11. UI

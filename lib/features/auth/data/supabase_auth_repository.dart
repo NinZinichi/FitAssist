@@ -331,6 +331,10 @@ class SupabaseAuthRepository extends AuthRepository {
   });
 
   @override
+  Future<void> logOutOtherBrowsers() =>
+      _run(() => _auth.signOut(scope: SignOutScope.others));
+
+  @override
   Future<void> signOut() async {
     _checkedAdminId = null;
     _resetting = _firstPassword = false;

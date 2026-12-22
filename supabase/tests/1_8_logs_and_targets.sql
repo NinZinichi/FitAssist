@@ -5,6 +5,10 @@
 
 create temp table if not exists test_results (n serial, test text, pass boolean, note text);
 truncate test_results;
+-- The Dashboard's meals total (3.7) never goes down, so it is put back at the end of this check.
+create temp table if not exists meals_before (n bigint);
+truncate meals_before;
+insert into meals_before select meals_logged from public.app_totals for update;
 
 do $$
 declare
@@ -367,6 +371,8 @@ begin
   insert into test_results(test, pass, note) values ('Pretend users and TEST data cleaned up; A001 and squat put back', n = 0, n || ' left');
 end;
 $$;
+
+update public.app_totals set meals_logged = (select n from meals_before) where id;
 
 select n, case when pass then 'PASS' else 'FAIL' end as result, test, note
 from test_results order by n;

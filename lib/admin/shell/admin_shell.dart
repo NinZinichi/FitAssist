@@ -16,7 +16,15 @@ class AdminShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final email = ref.watch(authRepositoryProvider).currentEmail ?? '';
+    final auth = ref.watch(authRepositoryProvider);
+    // The email changes on Admin Profile.
+    return ListenableBuilder(
+      listenable: auth,
+      builder: (context, _) => _page(auth.currentEmail ?? ''),
+    );
+  }
+
+  Widget _page(String email) {
     return Scaffold(
       drawer: _Menu(current: current, email: email),
       body: SafeArea(

@@ -3,17 +3,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:fitassist/admin/admin_app.dart';
+import 'package:fitassist/admin/dashboard/admin_dashboard_repository.dart';
 import 'package:fitassist/admin/dishes/admin_dishes_repository.dart';
 import 'package:fitassist/admin/documents/admin_notes_repository.dart';
 import 'package:fitassist/admin/foods/admin_foods_repository.dart';
+import 'package:fitassist/admin/profile/admin_profile_repository.dart';
 import 'package:fitassist/admin/users/admin_users_repository.dart';
 import 'package:fitassist/admin/workouts/admin_workouts_repository.dart';
 import 'package:fitassist/features/auth/data/auth_providers.dart';
 import 'package:fitassist/features/auth/domain/pin_lock.dart';
 
+import 'fake_admin_dashboard.dart';
 import 'fake_admin_dishes.dart';
 import 'fake_admin_foods.dart';
 import 'fake_admin_notes.dart';
+import 'fake_admin_profile.dart';
 import 'fake_admin_users.dart';
 import 'fake_admin_workouts.dart';
 import 'fake_auth_repository.dart';
@@ -28,6 +32,8 @@ class Browser {
   final clock = FakeDeviceClock();
   DateTime time = DateTime(2026, 12, 21, 9);
   bool checkWorks = true;
+  final dashboard = FakeAdminDashboard();
+  final profile = FakeAdminProfile();
   final users = FakeAdminUsers();
   final foods = FakeAdminFoods();
   final dishes = FakeAdminDishes();
@@ -55,6 +61,8 @@ class Browser {
         overrides: [
           authRepositoryProvider.overrideWithValue(auth),
           pinLockProvider.overrideWithValue(pin),
+          adminDashboardRepositoryProvider.overrideWithValue(dashboard),
+          adminProfileRepositoryProvider.overrideWithValue(profile),
           adminUsersRepositoryProvider.overrideWithValue(users),
           adminFoodsRepositoryProvider.overrideWithValue(foods),
           adminDishesRepositoryProvider.overrideWithValue(dishes),
@@ -110,6 +118,6 @@ Future<Browser> loggedIn(WidgetTester tester) async {
   await logIn(tester);
   await digits(tester, '482915');
   await digits(tester, '482915');
-  expect(find.text('Coming soon'), findsOneWidget);
+  expect(find.text('Meals logged'), findsOneWidget);
   return b;
 }

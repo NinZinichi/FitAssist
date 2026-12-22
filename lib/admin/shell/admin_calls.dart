@@ -6,6 +6,10 @@ import '../../features/auth/domain/auth_repository.dart';
 /// another admin deleted it).
 class AdminAccessLost extends AuthFailure {
   const AdminAccessLost(super.message);
+
+  static const text =
+      'You were logged out: this account is not an admin any more, or its '
+      'password or email was changed in another browser.';
 }
 
 /// Runs a server call and turns every problem into an [AuthFailure] with
@@ -21,7 +25,7 @@ Future<T> adminCall<T>(
     rethrow;
   } on PostgrestException catch (e) {
     if (e.code == '42501') {
-      throw const AdminAccessLost('This account is not an admin any more.');
+      throw const AdminAccessLost(AdminAccessLost.text);
     }
     throw AuthFailure(explain?.call(e) ?? AuthMessages.somethingWrong);
   } catch (e) {

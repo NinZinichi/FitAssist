@@ -4,14 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import '../features/auth/domain/auth_repository.dart';
 import 'auth/admin_login_screen.dart';
 import 'auth/admin_password_screens.dart';
+import 'dashboard/dashboard_page.dart';
 import 'dishes/dish_page.dart';
 import 'dishes/dishes_page.dart';
 import 'documents/note_page.dart';
 import 'documents/notes_page.dart';
 import 'foods/food_page.dart';
 import 'foods/foods_page.dart';
+import 'profile/profile_page.dart';
 import 'shell/admin_shell.dart';
-import 'shell/coming_soon_page.dart';
 import 'shell/unsaved_changes.dart';
 import 'users/user_page.dart';
 import 'users/users_page.dart';
@@ -80,7 +81,7 @@ enum AdminPage {
   ),
   profile(
     'Admin Profile',
-    'Your name, email and password',
+    'Your name, email, password and PIN',
     Icons.person_outline,
   );
 
@@ -139,6 +140,8 @@ GoRouter buildAdminRouter(AuthRepository auth) {
           for (final page in AdminPage.values)
             GoRoute(
               path: page.route,
+              // The only menu page with a form of its own.
+              onExit: page == AdminPage.profile ? askBeforeLeaving(auth) : null,
               pageBuilder: (context, state) => NoTransitionPage(
                 key: state.pageKey,
                 child: switch (page) {
@@ -147,7 +150,8 @@ GoRouter buildAdminRouter(AuthRepository auth) {
                   AdminPage.dishes => const DishesPage(),
                   AdminPage.workouts => const WorkoutsPage(),
                   AdminPage.documents => const NotesPage(),
-                  _ => ComingSoonPage(page: page),
+                  AdminPage.dashboard => const DashboardPage(),
+                  AdminPage.profile => const AdminProfilePage(),
                 },
               ),
             ),

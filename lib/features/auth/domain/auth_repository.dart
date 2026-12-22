@@ -113,6 +113,9 @@ abstract class AuthRepository extends ChangeNotifier {
   /// phone still has to be cleared after this (see deleteMyAccount).
   Future<void> deleteAccount(String password);
 
+  /// Ends every other sign-in of this account; this one stays.
+  Future<void> logOutOtherBrowsers();
+
   Future<void> signOut();
 }
 

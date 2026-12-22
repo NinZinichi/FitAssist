@@ -134,7 +134,7 @@ void main() {
       await b.open(tester);
       await logIn(tester);
       expect(find.text('Create Your PIN'), findsOneWidget);
-      expect(find.text('Coming soon'), findsNothing);
+      expect(find.text('Meals logged'), findsNothing);
       await tester.enterText(find.byKey(const Key('code-field')), '48');
       await tester.pump();
       expect(find.text('\u2022'), findsNWidgets(2));
@@ -143,7 +143,7 @@ void main() {
       await digits(tester, '111111');
       expect(find.textContaining("don't match"), findsOneWidget);
       await digits(tester, '482915');
-      expect(find.text('Coming soon'), findsOneWidget);
+      expect(find.text('Meals logged'), findsOneWidget);
       expect(b.store.data.values, isNot(contains('482915')));
     });
 
@@ -154,7 +154,7 @@ void main() {
       await b.open(tester);
       expect(find.text('Enter Your PIN'), findsOneWidget);
       // The page is not even built behind the PIN.
-      expect(find.text('Coming soon', skipOffstage: false), findsNothing);
+      expect(find.text('Meals logged', skipOffstage: false), findsNothing);
       // Typing goes to the boxes without a click.
       final field = tester.widget<TextField>(
         find.byKey(const Key('code-field')),
@@ -163,7 +163,7 @@ void main() {
       await digits(tester, '111111');
       expect(find.text('Wrong PIN. Try again.'), findsOneWidget);
       await digits(tester, '482915');
-      expect(find.text('Coming soon'), findsOneWidget);
+      expect(find.text('Meals logged'), findsOneWidget);
     });
 
     testWidgets('PIN removed from the browser: the password is needed', (
@@ -191,14 +191,14 @@ void main() {
       tester,
     ) async {
       final b = await loggedIn(tester);
-      final page = tester.element(find.text('Coming soon'));
+      final page = tester.element(find.text('Meals logged'));
       await b.idle(tester, const Duration(minutes: 1, seconds: 50));
-      expect(find.text('Coming soon'), findsOneWidget);
+      expect(find.text('Meals logged'), findsOneWidget);
       await b.idle(tester, const Duration(seconds: 10));
       expect(find.text('Enter Your PIN'), findsOneWidget);
-      expect(find.text('Coming soon'), findsNothing);
+      expect(find.text('Meals logged'), findsNothing);
       await digits(tester, '482915');
-      expect(tester.element(find.text('Coming soon')), same(page));
+      expect(tester.element(find.text('Meals logged')), same(page));
     });
 
     testWidgets('Keyboard activity starts the 2 minutes again', (tester) async {
@@ -206,7 +206,7 @@ void main() {
       await b.idle(tester, const Duration(seconds: 90));
       await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
       await b.idle(tester, const Duration(seconds: 90));
-      expect(find.text('Coming soon'), findsOneWidget);
+      expect(find.text('Meals logged'), findsOneWidget);
       // Computer asleep for an hour: the first key must not count as here.
       b.time = b.time.add(const Duration(hours: 1));
       await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
@@ -259,7 +259,7 @@ void main() {
       expect(find.text('Set a New PIN'), findsOneWidget);
       await digits(tester, '135790');
       await digits(tester, '135790');
-      expect(find.text('Coming soon'), findsOneWidget);
+      expect(find.text('Meals logged'), findsOneWidget);
     });
 
     testWidgets('Forgot PIN left unfinished goes back to the PIN', (
@@ -315,7 +315,7 @@ void main() {
       await digits(tester, '482915');
       await tester.tap(find.byTooltip('Menu'));
       await tester.pumpAndSettle();
-      expect(find.text('Users'), findsOneWidget);
+      expect(find.byKey(const Key('menu-users')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

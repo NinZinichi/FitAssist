@@ -32,15 +32,16 @@ class PasswordRulesCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Text(
-                'Password Strength',
-                style: TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+              const Expanded(
+                child: Text(
+                  'Password Strength',
+                  style: TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              const Spacer(),
               Text(
                 check.strengthLabel,
                 key: const Key('strength-label'),
