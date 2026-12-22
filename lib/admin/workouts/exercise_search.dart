@@ -1,0 +1,167 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../features/auth/data/auth_providers.dart';
+import '../../features/auth/domain/auth_repository.dart';
+import '../../features/auth/presentation/widgets/auth_page.dart'
+    show FormMessage;
+import '../foods/food_form_parts.dart' show adminMuted;
+import '../shell/admin_widgets.dart';
+import '../users/user_dialogs.dart' show leaveIfAccessLost;
+import 'admin_workouts_repository.dart';
+
+/// Search the exercises and click one to pick it.
+class ExerciseSearch extends ConsumerStatefulWidget {
+  const ExerciseSearch({
+    super.key,
+    required this.name,
+    required this.onPick,
+    required this.bodyweightOnly,
+    this.without = const {},
+    this.hint = 'Search an exercise to add',
+  });
+
+  /// For the keys: "search-name", "pick-name-5".
+  final String name;
+  final ValueChanged<AdminExercise> onPick;
+  final bool bodyweightOnly;
+
+  /// Exercises that cannot be picked (already there).
+  final Set<int> without;
+  final String hint;
+
+  @override
+  ConsumerState<ExerciseSearch> createState() => _ExerciseSearchState();
+}
+
+class _ExerciseSearchState extends ConsumerState<ExerciseSearch> {
+  static const _most = 8;
+
+  final _box = TextEditingController();
+  Timer? _typing;
+  List<AdminExercise>? _found;
+  String? _error;
+  int _searchNo = 0;
+
+  @override
+  void dispose() {
+    _typing?.cancel();
+    _box.dispose();
+    super.dispose();
+  }
+
+  void _typed(String _) {
+    _typing?.cancel();
+    _typing = Timer(const Duration(milliseconds: 350), _search);
+  }
+
+  void _show(List<AdminExercise>? found, {String? error}) => setState(() {
+    _found = found;
+    _error = error;
+  });
+
+  Future<void> _search() async {
+    _typing?.cancel();
+    final no = ++_searchNo;
+    final text = _box.text.trim();
+    if (text.length < 2) {
+      _show(null);
+      return;
+    }
+    final auth = ref.read(authRepositoryProvider);
+    try {
+      final found = await ref
+          .read(adminWorkoutsRepositoryProvider)
+          .exercises(
+            ListQuery(
+              search: text,
+              pageSize: 50,
+              filters: {if (widget.bodyweightOnly) 'equipment': 'bodyweight'},
+            ),
+          );
+      if (!mounted || no != _searchNo) return;
+      _show(found.rows);
+    } on AuthFailure catch (e) {
+      if (!mounted || no != _searchNo) return;
+      _show(null, error: e.message);
+      await leaveIfAccessLost(e, auth, ScaffoldMessenger.of(context));
+    }
+  }
+
+  void _pick(AdminExercise e) {
+    _typing?.cancel();
+    _searchNo++;
+    _box.clear();
+    _show(null);
+    widget.onPick(e);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final found = _found?.where((e) => !widget.without.contains(e.id)).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          key: Key('search-${widget.name}'),
+          controller: _box,
+          onChanged: _typed,
+          onSubmitted: (_) => _search(),
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            prefixIcon: const Icon(Icons.search_rounded, size: 20),
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 10),
+          FormMessage(_error!),
+        ],
+        if (found != null) ...[
+          const SizedBox(height: 6),
+          if (found.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                widget.bodyweightOnly
+                    ? 'No other bodyweight exercise found.'
+                    : 'No other exercise found.',
+                style: adminMuted,
+              ),
+            ),
+          for (final e in found.take(_most))
+            InkWell(
+              key: Key('pick-${widget.name}-${e.id}'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _pick(e),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                child: Row(
+                  children: [
+                    const Icon(Icons.add_rounded, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(child: AdminNames(e.name, null)),
+                    const SizedBox(width: 10),
+                    Text(dumbbellsText(e.dumbbells), style: adminMuted),
+                  ],
+                ),
+              ),
+            ),
+          if (found.length > _most)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(
+                '${found.length - _most} more. '
+                'Type another word to narrow it down.',
+                style: adminMuted,
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}

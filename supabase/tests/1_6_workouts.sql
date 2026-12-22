@@ -182,7 +182,8 @@ begin
   execute 'set local role authenticated';
 
   begin
-    insert into public.pain_rules (exercise_id, pain_area, action, replacement_exercise_id) values (ex1, 'knee', 'replace', ex2);
+    insert into public.pain_rules (exercise_id, pain_area, action, replacement_exercise_id, target_min, target_max, unit)
+      values (ex1, 'knee', 'replace', ex2, 12, 12, 'reps');
     insert into public.pain_rules (exercise_id, pain_area, action) values (ex1, 'hip', 'remove');
     ok := true; msg := 'saved replace + remove';
   exception when others then ok := false; msg := sqlerrm;

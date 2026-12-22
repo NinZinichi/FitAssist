@@ -1,4 +1,5 @@
 -- Coach's workout library: 54 exercises, 12 routines, 134 routine lines.
+-- Careful since 3.5: exercises and routines are changed on the Web Admin; loading this again overwrites those edits.
 -- Dumbbell exercises use 1 or 2 dumbbells at once (dumbbell_count; Allen, 2026-12-19).
 -- Source: Workout-Alternatives-FitAssist.pdf (8 pages), copied by hand.
 -- Decisions (Allen, 2026-12-17):

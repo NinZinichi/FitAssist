@@ -22,7 +22,7 @@ enum SessionPhase { set, rest }
 /// What a tick found.
 enum TickEvent { none, restEnded, holdEnded }
 
-/// A workout in progress: one set per screen -> Next -> 30 s rest -> ...
+/// A workout in progress: one set per screen -> Next -> rest -> ...
 /// Kept on the phone after every change, so closing the app, the PIN
 /// screen or a phone call does not lose it. Timers go by real time
 /// (end times), so coming back after 20 s shows 10 s left.
@@ -204,7 +204,7 @@ class WorkoutSession {
       phase = SessionPhase.set;
     } else {
       phase = SessionPhase.rest;
-      restEndsAt = now.add(WorkoutRules.rest);
+      restEndsAt = now.add(Duration(seconds: routine.restSeconds));
     }
     return false;
   }

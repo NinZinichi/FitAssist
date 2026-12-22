@@ -6,12 +6,14 @@ import 'package:fitassist/admin/admin_app.dart';
 import 'package:fitassist/admin/dishes/admin_dishes_repository.dart';
 import 'package:fitassist/admin/foods/admin_foods_repository.dart';
 import 'package:fitassist/admin/users/admin_users_repository.dart';
+import 'package:fitassist/admin/workouts/admin_workouts_repository.dart';
 import 'package:fitassist/features/auth/data/auth_providers.dart';
 import 'package:fitassist/features/auth/domain/pin_lock.dart';
 
 import 'fake_admin_dishes.dart';
 import 'fake_admin_foods.dart';
 import 'fake_admin_users.dart';
+import 'fake_admin_workouts.dart';
 import 'fake_auth_repository.dart';
 import 'fake_pin.dart';
 
@@ -27,6 +29,7 @@ class Browser {
   final users = FakeAdminUsers();
   final foods = FakeAdminFoods();
   final dishes = FakeAdminDishes();
+  final workouts = FakeAdminWorkouts();
 
   /// Opens (or refreshes) the page.
   Future<void> open(
@@ -52,6 +55,7 @@ class Browser {
           adminUsersRepositoryProvider.overrideWithValue(users),
           adminFoodsRepositoryProvider.overrideWithValue(foods),
           adminDishesRepositoryProvider.overrideWithValue(dishes),
+          adminWorkoutsRepositoryProvider.overrideWithValue(workouts),
         ],
         child: AdminStart(
           auth: auth,

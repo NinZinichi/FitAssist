@@ -21,7 +21,7 @@ import '../domain/workout_session.dart';
 import 'widgets/workout_cards.dart';
 
 /// The workout itself (SPEC section 4): one set per screen -> Next ->
-/// 30 s rest timer (+10 s, Skip) -> ... -> Workout Complete. Reps are
+/// rest timer (+10 s, Skip) -> ... -> Workout Complete. Reps are
 /// pre-filled with the top of the range (1 at least: no skipping); holds
 /// get a countdown that rings at 0. The screen stays on.
 class WorkoutSessionScreen extends ConsumerStatefulWidget {
@@ -320,9 +320,9 @@ class _RestView extends StatelessWidget {
         Center(
           child: _Countdown(
             seconds: left,
-            total: left > WorkoutRules.rest.inSeconds
+            total: left > session.routine.restSeconds
                 ? left
-                : WorkoutRules.rest.inSeconds,
+                : session.routine.restSeconds,
             caption: 'seconds',
           ),
         ),
@@ -434,6 +434,19 @@ class _SetView extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: AppColors.textMuted),
                 ),
+                if (line.changedNote != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      line.changedNote!,
+                      key: const Key('changed-note'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppColors.accent,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 26),
                 if (line.isHold)
                   _HoldControls(session: s, now: now, controller: controller)

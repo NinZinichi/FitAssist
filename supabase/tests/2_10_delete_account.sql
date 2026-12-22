@@ -20,7 +20,7 @@ begin
   where k.contype = 'f' and k.confrelid = 'auth.users'::regclass
     and c.relnamespace = 'public'::regnamespace and k.confdeltype <> 'c'
     -- a food or dish stays when the admin who added it is deleted; only the link is emptied (3.3, 3.4)
-    and not (k.conname in ('foods_added_by_fkey', 'dishes_added_by_fkey') and k.confdeltype = 'n');
+    and not (k.conname in ('foods_added_by_fkey', 'dishes_added_by_fkey', 'exercises_added_by_fkey', 'routines_added_by_fkey') and k.confdeltype = 'n');
   insert into test_results(test, pass, note) values ('Every table linked to an account deletes with it', missing is null, coalesce('not: ' || missing, 'all'));
 
   select string_agg(c.relname, ', ') into missing

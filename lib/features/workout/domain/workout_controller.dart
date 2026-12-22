@@ -117,11 +117,30 @@ class WorkoutController extends ChangeNotifier {
     }
   }
 
-  /// Starts [routine] with this session's exercise [order].
-  Future<void> start(Routine routine, List<int> order) async {
+  static String _text(Object? json) => jsonEncode(json);
+
+  /// Starts [routine] with this session's exercise [order]. False: an admin
+  /// changed it since it was loaded; nothing is started and the new one is
+  /// ready to be shown.
+  Future<bool> start(Routine routine, List<int> order) async {
     final uid = auth.currentUserId;
-    final program = _program;
-    if (uid == null || program == null) return;
+    if (uid == null || _program == null) return false;
+    final program = await repo.loadProgram();
+    if (auth.currentUserId != uid) return false;
+    _loadNo++; // an older load that is still running must not win
+    _program = program;
+    _loading = false;
+    final now0 = plan.todayRoutine;
+    if (now0 == null || _text(now0.toJson()) != _text(routine.toJson())) {
+      notifyListeners();
+      return false;
+    }
+    final lines = await repo.startWorkout(routine.id);
+    if (_text([for (final l in lines) l.toJson()]) !=
+        _text([for (final l in routine.lines) l.toJson()])) {
+      await refresh();
+      return false;
+    }
     var last = <int, double>{};
     final dumbbellIds = [
       for (final l in routine.lines)
@@ -144,6 +163,7 @@ class WorkoutController extends ChangeNotifier {
     );
     await _persist();
     notifyListeners();
+    return true;
   }
 
   /// Changes the workout in progress, keeps it on the phone and redraws.

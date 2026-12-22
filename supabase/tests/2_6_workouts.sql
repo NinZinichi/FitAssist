@@ -56,24 +56,25 @@ begin
   -- ================= THE SCHEDULE TABLE =================
   select count(*) into n from public.workout_schedule;
   select count(*) into plan from (
-    select fitness_level, days_per_week from public.workout_schedule
-    group by 1, 2 having count(*) = 7 and count(day_number) = days_per_week) x;
-  insert into test_results(test, pass, note) values ('Schedule: 15 plans x 7 steps, each with exactly "days per week" workout days',
-    n = 105 and plan = 15, n || ' rows, ' || plan || ' plans right');
+    select fitness_level, equipment, days_per_week from public.workout_schedule
+    group by 1, 2, 3 having count(*) = 7 and count(routine_id) = days_per_week) x;
+  insert into test_results(test, pass, note) values ('Schedule: 30 plans (15 per equipment, 3.5) x 7 steps, each with exactly "days per week" workout days',
+    n = 210 and plan = 30, n || ' rows, ' || plan || ' plans right');
 
   select count(*) into n from public.workout_schedule s
-  where s.day_number is not null and (
-    not exists (select 1 from public.routines r where r.fitness_level = s.fitness_level and r.equipment = 'bodyweight' and r.day_number = s.day_number)
-    or not exists (select 1 from public.routines r where r.fitness_level = s.fitness_level and r.equipment = 'dumbbells' and r.day_number = s.day_number));
-  insert into test_results(test, pass, note) values ('Every planned routine exists for bodyweight and for dumbbells',
-    n = 0, n || ' missing');
+  join public.routines r on r.id = s.routine_id
+  where r.fitness_level <> s.fitness_level or r.equipment <> s.equipment;
+  insert into test_results(test, pass, note) values ('Every planned routine has the level and equipment of its plan',
+    n = 0, n || ' wrong');
 
-  select string_agg(coalesce('R' || day_number, 'Rest'), ' ' order by weekday) into msg
-  from public.workout_schedule where fitness_level = 'intermediate' and days_per_week = 3;
+  select string_agg(coalesce('R' || r.day_number, 'Rest'), ' ' order by s.weekday) into msg
+  from public.workout_schedule s left join public.routines r on r.id = s.routine_id
+  where s.fitness_level = 'intermediate' and s.equipment = 'dumbbells' and s.days_per_week = 3;
   insert into test_results(test, pass, note) values ('Intermediate 3 days = R1 Rest R2 Rest R1 Rest Rest (Allen''s table)',
     msg = 'R1 Rest R2 Rest R1 Rest Rest', msg);
-  select count(*) into n from public.workout_schedule where weekday = 1 and day_number = 1;
-  insert into test_results(test, pass, note) values ('Every plan starts with Day 1 = Routine 1', n = 15, n || ' of 15');
+  select count(*) into n from public.workout_schedule s join public.routines r on r.id = s.routine_id
+  where s.weekday = 1 and r.day_number = 1;
+  insert into test_results(test, pass, note) values ('Every plan starts with Day 1 = Routine 1', n = 30, n || ' of 30');
 
   -- ---------- setup ----------
   insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
@@ -108,7 +109,7 @@ begin
   exception when others then ok := true; msg := sqlerrm;
   end;
   begin
-    update public.workout_schedule set day_number = null where fitness_level = 'beginner';
+    update public.workout_schedule set routine_id = null where fitness_level = 'beginner';
     get diagnostics n = row_count;
     ok := ok and n = 0; msg := msg || '; schedule rows changed: ' || n;
   exception when others then msg := msg || '; schedule: ' || sqlerrm;
@@ -388,10 +389,10 @@ begin
       -- skip d0+2: that day's routine (Day 3) waits until d0+3
       continue when i = 2;
       d := d0 + i;
-      select s.day_number into plan from public.workout_schedule s join public.profiles p
-        on p.id = ud and s.fitness_level = p.fitness_level and s.days_per_week = p.days_per_week and s.weekday = p.program_day;
-      select id into rid from public.routines
-      where fitness_level = 'advanced' and equipment = 'bodyweight' and day_number = plan;
+      select s.routine_id, r.day_number into rid, plan from public.workout_schedule s join public.profiles p
+        on p.id = ud and s.fitness_level = p.fitness_level and s.equipment = p.equipment
+        and s.days_per_week = p.days_per_week and s.weekday = p.program_day
+      join public.routines r on r.id = s.routine_id;
       perform public.save_workout(rid, (d + time '06:00') at time zone 'Asia/Manila',
         (d + time '06:50') at time zone 'Asia/Manila',
         (select jsonb_agg(jsonb_build_object('position', x.position, 'set_number', 1,

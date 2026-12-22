@@ -77,9 +77,6 @@ class WeekOverview {
 
 /// The workout rules (SPEC section 4, decisions 2026-12-18).
 abstract final class WorkoutRules {
-  /// Rest timer between sets.
-  static const rest = Duration(seconds: 30);
-
   /// "+10 s" on the rest timer.
   static const restExtra = Duration(seconds: 10);
 

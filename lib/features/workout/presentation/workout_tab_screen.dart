@@ -341,9 +341,9 @@ class _MyProgramCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (next == null)
-            const Text(
-              'No routine was found for your level and equipment.',
-              style: TextStyle(color: AppColors.textMuted),
+            Text(
+              noRoutineText(program),
+              style: const TextStyle(color: AppColors.textMuted),
             )
           else ...[
             Text(

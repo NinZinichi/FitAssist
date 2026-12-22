@@ -4,9 +4,14 @@ import 'workout_models.dart';
 /// can use a pretend version. Every method throws an AuthFailure with
 /// plain words when it fails.
 abstract class WorkoutRepository {
-  /// The profile's workout settings and the routines of its level and
-  /// equipment.
+  /// The profile's workout settings and the routines of its program, after
+  /// the safety filter (`my_program()`).
   Future<WorkoutProgram> loadProgram();
+
+  /// Tells the server that this routine is started now (`start_workout()`).
+  /// It keeps a copy, so an admin's edit never spoils the workout. Gives
+  /// the routine's lines as they are at this moment.
+  Future<List<RoutineLine>> startWorkout(int routineId);
 
   /// Workouts from [from] to [to] (Philippine dates, both included).
   Future<List<WorkoutLog>> logsBetween(DateTime from, DateTime to);

@@ -24,6 +24,8 @@ import 'foods/admin_foods_repository.dart';
 import 'foods/supabase_admin_foods_repository.dart';
 import 'users/admin_users_repository.dart';
 import 'users/supabase_admin_users_repository.dart';
+import 'workouts/admin_workouts_repository.dart';
+import 'workouts/supabase_admin_workouts_repository.dart';
 
 /// Starts the Web Admin (called by main.dart in a browser).
 void startAdmin(SupabaseClient client) {
@@ -46,6 +48,9 @@ void startAdmin(SupabaseClient client) {
         ),
         adminDishesRepositoryProvider.overrideWithValue(
           SupabaseAdminDishesRepository(client),
+        ),
+        adminWorkoutsRepositoryProvider.overrideWithValue(
+          SupabaseAdminWorkoutsRepository(client),
         ),
       ],
       child: AdminStart(auth: auth, pin: pin, check: auth.checkSavedSignIn),

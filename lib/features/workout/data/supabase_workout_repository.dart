@@ -20,53 +20,20 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
 
   @override
   Future<WorkoutProgram> loadProgram() => _run(() async {
-    final p = await _client
-        .from('profiles')
-        .select(
-          'fitness_level, equipment, days_per_week, '
-          'dumbbell_weights_kg, dumbbell_kind, dumbbell_plates, '
-          'onboarding_completed, program_day, '
-          'program_day_from',
-        )
-        .eq('id', _uid)
-        .single();
+    final p = ((await _client.rpc<dynamic>('my_program')) as Map)
+        .cast<String, dynamic>();
     final level = p['fitness_level'] as String?;
     final equipment = p['equipment'] as String?;
-    var routines = <Routine>[];
-    if (level != null && equipment != null) {
-      final rows = await _client
-          .from('routines')
-          .select(
-            'id, fitness_level, equipment, day_number, title, '
-            'routine_exercises(id, position, muscle_group, sets, target_min, '
-            'target_max, unit, per_side, exercises(id, name, uses_dumbbell, dumbbell_count))',
-          )
-          .eq('fitness_level', level)
-          .eq('equipment', equipment)
-          .order('day_number', ascending: true)
-          .order(
-            'position',
-            ascending: true,
-            referencedTable: 'routine_exercises',
-          );
-      routines = [for (final r in rows) _routine(r)];
-    }
-    // The program (Allen's table, read as Day 1-7 in order; the column is
-    // still called weekday): day -> routine day, null = rest.
-    final days = (p['days_per_week'] as num?)?.toInt();
-    final schedule = <int, int?>{};
-    if (level != null && days != null) {
-      final rows = await _client
-          .from('workout_schedule')
-          .select('weekday, day_number')
-          .eq('fitness_level', level)
-          .eq('days_per_week', days)
-          .order('weekday', ascending: true);
-      for (final s in rows) {
-        schedule[(s['weekday'] as num).toInt()] = (s['day_number'] as num?)
-            ?.toInt();
-      }
-    }
+    final routines = [
+      for (final r in (p['routines'] as List? ?? const []))
+        Routine.fromJson((r as Map).cast<String, Object?>()),
+    ];
+    // The program: Day 1-7 in order -> routine number, null = rest.
+    final schedule = <int, int?>{
+      for (final s in (p['schedule'] as List? ?? const []))
+        ((s as Map)['weekday'] as num).toInt(): (s['day_number'] as num?)
+            ?.toInt(),
+    };
     return WorkoutProgram(
       onboardingCompleted: p['onboarding_completed'] == true,
       level: level,
@@ -91,33 +58,17 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
     );
   });
 
-  Routine _routine(Map<String, dynamic> r) {
-    final lines = [
-      for (final x in (r['routine_exercises'] as List? ?? const []))
-        RoutineLine(
-          id: (x['id'] as num).toInt(),
-          position: (x['position'] as num).toInt(),
-          exerciseId: (x['exercises']['id'] as num).toInt(),
-          name: x['exercises']['name'] as String,
-          usesDumbbell: x['exercises']['uses_dumbbell'] == true,
-          dumbbellCount: (x['exercises']['dumbbell_count'] as num?)?.toInt(),
-          muscleGroup: x['muscle_group'] as String,
-          sets: (x['sets'] as num).toInt(),
-          targetMin: (x['target_min'] as num).toInt(),
-          targetMax: (x['target_max'] as num).toInt(),
-          unit: x['unit'] as String,
-          perSide: x['per_side'] as String?,
-        ),
-    ]..sort((a, b) => a.position.compareTo(b.position));
-    return Routine(
-      id: (r['id'] as num).toInt(),
-      level: r['fitness_level'] as String,
-      equipment: r['equipment'] as String,
-      dayNumber: (r['day_number'] as num).toInt(),
-      title: r['title'] as String?,
-      lines: lines,
+  @override
+  Future<List<RoutineLine>> startWorkout(int routineId) => _run(() async {
+    final lines = await _client.rpc<dynamic>(
+      'start_workout',
+      params: {'p_routine_id': routineId},
     );
-  }
+    return [
+      for (final l in lines as List)
+        RoutineLine.fromJson((l as Map).cast<String, Object?>()),
+    ];
+  });
 
   @override
   Future<List<WorkoutLog>> logsBetween(DateTime from, DateTime to) =>
@@ -249,6 +200,8 @@ abstract final class WorkoutMessages {
   static const notNext =
       'Your program changed (new level or equipment). '
       'End this workout and start your new routine.';
+  static const changed =
+      'Your program was just changed. Go back and open it again.';
   static const needsProfile = 'Finish your fitness profile first.';
 
   static String fromServer(String? code, String message) {
@@ -259,6 +212,7 @@ abstract final class WorkoutMessages {
         message.contains('not part of this routine')) {
       return notNext;
     }
+    if (message.contains('Routine not found')) return changed;
     if (message.contains('Finish your fitness profile')) return needsProfile;
     return AuthMessages.somethingWrong;
   }

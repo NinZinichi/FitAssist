@@ -38,9 +38,15 @@ String programLabel(String? level, String? equipment) => [
   labelOf(Equipments.all, equipment),
 ].where((s) => s.isNotEmpty).join(' • ');
 
-/// "Routine 2 of 3" (just "Routine 1" when there is only one).
+/// "Routine 2 of 3" (just "Routine 1" when there is only one, or when the
+/// number does not fit, e.g. routine 5 in a program of 3).
 String routineOf(Routine r, int count) =>
-    count > 1 ? '${r.name} of $count' : r.name;
+    count > 1 && r.dayNumber <= count ? '${r.name} of $count' : r.name;
+
+/// Why there is no routine at all.
+String noRoutineText(WorkoutProgram? program) => program?.nothingLeft ?? false
+    ? 'Every exercise in your program was left out for your pain areas.'
+    : 'No routine was found for your level and equipment.';
 
 /// "Tomorrow" or the weekday name ("Monday") of a coming day.
 String dayName(DateTime day, DateTime today) {
@@ -118,7 +124,7 @@ class TodayPlanCard extends StatelessWidget {
         subtitle = 'Then your routine appears here.';
       case PlanState.noRoutine:
         title = 'No routine yet';
-        subtitle = 'No routine was found for your level and equipment.';
+        subtitle = noRoutineText(controller.program);
       case PlanState.inProgress:
         final s = controller.session!;
         label = 'Workout in progress';

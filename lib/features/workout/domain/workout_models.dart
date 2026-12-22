@@ -20,6 +20,8 @@ class RoutineLine {
     required this.targetMax,
     required this.unit,
     this.perSide,
+    this.replaces,
+    this.painAreas = const [],
   });
 
   /// The routine line's id (routine_exercises.id).
@@ -42,6 +44,19 @@ class RoutineLine {
 
   /// 'leg', 'side' or 'arm' for "12 each leg"; null otherwise.
   final String? perSide;
+
+  /// Safety filter (3.5): the exercise this one takes the place of, and the
+  /// user's pain areas it was changed for. Null and empty = not changed.
+  final String? replaces;
+  final List<String> painAreas;
+
+  /// "Changed for your knee pain", or null.
+  String? get changedNote =>
+      replaces == null ? null : 'Changed for your ${painText(painAreas)}';
+
+  /// "knee pain", "knee and lower back pain".
+  static String painText(List<String> areas) =>
+      '${areas.map((a) => a.toLowerCase()).join(' and ')} pain'.trim();
 
   bool get isHold => unit == 'seconds';
 
@@ -75,6 +90,8 @@ class RoutineLine {
     'target_max': targetMax,
     'unit': unit,
     'per_side': perSide,
+    'replaces': replaces,
+    'pain_areas': painAreas,
   };
 
   factory RoutineLine.fromJson(Map<String, Object?> j) => RoutineLine(
@@ -90,6 +107,26 @@ class RoutineLine {
     targetMax: (j['target_max'] as num).toInt(),
     unit: j['unit'] as String,
     perSide: j['per_side'] as String?,
+    replaces: j['replaces'] as String?,
+    painAreas: [for (final a in (j['pain_areas'] as List? ?? const [])) '$a'],
+  );
+}
+
+/// An exercise the safety filter took out of the user's routine.
+class LeftOut {
+  const LeftOut(this.name, this.painAreas);
+  final String name;
+  final List<String> painAreas;
+
+  /// "Left out for your knee pain: Jump Squat".
+  String get note =>
+      'Left out for your ${RoutineLine.painText(painAreas)}: $name';
+
+  Map<String, Object?> toJson() => {'name': name, 'pain_areas': painAreas};
+
+  factory LeftOut.fromJson(Map<String, Object?> j) => LeftOut(
+    j['name'] as String,
+    [for (final a in (j['pain_areas'] as List? ?? const [])) '$a'],
   );
 }
 
@@ -101,7 +138,9 @@ class Routine {
     required this.equipment,
     required this.dayNumber,
     this.title,
+    this.restSeconds = 30,
     required this.lines,
+    this.leftOut = const [],
   });
 
   final int id;
@@ -111,7 +150,13 @@ class Routine {
 
   /// The coach's day title (Beginner routines have none).
   final String? title;
+
+  /// Rest between sets (set by the admin since 3.5).
+  final int restSeconds;
+
+  /// The exercises as this user does them (after the safety filter).
   final List<RoutineLine> lines;
+  final List<LeftOut> leftOut;
 
   String get name => 'Routine $dayNumber';
   int get totalSets => lines.fold(0, (sum, l) => sum + l.sets);
@@ -129,18 +174,26 @@ class Routine {
     'equipment': equipment,
     'day_number': dayNumber,
     'title': title,
+    'rest_seconds': restSeconds,
     'lines': [for (final l in lines) l.toJson()],
+    'left_out': [for (final l in leftOut) l.toJson()],
   };
 
+  /// From the phone's own copy ("level") or the database ("fitness_level").
   factory Routine.fromJson(Map<String, Object?> j) => Routine(
     id: (j['id'] as num).toInt(),
-    level: j['level'] as String,
+    level: (j['fitness_level'] ?? j['level']) as String,
     equipment: j['equipment'] as String,
     dayNumber: (j['day_number'] as num).toInt(),
     title: j['title'] as String?,
+    restSeconds: (j['rest_seconds'] as num?)?.toInt() ?? 30,
     lines: [
       for (final l in (j['lines'] as List))
         RoutineLine.fromJson((l as Map).cast<String, Object?>()),
+    ],
+    leftOut: [
+      for (final l in (j['left_out'] as List? ?? const []))
+        LeftOut.fromJson((l as Map).cast<String, Object?>()),
     ],
   );
 }
@@ -187,7 +240,7 @@ class WorkoutProgram {
   /// = adjustable; the weights come from the plates.
   final List<Plate> plates;
 
-  /// The routines of the user's level and equipment, by day number.
+  /// The routines in the user's program, by routine number.
   final List<Routine> routines;
 
   bool get ready =>
@@ -210,6 +263,10 @@ class WorkoutProgram {
 
   /// All 7 program days are in the schedule.
   bool get hasSchedule => schedule.length == 7;
+
+  /// The safety filter leaves no exercise on any day.
+  bool get nothingLeft =>
+      hasSchedule && schedule.values.every((day) => day == null);
 
   Routine? routineByDay(int? dayNumber) {
     if (dayNumber == null) return null;

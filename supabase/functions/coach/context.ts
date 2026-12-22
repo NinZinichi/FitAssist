@@ -262,31 +262,34 @@ async function todayPlanLine(db: SupabaseClient, p: Row, workouts: Row[], today:
     return `TODAY'S WORKOUT: done (Day ${done.workout_day ?? "?"}, ${minutes(done.started_at, done.completed_at)} min, ` +
       `${r0(Number(done.calories_burned))} kcal burned). Only one workout counts per day.`;
   }
-  const { data: sched } = await db.from("workout_schedule").select("weekday, day_number")
-    .eq("fitness_level", p.fitness_level).eq("days_per_week", p.days_per_week).order("weekday", { ascending: true });
-  const steps: Row[] = sched ?? [];
-  const step = Number(p.program_day ?? 1);
+  // The same program the phone shows: the admin's days and the safety filter for pain areas (3.5).
+  const { data: program } = await db.rpc("my_program");
+  if (!program) return "TODAY'S WORKOUT: could not be read right now.";
+  const steps: Row[] = program.schedule ?? [];
+  const step = Number(program.program_day ?? 1);
   const routineDay = steps.find((s) => s.weekday === step)?.day_number ?? null;
   const dayNo = steps.filter((s) => s.weekday <= step && s.day_number != null).length;
-  if (routineDay == null) return "TODAY'S WORKOUT: rest day.";
+  if (routineDay == null) {
+    return steps.length && steps.every((s) => s.day_number == null)
+      ? "TODAY'S WORKOUT: none. Every exercise in the program was left out for the user's pain areas."
+      : "TODAY'S WORKOUT: rest day.";
+  }
 
-  const { data: routine } = await db.from("routines").select("id, title")
-    .eq("fitness_level", p.fitness_level).eq("equipment", p.equipment).eq("day_number", routineDay).maybeSingle();
+  const routine: Row = (program.routines ?? []).find((r: Row) => r.day_number === routineDay);
   const title = routine?.title ? ` (${routine.title})` : "";
-  const from: string | null = p.program_day_from;
+  const from: string | null = program.program_day_from;
   if (from && from > today) {
     return `TODAY'S WORKOUT: rest day (no training today). Next workout: Day ${dayNo}${title} on ${dayLabel(from)}.`;
   }
-  let list = "";
-  if (routine?.id) {
-    const { data: lines } = await db.from("routine_exercises")
-      .select("position, sets, target_min, target_max, unit, per_side, exercises(name)")
-      .eq("routine_id", routine.id).order("position", { ascending: true });
-    list = (lines ?? []).map((l: Row) => {
-      const range = l.target_min === l.target_max ? `${l.target_min}` : `${l.target_min}-${l.target_max}`;
-      const unit = l.unit === "seconds" ? "seconds" : "reps";
-      return `${l.exercises?.name ?? "exercise"} ${l.sets} x ${range} ${unit}${l.per_side ? ` each ${l.per_side}` : ""}`;
-    }).join("; ");
-  }
-  return `TODAY'S WORKOUT: Day ${dayNo}${title}, not done yet${list ? `: ${list}` : ""}.`;
+  const pain = (areas: string[]) => `${(areas ?? []).join(" and ").toLowerCase()} pain`;
+  const list = (routine?.lines ?? []).map((l: Row) => {
+    const range = l.target_min === l.target_max ? `${l.target_min}` : `${l.target_min}-${l.target_max}`;
+    const unit = l.unit === "seconds" ? "seconds" : "reps";
+    return `${l.name} ${l.sets} x ${range} ${unit}${l.per_side ? ` each ${l.per_side}` : ""}` +
+      (l.replaces ? ` (instead of ${l.replaces}, for ${pain(l.pain_areas)})` : "");
+  }).join("; ");
+  const out = (routine?.left_out ?? []).map((x: Row) => `${x.name} (${pain(x.pain_areas)})`).join("; ");
+  return `TODAY'S WORKOUT: Day ${dayNo}${title}, not done yet${list ? `: ${list}` : ""}.` +
+    (routine?.rest_seconds ? ` Rest between sets: ${routine.rest_seconds} seconds.` : "") +
+    (out ? ` Left out for the user's pain areas: ${out}. Never suggest these.` : "");
 }

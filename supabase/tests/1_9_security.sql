@@ -62,8 +62,8 @@ begin
   select string_agg(p.proname, ', ' order by p.proname) into msg
   from pg_proc p join pg_namespace s on s.oid = p.pronamespace
   where s.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute');
-  insert into test_results(test, pass, note) values ('Signed-in users can run only the 36 intended functions (10 for the Web Admin, which refuse everyone else; 3 are yes/no plate checks; 2 food searches; 2 allergen lists; 4 dish lookups; 4 for the AI coach)',
-    msg = 'admin_delete_dish, admin_delete_food, admin_dish_lines, admin_dish_preview, admin_food_uses, admin_list_dishes, admin_list_foods, admin_list_users, admin_save_dish, admin_save_food, bmi_category, coach_count_question, coach_foods_in_question, coach_save_exchange, dish_allergen_codes, dish_total, dish_total_allergens, dish_values, dumbbell_plates_loadable, dumbbell_plates_ok, dumbbell_weights_ok, email_is_taken, ensure_daily_target, food_allergen_codes, get_body_stats, is_admin, ph_today, plates_fit, recent_foods, recommended_dishes, save_conditions, save_onboarding, save_workout, search_foods, search_foods_public, search_rag_documents', msg);
+  insert into test_results(test, pass, note) values ('Signed-in users can run only the 45 intended functions (17 for the Web Admin, which refuse everyone else; 3 are yes/no plate checks; 2 food searches; 2 allergen lists; 4 dish lookups; 4 for the AI coach; 3 for workouts)',
+    msg = 'admin_delete_dish, admin_delete_exercise, admin_delete_food, admin_delete_routine, admin_dish_lines, admin_dish_preview, admin_exercise_details, admin_food_uses, admin_list_dishes, admin_list_exercises, admin_list_foods, admin_list_routines, admin_list_users, admin_save_dish, admin_save_exercise, admin_save_food, admin_save_routine, bmi_category, coach_count_question, coach_foods_in_question, coach_save_exchange, dish_allergen_codes, dish_total, dish_total_allergens, dish_values, dumbbell_plates_loadable, dumbbell_plates_ok, dumbbell_weights_ok, email_is_taken, ensure_daily_target, food_allergen_codes, get_body_stats, is_admin, my_program, ph_today, plates_fit, recent_foods, recommended_dishes, save_conditions, save_onboarding, save_workout, search_foods, search_foods_public, search_rag_documents, start_workout', msg);
 
   select string_agg(p.proname, ', ') into bad
   from pg_proc p join pg_namespace s on s.oid = p.pronamespace
@@ -74,8 +74,8 @@ begin
   select string_agg(c.conrelid::regclass::text, ', ') into bad
   from pg_constraint c
   where c.contype = 'f' and c.confrelid = 'auth.users'::regclass and c.confdeltype <> 'c'
-    -- a food or dish stays when the admin who added it is deleted; only the link is emptied (3.3, 3.4)
-    and not (c.conname in ('foods_added_by_fkey', 'dishes_added_by_fkey') and c.confdeltype = 'n')
+    -- what an admin added stays when that admin is deleted; only the link is emptied (3.3, 3.4, 3.5)
+    and not (c.conname in ('foods_added_by_fkey', 'dishes_added_by_fkey', 'exercises_added_by_fkey', 'routines_added_by_fkey') and c.confdeltype = 'n')
     and c.connamespace = 'public'::regnamespace;
   select count(*) into n from pg_constraint c
   where c.contype = 'f' and c.confrelid = 'auth.users'::regclass and c.connamespace = 'public'::regnamespace;
@@ -125,6 +125,11 @@ begin
   perform public.coach_count_question();   -- AI coach question counter (2.9)
   perform public.coach_save_exchange(null, 'TEST chat', 'TEST question', 'TEST answer');   -- chat history (2.9b)
   execute 'reset role';
+
+  -- a workout that was started and not finished (3.5)
+  insert into public.workout_starts
+    select ua, r.id, r.fitness_level, r.equipment, 7, r.day_number, r.title, 1, 1, '[]', now() from public.routines r
+    where r.fitness_level = 'beginner' and r.equipment = 'bodyweight' and r.day_number = 1;
 
   -- every table with a user_id column must now hold TEST A data (so the next checks mean something)
   bad := null; total := 0;
@@ -207,7 +212,7 @@ begin
     execute 'set local role authenticated';
     execute format('select count(*) from public.%I where user_id = $1', tbl) into n using ua;
     execute 'reset role';
-    if tbl in ('coach_chats', 'coach_messages', 'food_logs', 'workout_logs', 'workout_sets') then
+    if tbl in ('coach_chats', 'coach_messages', 'food_logs', 'workout_logs', 'workout_sets', 'workout_starts') then
       if n > 0 then bad := coalesce(bad || ', ', '') || tbl || ' (must be private)'; end if;
     elsif n = 0 then bad := coalesce(bad || ', ', '') || tbl; end if;
   end loop;

@@ -13,6 +13,9 @@ import 'shell/coming_soon_page.dart';
 import 'shell/unsaved_changes.dart';
 import 'users/user_page.dart';
 import 'users/users_page.dart';
+import 'workouts/exercise_page.dart';
+import 'workouts/routine_page.dart';
+import 'workouts/workouts_page.dart';
 
 /// Addresses of the login screens.
 abstract final class AdminRoutes {
@@ -33,10 +36,19 @@ abstract final class AdminRoutes {
   /// A new dish that starts with one food of the list.
   static String newDishFrom(int foodId) => '$newDish?food=$foodId';
   static String dish(Object id) => '/dishes/$id';
+
+  /// The exercise form and the routine form.
+  static const newExercise = '/workouts/exercises/new';
+  static String exercise(Object id) => '/workouts/exercises/$id';
+  static const newRoutine = '/workouts/routines/new';
+  static String routine(Object id) => '/workouts/routines/$id';
+
+  /// The id in an address; -1 (nothing has it) when it is not a number.
+  static int idOf(GoRouterState state) =>
+      int.tryParse(state.pathParameters['id']!) ?? -1;
 }
 
-/// The pages in the menu, in order (SPEC section 9). Pain Rules joins in
-/// step 3.8.
+/// The pages in the menu, in order (SPEC section 9).
 enum AdminPage {
   dashboard(
     'Dashboard',
@@ -50,7 +62,11 @@ enum AdminPage {
     'Recommended meals and their ingredients',
     Icons.ramen_dining_outlined,
   ),
-  workouts('Workouts', 'Exercises and routines', Icons.fitness_center),
+  workouts(
+    'Workouts',
+    'Exercises, their safety filter, and routines',
+    Icons.fitness_center,
+  ),
   documents(
     'RAG Documents',
     "The AI coach's notes",
@@ -123,6 +139,7 @@ GoRouter buildAdminRouter(AuthRepository auth) {
                   AdminPage.users => const UsersPage(),
                   AdminPage.foods => const FoodsPage(),
                   AdminPage.dishes => const DishesPage(),
+                  AdminPage.workouts => const WorkoutsPage(),
                   _ => ComingSoonPage(page: page),
                 },
               ),
@@ -168,6 +185,22 @@ GoRouter buildAdminRouter(AuthRepository auth) {
               );
             },
           ),
+          for (final (path, page) in <(String, Widget Function(int?))>[
+            (AdminRoutes.newExercise, (_) => const ExercisePage()),
+            (AdminRoutes.exercise(':id'), (id) => ExercisePage(id: id)),
+            (AdminRoutes.newRoutine, (_) => const RoutinePage()),
+            (AdminRoutes.routine(':id'), (id) => RoutinePage(id: id)),
+          ])
+            GoRoute(
+              path: path,
+              onExit: askBeforeLeaving(auth),
+              pageBuilder: (context, state) => NoTransitionPage(
+                key: state.pageKey,
+                child: page(
+                  path.endsWith(':id') ? AdminRoutes.idOf(state) : null,
+                ),
+              ),
+            ),
           GoRoute(
             path: AdminRoutes.dish(':id'),
             onExit: askBeforeLeaving(auth),

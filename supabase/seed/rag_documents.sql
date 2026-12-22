@@ -60,7 +60,7 @@ insert into public.rag_documents (name, title, body, source) values
  'FitAssist SPEC 3 and 4'),
 
 ('workout-screen', 'How a workout works',
- 'A workout shows one set per screen. Reps start at the top of the target range (8-10 shows 10) and can be changed; holds (like Plank or Superman Hold) count down. After each set there is a 30 second rest timer (+10 s or Skip). There is no skip-exercise button. The order of exercises can be changed for that day only. Workout Complete shows calories burned, minutes, body weight and MET.',
+ 'A workout shows one set per screen. Reps start at the top of the target range (8-10 shows 10) and can be changed; holds (like Plank or Superman Hold) count down. After each set there is a rest timer, usually 30 seconds; each routine has its own rest time (+10 s or Skip). There is no skip-exercise button. The order of exercises can be changed for that day only. Workout Complete shows calories burned, minutes, body weight and MET.',
  'FitAssist SPEC 4'),
 
 ('dumbbells', 'Dumbbells',
@@ -68,7 +68,7 @@ insert into public.rag_documents (name, title, body, source) values
  'FitAssist SPEC 4'),
 
 ('pain-areas', 'Pain areas and exercise changes',
- 'Users can list pain areas (knee, lower back, shoulder, wrist or elbow, neck or upper back, ankle or foot, hip; sakit, masakit). FitAssist does not yet change or remove exercises for pain areas: the pain rules and the coach''s list of replacement (alternate) exercises are not ready yet, so every exercise is still allowed. The AI coach cannot suggest replacement exercises until that list exists.',
+ 'Users can list pain areas (knee, lower back, shoulder, wrist or elbow, neck or upper back, ankle or foot, hip; sakit, masakit). The safety filter can replace or leave out an exercise for a pain area; the workout then says "Changed for your knee pain" or "Left out for your knee pain". The FitAssist team sets this for each exercise. An exercise without a setting stays in the workout; that does not mean it is safe. The AI coach does not choose replacement (alternate) exercises itself.',
  'FitAssist SPEC 4 and 12'),
 
 ('food-logging', 'Logging food',

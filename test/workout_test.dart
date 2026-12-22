@@ -574,7 +574,54 @@ void main() {
       },
     );
 
+    test(
+      'Start: an admin changed the routine just now, nothing starts',
+      () async {
+        final c = make();
+        await c.refresh();
+        const squat = TestRoutines.squat;
+        final edited = Routine(
+          id: TestRoutines.beginner.id,
+          level: 'beginner',
+          equipment: 'bodyweight',
+          dayNumber: 1,
+          restSeconds: 60,
+          lines: const [squat],
+        );
+        final old = repo.program;
+        WorkoutProgram withRoutine(Routine r) => WorkoutProgram(
+          onboardingCompleted: true,
+          level: old.level,
+          equipment: old.equipment,
+          daysPerWeek: old.daysPerWeek,
+          schedule: old.schedule,
+          programDay: old.programDay,
+          routines: [r],
+        );
+        // Changed before Start was tapped.
+        repo.program = withRoutine(edited);
+        expect(await c.start(TestRoutines.beginner, const [0, 1, 2]), isFalse);
+        expect(repo.starts, 0);
+        expect(c.session, isNull);
+        expect(c.plan.todayRoutine!.lines, hasLength(1));
+        // Changed in the very moment of starting.
+        repo.changedAtStart = withRoutine(TestRoutines.beginner);
+        expect(await c.start(edited, const [0]), isFalse);
+        expect(c.session, isNull);
+        // Now it is up to date. The rest is the routine's own.
+        repo.changedAtStart = withRoutine(edited);
+        repo.program = withRoutine(edited);
+        expect(await c.start(edited, const [0]), isTrue);
+        await c.update((s) => s.next(clock.now));
+        expect(
+          c.session!.restEndsAt,
+          clock.now.add(const Duration(seconds: 60)),
+        );
+      },
+    );
+
     test('A failed save keeps the workout to try again', () async {
+      repo.program = TestRoutines.dumbbellProgram(day: 2);
       final c = make();
       await c.refresh();
       await c.start(TestRoutines.intermediate2, const [0]);
@@ -779,6 +826,59 @@ void main() {
         );
       },
     );
+
+    testWidgets('Safety filter: what was changed and left out, and why', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository()..signedIn = true;
+      final line = RoutineLine.fromJson({
+        ...TestRoutines.squat.toJson(),
+        'name': 'TEST Bridge',
+        'replaces': 'TEST Squat',
+        'pain_areas': ['Knee', 'Hip'],
+      });
+      final repo = FakeWorkoutRepository(
+        program: WorkoutProgram(
+          onboardingCompleted: true,
+          level: 'beginner',
+          equipment: 'bodyweight',
+          daysPerWeek: 3,
+          schedule: TestRoutines.schedule('beginner', 3),
+          programDay: 1,
+          routines: [
+            Routine(
+              id: 11,
+              level: 'beginner',
+              equipment: 'bodyweight',
+              dayNumber: 1,
+              restSeconds: 45,
+              lines: [line],
+              leftOut: const [
+                LeftOut('TEST Lunge', ['Knee']),
+              ],
+            ),
+          ],
+        ),
+      );
+      await startApp(
+        tester,
+        auth: auth,
+        workout: repo,
+        workoutClock: FakeClock(wednesdayMorning()),
+      );
+      await tapKey(tester, const Key('tab-workout'));
+      await tapKey(tester, const Key('view-program'));
+      await tapKey(tester, const Key('program-start-1'));
+      expect(find.text('45 s rest'), findsOneWidget);
+      expect(find.text('Changed for your knee and hip pain'), findsOneWidget);
+      expect(
+        find.text('Left out for your knee pain: TEST Lunge'),
+        findsOneWidget,
+      );
+      await tapNow(tester, const Key('preview-start'));
+      await pumpShort(tester);
+      expect(find.byKey(const Key('changed-note')), findsOneWidget);
+    });
 
     testWidgets('Only today\'s routine can be started (Day 2 = Routine 2)', (
       tester,

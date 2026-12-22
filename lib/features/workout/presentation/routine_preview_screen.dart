@@ -38,6 +38,10 @@ class RoutinePreviewScreen extends ConsumerStatefulWidget {
 
 class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
   List<int>? _order;
+
+  /// The exercises [_order] belongs to: a routine that an admin changed
+  /// starts in its own order again.
+  String _orderOf = '';
   bool _busy = false;
   String? _error;
 
@@ -48,8 +52,15 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
       _error = null;
     });
     try {
-      await controller.start(routine, _order!);
+      final started = await controller.start(routine, List.of(_order!));
       if (!mounted) return;
+      if (!started) {
+        setState(
+          () => _error =
+              'Your workout was just updated. Check it, then tap Start again.',
+        );
+        return;
+      }
       context.pushReplacement(AppRoutes.workoutSession);
     } on AuthFailure catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -86,7 +97,11 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
           );
         }
         final r = routine;
-        _order ??= [for (var i = 0; i < r.lines.length; i++) i];
+        final ids = r.lines.map((l) => l.id).join(',');
+        if (_order == null || _orderOf != ids) {
+          _order = [for (var i = 0; i < r.lines.length; i++) i];
+          _orderOf = ids;
+        }
         final order = _order!;
         final plan = controller.plan;
         // Only today's routine in the program can be started.
@@ -165,7 +180,7 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                               children: [
                                 InfoChip('${r.lines.length} exercises'),
                                 InfoChip('${r.totalSets} sets'),
-                                const InfoChip('30 s rest'),
+                                InfoChip('${r.restSeconds} s rest'),
                               ],
                             ),
                             const SizedBox(height: 14),
@@ -251,6 +266,15 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                                               fontSize: 12.5,
                                             ),
                                           ),
+                                          if (line.changedNote != null)
+                                            Text(
+                                              line.changedNote!,
+                                              key: Key('changed-$i'),
+                                              style: const TextStyle(
+                                                color: AppColors.accent,
+                                                fontSize: 12.5,
+                                              ),
+                                            ),
                                         ],
                                       ),
                                     ),
@@ -261,6 +285,25 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                           },
                         ),
                       ),
+                      if (r.leftOut.isNotEmpty)
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(24, 10, 20, 8),
+                          sliver: SliverList.list(
+                            children: [
+                              for (final x in r.leftOut)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: Text(
+                                    x.note,
+                                    style: const TextStyle(
+                                      color: AppColors.textMuted,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),

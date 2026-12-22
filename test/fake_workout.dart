@@ -247,6 +247,22 @@ class FakeWorkoutRepository implements WorkoutRepository {
     return program;
   }
 
+  /// What an admin changes while this routine is being started.
+  WorkoutProgram? changedAtStart;
+  int starts = 0;
+
+  /// The routine as the user started it, like the database's copy.
+  Routine? started;
+
+  @override
+  Future<List<RoutineLine>> startWorkout(int routineId) async {
+    _check();
+    starts++;
+    program = changedAtStart ?? program;
+    started = program.routines.firstWhere((r) => r.id == routineId);
+    return started!.lines;
+  }
+
   @override
   Future<List<WorkoutLog>> logsBetween(DateTime from, DateTime to) async {
     _check();
