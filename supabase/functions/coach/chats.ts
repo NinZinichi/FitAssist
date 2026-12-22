@@ -9,7 +9,6 @@ export const TITLE_RULE = `
 NEW CHAT TITLE
 This is the first message of a new chat. Write a title for the chat on the very first line, exactly like this:
 TITLE: <3 to 6 words about the question, no quotes>
-Write the title in the same language as the question: a Tagalog question gets a Tagalog title.
 Then an empty line, then your answer. Do not mention the title.`;
 
 /** Takes the "TITLE: ..." line off the answer. Without one, the start of the question is the title. */
