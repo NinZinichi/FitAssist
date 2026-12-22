@@ -12,7 +12,7 @@
 // Decisions (Allen, 2026-12-22):
 //   - 40 of the coach's 54 exercises are in the dataset: the same row gets the dataset's name and details, so
 //     routines and old workouts keep working. The other 14 stay as they are.
-//   - "(male)" stays in a name, "(female)" is taken out; a name used twice gets "v. 2".
+//   - "(male)" and "(female)" stay in a name; a name used twice gets "v. 2".
 //   - 6 exercises have steps that do not match their picture or name: their steps stay empty.
 //   - 1 or 2 dumbbells: the coach's 19 keep their approved number; the others by the steps, checked against the
 //     pictures (the picture decides).
@@ -65,7 +65,7 @@ const ours = {
 };
 
 /// The second one of two with the same name.
-const second = {'1371', '1628', '0576', '0656', '1766', '1394', '2801', '2800'};
+const second = {'1371', '1628', '0576', '0656', '1766', '1394'};
 
 /// Steps that do not match the picture or the name.
 const noSteps = {'3211', '1771', '0430', '0656', '0697', '1766'};
@@ -253,7 +253,6 @@ void main(List<String> args) {
 String title(String name) => name
     .replaceAll('в°', '°')
     .replaceAll('_', ' ')
-    .replaceAll(RegExp(r'\s*\(?\bfemale\b\)?'), '')
     .trim()
     .split(RegExp(r'\s+'))
     .map((w) {

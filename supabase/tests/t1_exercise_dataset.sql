@@ -36,9 +36,12 @@ begin
   select count(*) into n from public.exercises
     where name || coalesce(instructions, '') ~ '[ğışĞİŞ\u0400-\u04FF\u0900-\u097F\u4E00-\u9FFF\uAC00-\uD7AF]';
   insert into test_results(test, pass, note) values ('Names and steps are English only', n = 0, n || ' found');
-  select count(*) into n from public.exercises where name ilike '%female%' or name <> trim(name) or name ~ '  ';
+  select count(*) into n from public.exercises where name <> trim(name) or name ~ '  ';
   select count(*) into m from public.exercises where name ~ '\mMale\M';
-  insert into test_results(test, pass, note) values ('"Male" stays in 30 names, "female" in none', n = 0 and m = 30, m || ' / ' || n);
+  insert into test_results(test, pass, note) values ('"Male" stays in 30 names, no extra spaces', n = 0 and m = 30, m || ' / ' || n);
+  select count(*) into n from public.exercises where name like '% (Female)' and dataset_id in ('2800', '2801', '2327', '3236');
+  select count(*) into m from public.exercises where name ilike '%female%';
+  insert into test_results(test, pass, note) values ('"(Female)" stays in the 4 female exercises', n = 4 and m = 4, n || ' / ' || m);
   select count(*) into n from public.exercises where uses_dumbbell <> (equipment = 'dumbbell') or uses_dumbbell <> (dumbbell_count is not null);
   insert into test_results(test, pass, note) values ('Only dumbbell exercises have a number of dumbbells', n = 0, n || ' wrong');
 
