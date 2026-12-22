@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 
 /// The pictures on the Welcome screen (tweak 7). Design only: tapping does
-/// nothing. Moves on every 2 seconds, loops without an end, and can be swiped.
+/// nothing. Moves on every 4 seconds, loops without an end, and can be swiped.
 class WelcomeGallery extends StatefulWidget {
   const WelcomeGallery({super.key});
 
@@ -16,7 +16,7 @@ class WelcomeGallery extends StatefulWidget {
     'assets/images/welcome/face.jpg',
   ];
 
-  static const stay = Duration(seconds: 2);
+  static const stay = Duration(seconds: 4);
 
   @override
   State<WelcomeGallery> createState() => _WelcomeGalleryState();

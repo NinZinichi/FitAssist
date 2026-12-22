@@ -58,18 +58,18 @@ Future<void> loadInter() async {
 void main() {
   setUpAll(loadInter);
 
-  testWidgets('Moves on every 2 seconds and loops; the big dot follows', (
+  testWidgets('Moves on every 4 seconds and loops; the big dot follows', (
     tester,
   ) async {
     await startGallery(tester);
     expectShown(tester, 0);
-    await tester.pump(const Duration(milliseconds: 1900));
+    await tester.pump(const Duration(milliseconds: 3900));
     expectShown(tester, 0);
     await tester.pump(const Duration(milliseconds: 100));
     await settle(tester);
     expectShown(tester, 1);
     for (final next in [2, 0, 1]) {
-      await tester.pump(const Duration(milliseconds: 1100));
+      await tester.pump(const Duration(milliseconds: 3100));
       await settle(tester);
       expectShown(tester, next);
     }
@@ -87,11 +87,11 @@ void main() {
     expectShown(tester, 0);
   });
 
-  testWidgets('Waits while a finger is on it, then a fresh 2 seconds', (
+  testWidgets('Waits while a finger is on it, then a fresh 4 seconds', (
     tester,
   ) async {
     await startGallery(tester);
-    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pump(const Duration(milliseconds: 3500));
     final finger = await tester.startGesture(
       tester.getCenter(find.byType(PageView)),
     );
@@ -99,7 +99,7 @@ void main() {
     await settle(tester);
     expectShown(tester, 0);
     await finger.up();
-    await tester.pump(const Duration(milliseconds: 1900));
+    await tester.pump(const Duration(milliseconds: 3900));
     expectShown(tester, 0);
     await tester.pump(const Duration(milliseconds: 100));
     await settle(tester);
@@ -120,7 +120,7 @@ void main() {
     }
 
     final before = hidden();
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 4));
     await settle(tester);
     expect(hidden(), before);
   });
