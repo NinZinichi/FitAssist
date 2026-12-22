@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -108,57 +109,112 @@ class SupabaseAdminWorkoutsRepository implements AdminWorkoutsRepository {
       rules: [for (final r in _rows(d['rules'])) _rule(r)],
       otherMuscles: (d['secondary_muscles'] as List).cast<String>(),
       steps: (d['steps'] as List).cast<String>(),
-      picture: d['gif_path'] as String?,
+      pictures: ExercisePictures(
+        original: d['gif_path'] as String?,
+        own: d['own_picture_path'] as String?,
+        credit: d['picture_credit'] as String?,
+        hidden: d['picture_hidden'] as bool? ?? false,
+      ),
     );
   });
 
   @override
-  Future<void> saveExercise(AdminExercise? old, ExerciseInput d) => adminCall(
-    () => _client.rpc<dynamic>(
-      'admin_save_exercise',
-      params: {
-        'p_id': old?.id,
-        'p_updated_at': old?.version,
-        'p_name': d.name,
-        'p_dumbbells': d.dumbbells,
-        'p_rules': [
-          for (final r in d.rules)
-            {
-              'pain_area': r.area,
-              'action': r.action.name,
-              'replacement_exercise_id': r.replacementId,
-              ...?r.target?.toJson(),
+  Future<void> saveExercise(AdminExercise? old, ExerciseInput d) =>
+      adminCall(() async {
+        final p = d.picture;
+        final file = p.file;
+        final own = file == null ? p.own : await _upload(file);
+        try {
+          await _save(old, d, own);
+        } on PostgrestException {
+          // Refused: the new file is not needed. (After a lost connection it
+          // may have been saved, so then the file stays.)
+          if (file != null) await _removePicture(own);
+          rethrow;
+        }
+        if (p.before != own) await _removePicture(p.before);
+      }, explain: _saveProblem);
+
+  /// Puts an own picture online under a new name, so nobody sees an old copy.
+  Future<String> _upload(PictureFile f) async {
+    final path =
+        'own/${DateTime.now().microsecondsSinceEpoch}-'
+        '${Random().nextInt(1 << 30)}.${f.type}';
+    await _client.storage
+        .from(pictures)
+        .uploadBinary(
+          path,
+          f.bytes,
+          fileOptions: FileOptions(
+            contentType: 'image/${f.type == 'jpg' ? 'jpeg' : f.type}',
+          ),
+        );
+    return path;
+  }
+
+  /// A file that cannot be deleted now only takes a little room.
+  Future<void> _removePicture(String? path) async {
+    if (path == null) return;
+    try {
+      await _client.storage.from(pictures).remove([path]);
+    } catch (_) {}
+  }
+
+  Future<void> _save(AdminExercise? old, ExerciseInput d, String? own) =>
+      _client.rpc<dynamic>(
+        'admin_save_exercise',
+        params: {
+          'p_id': old?.id,
+          'p_updated_at': old?.version,
+          'p_name': d.name,
+          'p_dumbbells': d.dumbbells,
+          'p_rules': [
+            for (final r in d.rules)
+              {
+                'pain_area': r.area,
+                'action': r.action.name,
+                'replacement_exercise_id': r.replacementId,
+                ...?r.target?.toJson(),
+              },
+          ],
+          'p_details': {
+            'equipment': d.equipment,
+            'body_part': d.bodyPart,
+            'target_muscle': d.target,
+            'secondary_muscles': d.otherMuscles,
+            'steps': d.steps,
+            'picture': {
+              'own': own,
+              'credit': own == null ? null : d.picture.credit,
+              'hidden': own == null && d.picture.hidden,
             },
-        ],
-        'p_details': {
-          'equipment': d.equipment,
-          'body_part': d.bodyPart,
-          'target_muscle': d.target,
-          'secondary_muscles': d.otherMuscles,
-          'steps': d.steps,
+          },
         },
-      },
-    ),
-    explain: (e) => switch ((e.hint, e.code)) {
-      ('changed', _) =>
-        'Someone else changed this exercise while you had it open. '
-            'Go back and open it again.',
-      ('gone', _) => 'This exercise no longer exists.',
-      ('replacement_gone', _) =>
-        'A replacement you picked was deleted. Pick another one.',
-      ('in_bodyweight', _) =>
-        'A bodyweight routine uses this exercise, so it cannot need a '
-            'dumbbell.',
-      ('rule_dumbbell', _) =>
-        'A bodyweight exercise cannot be replaced by a dumbbell exercise.',
-      (_, '23505') => 'There is already an exercise with this name.',
-      _ => null,
-    },
-  );
+      );
+
+  static String? _saveProblem(PostgrestException e) =>
+      switch ((e.hint, e.code)) {
+        ('changed', _) =>
+          'Someone else changed this exercise while you had it open. '
+              'Go back and open it again.',
+        ('gone', _) => 'This exercise no longer exists.',
+        ('replacement_gone', _) =>
+          'A replacement you picked was deleted. Pick another one.',
+        ('in_bodyweight', _) =>
+          'A bodyweight routine uses this exercise, so it cannot need a '
+              'dumbbell.',
+        ('rule_dumbbell', _) =>
+          'A bodyweight exercise cannot be replaced by a dumbbell exercise.',
+        (_, '23505') => 'There is already an exercise with this name.',
+        _ => null,
+      };
 
   @override
-  Future<void> deleteExercise(int id) => adminCall(
-    () => _client.rpc<dynamic>('admin_delete_exercise', params: {'p_id': id}),
+  Future<void> deleteExercise(int id, {String? ownPicture}) => adminCall(
+    () async {
+      await _client.rpc<dynamic>('admin_delete_exercise', params: {'p_id': id});
+      await _removePicture(ownPicture);
+    },
     explain: (e) => switch (e.hint) {
       'gone' => 'This exercise no longer exists.',
       'in_use' =>

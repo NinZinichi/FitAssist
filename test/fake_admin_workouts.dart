@@ -130,7 +130,9 @@ class FakeAdminWorkouts implements AdminWorkoutsRepository {
             steps: [
               if (id == 5) ...['Sit down.', 'Pull the bar.'],
             ],
-            picture: id == 5 ? 'videos/5.gif' : null,
+            pictures:
+                pictures_[id] ??
+                ExercisePictures(original: id == 5 ? 'videos/5.gif' : null),
           );
   }
 
@@ -141,12 +143,15 @@ class FakeAdminWorkouts implements AdminWorkoutsRepository {
   }
 
   @override
-  Future<void> deleteExercise(int id) async {
+  Future<void> deleteExercise(int id, {String? ownPicture}) async {
     _act();
+    deletedPicture = ownPicture;
     deleted.add(id);
     exercises_.removeWhere((e) => e.id == id);
   }
 
+  final pictures_ = <int, ExercisePictures>{};
+  String? deletedPicture;
   bool pictureWorks = true;
   final picturesAsked = <String>[];
 

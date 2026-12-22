@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:fitassist/admin/admin_app.dart';
@@ -10,6 +13,7 @@ import 'package:fitassist/admin/foods/admin_foods_repository.dart';
 import 'package:fitassist/admin/profile/admin_profile_repository.dart';
 import 'package:fitassist/admin/users/admin_users_repository.dart';
 import 'package:fitassist/admin/workouts/admin_workouts_repository.dart';
+import 'package:fitassist/admin/workouts/exercise_picture.dart';
 import 'package:fitassist/features/auth/data/auth_providers.dart';
 import 'package:fitassist/features/auth/domain/pin_lock.dart';
 
@@ -25,6 +29,9 @@ import 'fake_pin.dart';
 
 /// Everything one pretend browser has.
 class Browser {
+  /// The file "picked" from the computer; null = cancelled.
+  Uint8List? pickedPicture;
+
   final auth = FakeAuthRepository()
     ..webAdmin = true
     ..isAdmin = true;
@@ -68,6 +75,10 @@ class Browser {
           adminDishesRepositoryProvider.overrideWithValue(dishes),
           adminWorkoutsRepositoryProvider.overrideWithValue(workouts),
           adminNotesRepositoryProvider.overrideWithValue(notes),
+          pictureFileProvider.overrideWithValue(() async {
+            final p = pickedPicture;
+            return p == null ? null : XFile.fromData(p, name: 'test.gif');
+          }),
         ],
         child: AdminStart(
           auth: auth,

@@ -65,6 +65,8 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
   final _name = TextEditingController();
   final _others = TextEditingController();
   final _steps = TextEditingController();
+  final _credit = TextEditingController();
+  PictureChoice _picture = const PictureChoice();
 
   /// One of [equipmentChoices].
   String _equipment = Equipments.bodyweight;
@@ -90,6 +92,8 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
     _otherList.join(','),
     ..._stepList,
     for (final r in _rules.values) r.state,
+    _picture.state,
+    if (_picture.isOwn) _credit.text.trim(),
   ].join('\n');
 
   /// 1 or 2; null = not a dumbbell exercise.
@@ -120,6 +124,7 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
     _name.dispose();
     _others.dispose();
     _steps.dispose();
+    _credit.dispose();
     for (final r in _rules.values) {
       r.target.dispose();
     }
@@ -145,6 +150,13 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
         _target = d.exercise.target;
         _others.text = d.otherMuscles.join(', ');
         _steps.text = d.steps.join('\n');
+        final p = d.pictures;
+        _picture = PictureChoice(
+          original: p.original,
+          own: p.own,
+          hidden: p.hidden,
+        );
+        _credit.text = p.credit ?? '';
         for (final r in d.rules) {
           _rules[r.area] = _Rule(r);
         }
@@ -180,6 +192,10 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
     return s.join(' ').length > 2000 ? 'Use at most 2,000 letters' : null;
   }
 
+  String? get _creditError => _picture.isOwn && _credit.text.trim().length > 80
+      ? 'Use at most 80 letters'
+      : null;
+
   /// Bodyweight routines that use it: then it cannot need a dumbbell.
   List<RoutineRef> get _bodyweightRoutines => _dumbbells == null
       ? const []
@@ -192,6 +208,7 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
       _nameError == null &&
       _othersError == null &&
       _stepsError == null &&
+      _creditError == null &&
       _bodyweightRoutines.isEmpty &&
       _rules.values.every((r) => r.ok);
 
@@ -223,6 +240,13 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
           otherMuscles: _otherList,
           steps: _stepList,
           rules: [for (final e in _rules.entries) ?e.value.value(e.key)],
+          picture: PictureInput(
+            file: _picture.file,
+            own: _picture.own,
+            credit: _credit.text.trim(),
+            hidden: _picture.hidden,
+            before: _old?.pictures.own,
+          ),
         ),
       );
       if (!mounted) return;
@@ -257,7 +281,8 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
           'Its safety filter goes with it',
           'Old workouts stay as they were',
         ]),
-        onDelete: () => repo.deleteExercise(d.exercise.id),
+        onDelete: () =>
+            repo.deleteExercise(d.exercise.id, ownPicture: d.pictures.own),
       ),
     );
     if (done != true || !mounted) return;
@@ -288,7 +313,19 @@ class _ExercisePageState extends ConsumerState<ExercisePage> {
     ),
     left: () => [_exerciseCard(), _howToCard(), if (!_isNew) _usedCard()],
     right: () => [
-      if (_old?.picture case final path?) ExercisePicture(path),
+      PictureCard(
+        _picture,
+        credit: _credit,
+        creditError: _creditError,
+        busy: _busy,
+        onChanged: (p) {
+          // Another picture usually has another maker.
+          if (!p.isOwn || p.file != _picture.file) _credit.clear();
+          _picture = p;
+          _edited();
+        },
+        onCredit: _edited,
+      ),
       _safetyCard(),
     ],
     problem: _problem,

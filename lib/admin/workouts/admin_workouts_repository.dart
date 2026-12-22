@@ -176,6 +176,76 @@ class SafetyRule {
   final Target? target;
 }
 
+/// A file an admin picked, not online yet.
+class PictureFile {
+  const PictureFile._(this.bytes, this.type);
+
+  /// Null when it is not a JPG, PNG, WebP or GIF. The file's own first bytes
+  /// decide, not its name.
+  static PictureFile? of(Uint8List b) {
+    bool has(int at, String text) =>
+        b.length >= at + text.length &&
+        String.fromCharCodes(b, at, at + text.length) == text;
+    final type = switch (null) {
+      _ when has(0, 'GIF8') => 'gif',
+      _ when has(0, '\u0089PNG') => 'png',
+      _ when has(0, '\u00ff\u00d8\u00ff') => 'jpg',
+      _ when has(0, 'RIFF') && has(8, 'WEBP') => 'webp',
+      _ => null,
+    };
+    return type == null ? null : PictureFile._(b, type);
+  }
+
+  /// 5 MB, the same limit as the online folder.
+  static const maxBytes = 5 * 1024 * 1024;
+
+  final Uint8List bytes;
+
+  /// gif, png, jpg or webp.
+  final String type;
+}
+
+/// An exercise's picture: an admin's own one, else the dataset's
+/// ([original], © Gym visual) unless an admin removed it.
+class ExercisePictures {
+  const ExercisePictures({
+    this.original,
+    this.own,
+    this.credit,
+    this.hidden = false,
+  });
+
+  /// Never changed or deleted, so it can come back.
+  final String? original;
+  final String? own;
+
+  /// Who made the own picture.
+  final String? credit;
+  final bool hidden;
+}
+
+/// How the picture is saved.
+class PictureInput {
+  const PictureInput({
+    this.file,
+    this.own,
+    this.credit,
+    this.hidden = false,
+    this.before,
+  });
+
+  /// A new own picture; it goes online when the exercise is saved.
+  final PictureFile? file;
+
+  /// The own picture that stays.
+  final String? own;
+  final String? credit;
+  final bool hidden;
+
+  /// The own picture until now; deleted when it is no longer used.
+  final String? before;
+}
+
 /// An exercise's page.
 class ExerciseDetails {
   const ExerciseDetails(
@@ -185,7 +255,7 @@ class ExerciseDetails {
     this.rules = const [],
     this.otherMuscles = const [],
     this.steps = const [],
-    this.picture,
+    this.pictures = const ExercisePictures(),
   });
 
   final AdminExercise exercise;
@@ -199,8 +269,7 @@ class ExerciseDetails {
   /// How to do it; empty = no how-to yet.
   final List<String> steps;
 
-  /// The GIF in the pictures folder; null = none.
-  final String? picture;
+  final ExercisePictures pictures;
 }
 
 class ExerciseInput {
@@ -213,6 +282,7 @@ class ExerciseInput {
     this.otherMuscles = const [],
     this.steps = const [],
     required this.rules,
+    this.picture = const PictureInput(),
   });
   final String name;
   final String equipment;
@@ -224,6 +294,7 @@ class ExerciseInput {
   final List<String> otherMuscles;
   final List<String> steps;
   final List<SafetyRule> rules;
+  final PictureInput picture;
 }
 
 /// A routine in the list and on its page.
@@ -385,7 +456,9 @@ abstract class AdminWorkoutsRepository {
 
   /// [old] null = a new one. Refused when someone else changed [old].
   Future<void> saveExercise(AdminExercise? old, ExerciseInput input);
-  Future<void> deleteExercise(int id);
+
+  /// [ownPicture] is deleted with it.
+  Future<void> deleteExercise(int id, {String? ownPicture});
 
   /// A picture or GIF of an exercise.
   Future<Uint8List> picture(String path);

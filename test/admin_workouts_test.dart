@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -19,6 +20,12 @@ Future<void> tapKey(WidgetTester tester, String key) async {
   await tester.tap(find.byKey(Key(key)));
   await tester.pumpAndSettle();
 }
+
+/// The first bytes of each file type, enough for the check.
+Uint8List fileStart(String text) => Uint8List.fromList(latin1.encode(text));
+final gif = base64Decode(
+  'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+);
 
 /// Types, then waits until a search has come.
 Future<void> type(WidgetTester tester, String key, String text) async {
@@ -230,12 +237,118 @@ void main() {
       expect(s.steps, ['Stand up.', 'Pull.']);
     });
 
-    testWidgets('A picture that does not load: Try Again; none: no card', (
+    testWidgets('Own picture: add, refuse, remove, original', (tester) async {
+      final b = await onWorkouts(tester);
+      b.workouts.pictures_[5] = const ExercisePictures(
+        original: 'videos/5.gif',
+      );
+      await tapKey(tester, 'exercise-5');
+      expect(find.text('Change Picture'), findsOneWidget);
+      expect(find.byKey(const Key('original-picture')), findsNothing);
+      expect(find.byKey(const Key('picture-credit')), findsNothing);
+
+      // Cancelled, too big, a wrong type under a picture's name.
+      b.pickedPicture = null;
+      await tapKey(tester, 'pick-picture');
+      expect(find.byKey(const Key('picture-problem')), findsNothing);
+      b.pickedPicture = Uint8List(PictureFile.maxBytes + 1);
+      await tapKey(tester, 'pick-picture');
+      expect(find.textContaining('larger than 5 MB'), findsOneWidget);
+      b.pickedPicture = fileStart('%PDF-1.7 not a picture');
+      await tapKey(tester, 'pick-picture');
+      expect(find.textContaining('Pick a JPG'), findsOneWidget);
+      expect(find.textContaining('© Gym visual'), findsOneWidget);
+
+      // Taken: no Gym visual name under it any more.
+      b.pickedPicture = gif;
+      await tapKey(tester, 'pick-picture');
+      expect(find.byKey(const Key('picture-problem')), findsNothing);
+      expect(find.byKey(const Key('exercise-picture')), findsOneWidget);
+      expect(find.textContaining('© Gym visual'), findsNothing);
+      await type(tester, 'picture-credit', 'x' * 81);
+      await tapKey(tester, 'save-exercise');
+      expect(b.workouts.actions, 0);
+
+      // Removed, then the original again: nothing left to save.
+      await tapKey(tester, 'remove-picture');
+      expect(find.text('No picture yet'), findsOneWidget);
+      await tapKey(tester, 'original-picture');
+      expect(find.textContaining('© Gym visual'), findsOneWidget);
+
+      await tapKey(tester, 'pick-picture');
+      await type(tester, 'picture-credit', ' TEST team ');
+      await tapKey(tester, 'save-exercise');
+      final p = b.workouts.savedExercise!.picture;
+      expect(p.file!.type, 'gif');
+      expect(
+        (p.own, p.credit, p.hidden, p.before),
+        (null, 'TEST team', false, null),
+      );
+    });
+
+    testWidgets('Own picture online: kept, removed, deleted with it', (
+      tester,
+    ) async {
+      final b = await onWorkouts(tester);
+      b.workouts.pictures_[4] = const ExercisePictures(
+        own: 'own/4.png',
+        credit: 'Ana',
+      );
+      await tapKey(tester, 'exercise-4');
+      expect(b.workouts.picturesAsked, ['own/4.png']);
+      expect(find.text('Ana'), findsOneWidget);
+      await type(tester, 'exercise-name', 'TEST Bridge 2');
+      await tapKey(tester, 'save-exercise');
+      var p = b.workouts.savedExercise!.picture;
+      expect(
+        (p.file, p.own, p.credit, p.before),
+        (null, 'own/4.png', 'Ana', 'own/4.png'),
+      );
+      // The "was saved" message covers the button for a moment.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'exercise-4');
+      await tapKey(tester, 'remove-picture');
+      expect(find.byKey(const Key('original-picture')), findsNothing);
+      await tapKey(tester, 'save-exercise');
+      p = b.workouts.savedExercise!.picture;
+      expect((p.own, p.hidden, p.before), (null, false, 'own/4.png'));
+      await tapKey(tester, 'exercise-4');
+      await tapKey(tester, 'delete-exercise');
+      await tester.tap(find.text('Delete Exercise').last);
+      await tester.pumpAndSettle();
+      expect(b.workouts.deletedPicture, 'own/4.png');
+    });
+
+    testWidgets('A new exercise can start with a picture', (tester) async {
+      final b = await onWorkouts(tester);
+      await press(tester, 'Add Exercise');
+      expect(find.text('No picture yet'), findsOneWidget);
+      b.pickedPicture = gif;
+      await tapKey(tester, 'pick-picture');
+      await type(tester, 'exercise-name', 'TEST New');
+      await tapKey(tester, 'save-exercise');
+      expect(b.workouts.savedExercise!.picture.file!.bytes, gif);
+    });
+
+    test('The file type comes from its first bytes', () {
+      String? of(String s) => PictureFile.of(fileStart(s))?.type;
+      expect(of('GIF89a'), 'gif');
+      expect(of('\u0089PNG\r\n'), 'png');
+      expect(of('\u00ff\u00d8\u00ff\u00e0'), 'jpg');
+      expect(of('RIFF1234WEBPVP8 '), 'webp');
+      expect(of('RIFF1234WAVE'), isNull);
+      expect(of('<svg'), isNull);
+      expect(of(''), isNull);
+    });
+
+    testWidgets('A picture that does not load: Try Again; none: it says so', (
       tester,
     ) async {
       final b = await onWorkouts(tester);
       await tapKey(tester, 'exercise-1');
-      expect(find.text('Picture'), findsNothing);
+      expect(find.text('No picture yet'), findsOneWidget);
+      expect(find.text('Add Picture'), findsOneWidget);
       await press(tester, '←  Back');
       b.workouts.pictureWorks = false;
       await tapKey(tester, 'exercise-5');
@@ -454,6 +567,7 @@ void main() {
 
   group('Server calls', () {
     late List<(String, Object?)> sent;
+    late List<String> files;
     late Map<String, Object?> answers;
 
     SupabaseAdminWorkoutsRepository repo() => SupabaseAdminWorkoutsRepository(
@@ -462,6 +576,17 @@ void main() {
         'key',
         httpClient: MockClient((r) async {
           final name = r.url.pathSegments.last;
+          if (r.url.path.contains('/storage/')) {
+            files.add(
+              '${r.method} ${r.url.path} ${r.method == 'DELETE' ? r.body : ''}',
+            );
+            return http.Response(
+              r.method == 'DELETE' ? '[]' : '{"Key":"x","Id":"x"}',
+              200,
+              headers: {'content-type': 'application/json'},
+              request: r,
+            );
+          }
           sent.add((name, r.body.isEmpty ? null : jsonDecode(r.body)));
           final a = answers[name];
           return http.Response(
@@ -476,7 +601,51 @@ void main() {
 
     setUp(() {
       sent = [];
+      files = [];
       answers = {};
+    });
+
+    test('Own picture: online first, then saved, then the old one goes; '
+        'refused = the new one goes', () async {
+      ExerciseInput input(PictureInput p) =>
+          ExerciseInput(name: 'TEST', rules: const [], picture: p);
+      answers = {'admin_save_exercise': 5, 'admin_delete_exercise': null};
+      final r = repo();
+      final f = PictureFile.of(gif);
+      await r.saveExercise(
+        null,
+        input(PictureInput(file: f, credit: 'Ana', before: 'own/old.png')),
+      );
+      final p = ((sent.last.$2! as Map)['p_details'] as Map)['picture'] as Map;
+      expect(p['own'], matches(r'^own/[0-9-]+\.gif$'));
+      expect((p['credit'], p['hidden']), ('Ana', false));
+      expect(files[0], startsWith('POST'));
+      expect(files[0], contains(p['own'] as String));
+      expect(files[1], allOf(startsWith('DELETE'), contains('own/old.png')));
+
+      // Unchanged: no files move.
+      files.clear();
+      await r.saveExercise(
+        null,
+        input(const PictureInput(own: 'own/a.png', before: 'own/a.png')),
+      );
+      expect(files, isEmpty);
+
+      answers['admin_save_exercise'] = {
+        'hint': 'changed',
+        'code': 'P0001',
+        'message': 'x',
+      };
+      await expectLater(
+        r.saveExercise(null, input(PictureInput(file: f, before: 'own/a.png'))),
+        throwsA(isA<AuthFailure>()),
+      );
+      expect(files.length, 2);
+      expect(files[1], allOf(contains('.gif'), isNot(contains('own/a.png'))));
+
+      files.clear();
+      await r.deleteExercise(5, ownPicture: 'own/a.png');
+      expect(files.single, contains('own/a.png'));
     });
 
     test('Exercise: read and saved with its rules', () async {
@@ -545,7 +714,7 @@ void main() {
       );
       final body = sent.last.$2! as Map;
       expect(body['p_updated_at'], '2026-12-22T01:02:03.123456+00:00');
-      expect(d.picture, 'videos/5.gif');
+      expect(d.pictures.original, 'videos/5.gif');
       expect(body['p_dumbbells'], isNull);
       expect(body['p_details'], {
         'equipment': 'cable',
@@ -553,6 +722,7 @@ void main() {
         'target_muscle': 'lats',
         'secondary_muscles': ['biceps'],
         'steps': ['One.', 'Two.'],
+        'picture': {'own': null, 'credit': null, 'hidden': false},
       });
       expect((body['p_rules'] as List).single, {
         'pain_area': 'knee',

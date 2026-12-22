@@ -72,7 +72,7 @@ begin
 
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   execute 'set local role anon';
-  begin select count(*) into n from storage.objects where bucket_id = 'exercise-media';
+  begin select count(*) into n from storage.objects where bucket_id = 'exercise-media' and name not like 'own/%';
   exception when insufficient_privilege then n := 0; end;
   begin select count(*) into m from public.exercises;
   exception when insufficient_privilege then m := 0; end;
@@ -82,7 +82,7 @@ begin
   -- ---------- a normal user ----------
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
-  select count(*) into n from storage.objects where bucket_id = 'exercise-media';
+  select count(*) into n from storage.objects where bucket_id = 'exercise-media' and name not like 'own/%';
   select count(*) into m from public.exercises where cardinality(instruction_steps) > 0;
   insert into test_results(test, pass, note) values ('A signed-in user can read them (for the library)', n = 2648 and m = 1318, n || ' files, ' || m || ' with steps');
   update public.exercises set body_part = 'back';
