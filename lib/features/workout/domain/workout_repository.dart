@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'exercise_info.dart';
+import 'exercise_library.dart';
 import 'workout_models.dart';
 
 /// Talking to the server about workouts. Screens use only this, so tests
@@ -27,6 +28,9 @@ abstract class WorkoutRepository {
 
   /// Pictures, steps and muscles of these exercises, by exercise id.
   Future<Map<int, ExerciseInfo>> exerciseInfo(List<int> exerciseIds);
+
+  /// Every exercise, for the Workout Library.
+  Future<List<LibraryExercise>> libraryExercises();
 
   /// A picture or GIF from the private online folder.
   Future<Uint8List> picture(String path);

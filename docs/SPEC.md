@@ -106,7 +106,11 @@ Status tags: **[PENDING]** waiting on someone else · **[LATER]** decided later 
     - **The rest timer and the hold countdown stand still while the card is open** and go on from the same second, also when the app was closed meanwhile. Reading time still counts for the workout's minutes and calories (formula 7 did not change).
     - No picture and no steps = no box and no ? (14 of the 54 exercises in routines). A picture without steps = the card without Instructions (3 of the 54).
     - Pictures are **not** downloaded at Start or saved on the phone (Allen): each one loads when its exercise opens and is kept only while the workout is open. Without internet: "Picture needs internet. Tap to try again."; the workout goes on. Steps come with the routine and are kept with the workout in progress, so they can be read without internet.
-  - The workout library on the phone (tweak 3) is not built yet.
+  - **Workout Library** (Allen, 2026-12-22, tweak 3): a card below My Program on the Workout tab, with **View Library**. It opens 9 cards with their number of exercises: All, Back, Cardio, Chest, Arms (upper and lower arms), Neck, Legs (upper and lower legs), Waist, Shoulders. A card opens its list, **A to Z**, with a search box and an equipment filter; each row has a small still picture, the name, main muscle and equipment. A row opens the same card as the ? of a workout, with **Equipment** in place of Target.
+    - **Look only**: nothing can be started or added to a workout from it. Every exercise is shown, whatever the safety filter says.
+    - **Our own 14 exercises have no body part** (Allen): they are only under All. No picture and no steps = "No picture or instructions yet."
+    - It needs internet: "No internet connection. Check it and try again." with Try Again (after about 7 seconds of trying by itself). Nothing is saved on the phone.
+  - **The Gym visual credit is shown only inside the exercise card**, on every screen of the phone app (Allen, 2026-12-22): never on a page, a list or the set screen.
   - Targets come as ranges ("8–10"), per side ("12 each leg/side/arm") or holds ("30–45 seconds"). Stored as min, max, unit (reps or seconds) and a per-side flag.
   - **Superman Hold** values (12/15/20) are **seconds**.
   - Beginner dumbbell Bicycle Crunch: the PDF says "12" while bodyweight says "12 each side"; decided **12 each side** (Allen, 2026-12-17), matching every other level.

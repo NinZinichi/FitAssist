@@ -30,7 +30,10 @@ import '../../features/profile/presentation/security_screens.dart';
 import '../../features/reports/presentation/report_pdf_screen.dart';
 import '../../features/reports/presentation/report_workouts_screen.dart';
 import '../../features/reports/presentation/reports_screen.dart';
+import '../../features/workout/domain/exercise_library.dart';
 import '../../features/workout/presentation/calendar_screen.dart';
+import '../../features/workout/presentation/library_list_screen.dart';
+import '../../features/workout/presentation/library_screen.dart';
 import '../../features/workout/presentation/program_screen.dart';
 import '../../features/workout/presentation/routine_preview_screen.dart';
 import '../../features/workout/presentation/workout_session_screen.dart';
@@ -218,6 +221,18 @@ GoRouter buildRouter({
       GoRoute(
         path: AppRoutes.workoutCalendar,
         builder: (context, state) => const CalendarScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.workoutLibrary,
+        builder: (context, state) => const LibraryScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.workoutLibraryGroup(':group'),
+        builder: (context, state) => LibraryListScreen(
+          group:
+              LibraryGroup.values.asNameMap()[state.pathParameters['group']] ??
+              LibraryGroup.all,
+        ),
       ),
       GoRoute(
         path: AppRoutes.foodSearch,

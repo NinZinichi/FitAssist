@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/utils/ph_date.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../domain/exercise_info.dart';
+import '../domain/exercise_library.dart';
 import '../domain/workout_models.dart';
 import '../domain/workout_repository.dart';
 
@@ -167,6 +168,25 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
       };
     },
   );
+
+  @override
+  Future<List<LibraryExercise>> libraryExercises() => _run(() async {
+    // The server gives at most 1,000 rows at a time.
+    const page = 1000;
+    final all = <LibraryExercise>[];
+    while (true) {
+      final rows = await _client
+          .from('exercises')
+          .select(
+            'id, name, body_part, target_muscle, equipment, image_path, '
+            'own_picture_path, picture_hidden',
+          )
+          .order('id', ascending: true)
+          .range(all.length, all.length + page - 1);
+      all.addAll(rows.map(LibraryExercise.fromDb));
+      if (rows.length < page) return all;
+    }
+  });
 
   @override
   Future<Uint8List> picture(String path) =>

@@ -29,6 +29,10 @@ abstract final class AppRoutes {
   static const workoutProgram = '/workout-program';
   static const workoutSession = '/workout-session';
   static const workoutCalendar = '/workout-calendar';
+  static const workoutLibrary = '/workout-library';
+
+  /// One group's exercises: /workout-library/legs.
+  static String workoutLibraryGroup(String group) => '$workoutLibrary/$group';
 
   // Meals (2.7), shown above the tab bar
   static const foodSearch = '/food-search';

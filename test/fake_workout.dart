@@ -5,6 +5,7 @@ import 'package:fitassist/core/utils/ph_date.dart';
 import 'package:fitassist/features/auth/domain/auth_repository.dart';
 import 'package:fitassist/features/workout/data/supabase_workout_repository.dart';
 import 'package:fitassist/features/workout/domain/exercise_info.dart';
+import 'package:fitassist/features/workout/domain/exercise_library.dart';
 import 'package:fitassist/features/workout/domain/workout_models.dart';
 import 'package:fitassist/features/workout/domain/workout_repository.dart';
 import 'package:fitassist/features/workout/domain/workout_rules.dart';
@@ -318,6 +319,14 @@ class FakeWorkoutRepository implements WorkoutRepository {
     return {
       for (final id in exerciseIds) id: infos[id] ?? const ExerciseInfo(),
     };
+  }
+
+  List<LibraryExercise> library = const [];
+
+  @override
+  Future<List<LibraryExercise>> libraryExercises() async {
+    _check();
+    return library;
   }
 
   /// A white dot.

@@ -127,6 +127,46 @@ void main() {
     expect(again.steps, ['Stand.', 'Bend.']);
   });
 
+  test('The library: more than the 1,000 rows of one answer', () async {
+    final asked = <String>[];
+    final r = SupabaseWorkoutRepository(
+      SupabaseClient(
+        'http://localhost',
+        'key',
+        httpClient: MockClient((q) async {
+          final from = int.parse(q.url.queryParameters['offset'] ?? '0');
+          asked.add('$from');
+          return http.Response(
+            jsonEncode([
+              for (var i = from; i < 1338 && i < from + 1000; i++)
+                {
+                  'id': i,
+                  'name': 'TEST $i',
+                  'body_part': 'upper arms',
+                  'target_muscle': 'biceps',
+                  'equipment': 'cable',
+                  'image_path': 'images/$i.jpg',
+                  'own_picture_path': i == 1 ? 'own/1.png' : null,
+                  'picture_hidden': i == 2,
+                },
+            ]),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+            request: q,
+          );
+        }),
+      ),
+    );
+    final all = await r.libraryExercises();
+    expect(asked, ['0', '1000']);
+    expect({for (final e in all) e.id}, hasLength(1338));
+    expect(
+      [for (final e in all.take(3)) e.thumbnail],
+      ['images/0.jpg', 'own/1.png', null],
+    );
+    expect(all.first.about, 'Biceps • Cable');
+  });
+
   test('The started routine as the database sends it', () async {
     final lines = await repo([line]).startWorkout(5);
     expect(lines.single.name, 'TEST Bridge');

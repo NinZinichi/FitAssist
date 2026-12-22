@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/gradient_button.dart';
+import '../../../../core/widgets/secondary_button.dart';
 import '../../../auth/domain/auth_repository.dart';
 import '../../domain/exercise_info.dart';
+import '../../domain/exercise_library.dart';
 import '../../domain/workout_controller.dart';
 import '../../domain/workout_models.dart';
 
@@ -132,16 +134,16 @@ class HowToButton extends StatelessWidget {
       icon: const Icon(Icons.help, color: AppColors.text, size: 22),
       onPressed: () async {
         onOpen?.call();
-        await showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: AppColors.background,
-          shape: const RoundedRectangleBorder(
-            side: BorderSide(color: AppColors.border),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        await showExerciseCard(
+          context,
+          (_) => ExerciseCard(
+            name: line.name,
+            detailLabel: 'TARGET',
+            detail: line.targetLabel,
+            muscle: line.muscleGroup,
+            info: info,
+            controller: controller,
           ),
-          builder: (_) =>
-              _HowToCard(line: line, info: info, controller: controller),
         );
         onClosed?.call();
       },
@@ -149,16 +151,49 @@ class HowToButton extends StatelessWidget {
   }
 }
 
-class _HowToCard extends StatelessWidget {
-  const _HowToCard({
-    required this.line,
+/// Slides an [ExerciseCard] up from the bottom.
+Future<void> showExerciseCard(BuildContext context, WidgetBuilder card) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(
+        side: BorderSide(color: AppColors.border),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: card,
+    );
+
+/// Picture, steps and muscles of an exercise, for a workout and the library.
+/// The only place in the app that shows the picture's credit (Allen,
+/// 2026-12-22).
+class ExerciseCard extends StatelessWidget {
+  const ExerciseCard({
+    super.key,
+    required this.name,
+    required this.detailLabel,
+    required this.detail,
     required this.info,
     required this.controller,
+    this.muscle,
+    this.problem,
+    this.onAgain,
   });
 
-  final RoutineLine line;
-  final ExerciseInfo info;
+  final String name;
+
+  /// "TARGET" and "12 reps", or "EQUIPMENT" and "Barbell".
+  final String detailLabel;
+  final String detail;
+
+  /// Null while it is loading, or when [problem] says why not.
+  final ExerciseInfo? info;
   final WorkoutController controller;
+
+  /// Shown when the exercise has no main muscle of its own.
+  final String? muscle;
+  final String? problem;
+  final VoidCallback? onAgain;
 
   static const _heading = TextStyle(
     color: AppColors.accent,
@@ -168,8 +203,11 @@ class _HowToCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final picture = info.picture;
-    final credit = info.credit;
+    final info = this.info;
+    final problem = this.problem;
+    final picture = info?.picture;
+    final credit = info?.credit;
+    final muscles = [?(info?.mainMuscle ?? muscle), ...?info?.otherMuscles];
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.88,
@@ -200,7 +238,7 @@ class _HowToCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
                 children: [
                   Text(
-                    line.name,
+                    name,
                     key: const Key('how-to-name'),
                     style: const TextStyle(
                       fontSize: 20,
@@ -227,11 +265,11 @@ class _HowToCard extends StatelessWidget {
                   const SizedBox(height: 22),
                   Row(
                     children: [
-                      const Text('TARGET', style: _heading),
+                      Text(detailLabel, style: _heading),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          line.targetLabel,
+                          detail,
                           key: const Key('how-to-target'),
                           textAlign: TextAlign.end,
                           style: const TextStyle(fontWeight: FontWeight.w700),
@@ -239,7 +277,33 @@ class _HowToCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (info.steps.isNotEmpty) ...[
+                  if (problem != null) ...[
+                    const SizedBox(height: 22),
+                    Text(
+                      problem,
+                      key: const Key('how-to-problem'),
+                      style: const TextStyle(color: AppColors.error),
+                    ),
+                    const SizedBox(height: 12),
+                    SecondaryButton(
+                      key: const Key('how-to-again'),
+                      label: 'Try Again',
+                      onPressed: onAgain,
+                    ),
+                  ] else if (info == null)
+                    const Padding(
+                      padding: EdgeInsets.all(40),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (!info.hasHowTo) ...[
+                    const SizedBox(height: 22),
+                    const Text(
+                      'No picture or instructions yet.',
+                      key: Key('how-to-none'),
+                      style: TextStyle(color: AppColors.textMuted),
+                    ),
+                  ],
+                  if (info != null && info.steps.isNotEmpty) ...[
                     const SizedBox(height: 22),
                     const Text('INSTRUCTIONS', style: _heading),
                     for (final (i, step) in info.steps.indexed)
@@ -268,17 +332,19 @@ class _HowToCard extends StatelessWidget {
                         ),
                       ),
                   ],
-                  const SizedBox(height: 22),
-                  const Text('FOCUS AREA', style: _heading),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _Muscle(info.mainMuscle ?? line.muscleGroup, main: true),
-                      for (final m in info.otherMuscles) _Muscle(m),
-                    ],
-                  ),
+                  if (muscles.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    const Text('FOCUS AREA', style: _heading),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final (i, m) in muscles.indexed)
+                          _Muscle(m, main: i == 0),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -321,7 +387,7 @@ class _Muscle extends StatelessWidget {
         const SizedBox(width: 8),
         Flexible(
           child: Text(
-            name.isEmpty ? name : name[0].toUpperCase() + name.substring(1),
+            LibraryExercise.capital(name),
             style: const TextStyle(fontSize: 13),
           ),
         ),

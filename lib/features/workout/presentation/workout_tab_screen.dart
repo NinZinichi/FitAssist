@@ -101,6 +101,8 @@ class _WorkoutTabScreenState extends ConsumerState<WorkoutTabScreen> {
                     _ThisWeekCard(controller: controller),
                     const SizedBox(height: 14),
                     _MyProgramCard(controller: controller, plan: plan),
+                    const SizedBox(height: 14),
+                    const _LibraryCard(),
                   ],
                 ],
               ),
@@ -401,6 +403,31 @@ class _MyProgramCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Every exercise, to look at (Allen, 2026-12-22).
+class _LibraryCard extends StatelessWidget {
+  const _LibraryCard();
+
+  @override
+  Widget build(BuildContext context) => InfoCard(
+    key: const Key('workout-library'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Workout Library',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 14),
+        _WhiteButton(
+          key: const Key('view-library'),
+          label: 'View Library  →',
+          onPressed: () => context.push(AppRoutes.workoutLibrary),
+        ),
+      ],
+    ),
+  );
 }
 
 /// One line under "Up next" that says what today allows.
