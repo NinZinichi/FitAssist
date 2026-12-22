@@ -59,6 +59,7 @@ class SupabaseAdminWorkoutsRepository implements AdminWorkoutsRepository {
     muscles: (r['muscle_groups'] as List).cast<String>(),
     routineCount: _int(r['routine_count']),
     ruleCount: _int(r['rule_count']),
+    painAreas: (r['pain_areas'] as List).cast<String>(),
     addedBy: r['added_by_name'] as String?,
     version: r['updated_at'] as String,
   );
@@ -90,6 +91,7 @@ class SupabaseAdminWorkoutsRepository implements AdminWorkoutsRepository {
         'p_muscle': q.filters['muscle'],
         'p_used': q.yes('used'),
         'p_safety': q.yes('safety'),
+        'p_pain_area': q.yes('safety') == null ? q.filters['safety'] : null,
       }, _exercise);
 
   @override

@@ -12,7 +12,14 @@ class FakeAdminWorkouts implements AdminWorkoutsRepository {
     _exercise(2, 'TEST Plank', muscles: ['Abs'], addedBy: 'Ana Cruz'),
     _exercise(3, 'TEST Curl', dumbbells: 2, muscles: ['Biceps'], routines: 1),
     _exercise(4, 'TEST Bridge', addedBy: null),
-    _exercise(5, 'TEST Pulldown', equipment: 'cable', bodyPart: 'back'),
+    _exercise(
+      5,
+      'TEST Pulldown',
+      equipment: 'cable',
+      bodyPart: 'back',
+      rules: 3,
+      pains: ['back', 'arms'],
+    ),
   ];
 
   static AdminExercise _exercise(
@@ -24,6 +31,7 @@ class FakeAdminWorkouts implements AdminWorkoutsRepository {
     List<String> muscles = const [],
     int routines = 0,
     int rules = 0,
+    List<String> pains = const [],
     String? addedBy = 'admin',
   }) => AdminExercise(
     id: id,
@@ -34,6 +42,7 @@ class FakeAdminWorkouts implements AdminWorkoutsRepository {
     muscles: muscles,
     routineCount: routines,
     ruleCount: rules,
+    painAreas: pains,
     addedBy: addedBy,
     version: 'v1',
   );
@@ -108,6 +117,9 @@ class FakeAdminWorkouts implements AdminWorkoutsRepository {
                 e == '${x.dumbbells}' ||
                 (e == 'no_dumbbell' && x.dumbbells == null)) &&
             (q.filters['body'] == null || q.filters['body'] == x.bodyPart) &&
+            (q.filters['safety'] == null ||
+                x.painAreas.contains(q.filters['safety']) ||
+                (q.filters['safety'] == 'no' && x.ruleCount == 0)) &&
             (q.yes('used') == null || q.yes('used') == x.routineCount > 0))
           x,
     ], q);

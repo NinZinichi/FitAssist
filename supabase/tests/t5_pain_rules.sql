@@ -1,5 +1,6 @@
 -- Tweak 5 checks: the 8 pain areas and the safety filter's starting rules (an exercise that uses a painful part
 -- is removed, no replacements). A pretend user goes through all levels, equipment and pain areas, then is deleted.
+-- Also tweak 6: the Web Admin's exercise list names the pain areas and filters by one.
 -- An admin's later change of a rule can make some of the counts below differ: then update them here.
 -- Run: supabase db query --remote --yes -o table -f supabase/tests/t5_pain_rules.sql
 
@@ -83,6 +84,21 @@ begin
     join public.pain_rules k on k.exercise_id = (l ->> 'exercise_id')::bigint and k.pain_area in ('knee', 'shoulder');
   insert into test_results(test, pass, note) values ('Two areas (knee and shoulder): both are removed, also after Start',
     n = 0 and jsonb_array_length(started) = jsonb_array_length(prog #> '{routines,0,lines}'), msg);
+
+  -- the Web Admin's list
+  update public.user_roles set role = 'admin' where user_id = ua;
+  execute 'set local role authenticated';
+  select string_agg(code || ' ' || (select max(total) from public.admin_list_exercises(p_pain_area => code)), ', ' order by sort_order)
+    into msg from public.pain_areas;
+  execute 'reset role';
+  insert into test_results(test, pass, note) values ('Web Admin: the list can be filtered by each pain area',
+    msg = 'chest 259, back 407, arms 766, legs 360, neck 95, shoulder 598, waist 272, knee 226', msg);
+  execute 'set local role authenticated';
+  select max(total) into n from public.admin_list_exercises(p_used => true, p_pain_area => 'shoulder');
+  select string_agg(array_to_string(x.pain_areas, ','), '') into msg from public.admin_list_exercises('push-up') x where x.name = 'Push-up';
+  execute 'reset role';
+  insert into test_results(test, pass, note) values ('Together with another filter; Push-up names its areas in order',
+    n = 25 and msg = 'chest,arms,shoulder,waist', n || ' / ' || msg);
 
   delete from auth.users where id = ua;
   select count(*) into n from auth.users where email like 'test-%@fitassist.test';

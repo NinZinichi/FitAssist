@@ -94,6 +94,7 @@ class AdminExercise {
     this.muscles = const [],
     this.routineCount = 0,
     this.ruleCount = 0,
+    this.painAreas = const [],
     this.addedBy,
     required this.version,
   });
@@ -117,6 +118,9 @@ class AdminExercise {
 
   /// Pain areas with a safety rule.
   final int ruleCount;
+
+  /// The pain areas it is removed or replaced for, in the usual order.
+  final List<String> painAreas;
   final String? addedBy;
 
   /// When it was last saved, exactly as the database wrote it. Sent back on
@@ -448,7 +452,7 @@ class ListQuery {
 /// with plain words when it fails.
 abstract class AdminWorkoutsRepository {
   /// Filters: equipment (one of [equipmentChoices] or 'no_dumbbell'), body,
-  /// muscle, used, safety.
+  /// muscle, used, safety (a pain area, or 'no' = no rule at all).
   Future<PageOf<AdminExercise>> exercises(ListQuery query);
 
   /// Null when it no longer exists.

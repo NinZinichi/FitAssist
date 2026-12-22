@@ -97,6 +97,14 @@ void main() {
       });
       await choose(tester, 'filter-muscle', 'Muscle in routines: All');
       expect(b.workouts.lastExercises!.filters.keys, ['used', 'safety']);
+
+      // The safety filter names the pain areas, and finds one of them.
+      await tapKey(tester, 'clear-filters');
+      expect(find.text('Back, Arms'), findsOneWidget);
+      expect(find.text('Not set'), findsWidgets);
+      await choose(tester, 'filter-safety', 'Arms');
+      expect(b.workouts.lastExercises!.filters, {'safety': 'arms'});
+      expect(shown(tester, 'workout-count'), '1 exercise');
     });
 
     testWidgets('Routines: shown or not, own search, kept after opening one', (
@@ -648,6 +656,19 @@ void main() {
       expect(files.single, contains('own/a.png'));
     });
 
+    test('Safety filter: a pain area, or no rule at all', () async {
+      answers = {'admin_list_exercises': <Object>[]};
+      final r = repo();
+      Future<(Object?, Object?)> asked(String choice) async {
+        await r.exercises(ListQuery(filters: {'safety': choice}));
+        final body = sent.last.$2! as Map;
+        return (body['p_pain_area'], body['p_safety']);
+      }
+
+      expect(await asked('arms'), ('arms', null));
+      expect(await asked('no'), (null, false));
+    });
+
     test('Exercise: read and saved with its rules', () async {
       answers = {
         'admin_list_exercises': [
@@ -661,6 +682,7 @@ void main() {
             'muscle_groups': ['Legs'],
             'routine_count': 1,
             'rule_count': 1,
+            'pain_areas': ['knee'],
             'added_by_name': 'admin',
             'updated_at': '2026-12-22T01:02:03.123456+00:00',
             'total': 1,

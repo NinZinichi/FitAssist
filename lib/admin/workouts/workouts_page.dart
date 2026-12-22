@@ -132,7 +132,10 @@ class WorkoutsPage extends ConsumerWidget {
                 (
                   'safety',
                   'Safety filter',
-                  const [('yes', 'Set'), ('no', 'Not set')],
+                  [
+                    for (final a in PainAreas.all) (a.value, a.label),
+                    ('no', 'Not set'),
+                  ],
                 ),
               ],
               columns: const [
@@ -141,7 +144,7 @@ class WorkoutsPage extends ConsumerWidget {
                 ('Body part', 4),
                 ('Muscle groups', 6),
                 ('In routines', 4),
-                ('Safety filter', 4),
+                ('Safety filter', 6),
                 ('Added by', 5),
               ],
               row: (e) => AdminTableRow(
@@ -160,7 +163,7 @@ class WorkoutsPage extends ConsumerWidget {
                   AdminTable.cell(
                     e.routineCount == 0 ? 'Not used' : '${e.routineCount}',
                   ),
-                  AdminTable.cell(safetyText(e.ruleCount)),
+                  AdminTable.cell(safetyText(e), lines: 2),
                   Text(e.addedByText, style: adminMuted),
                 ],
               ),
@@ -177,7 +180,7 @@ class WorkoutsPage extends ConsumerWidget {
                       ? 'Not used in a routine'
                       : 'In ${e.routineCount} '
                             'routine${e.routineCount == 1 ? '' : 's'}',
-                  'Safety filter: ${safetyText(e.ruleCount)}',
+                  'Safety filter: ${safetyText(e)}',
                   e.addedByText,
                 ],
                 onTap: () => context.go(AdminRoutes.exercise(e.id)),
@@ -189,9 +192,13 @@ class WorkoutsPage extends ConsumerWidget {
 
 String shownText(bool shown) => shown ? 'Shown to users' : 'Not shown yet';
 
-/// "Not set", "2 of 8 set".
-String safetyText(int rules) =>
-    rules == 0 ? 'Not set' : '$rules of ${PainAreas.all.length} set';
+/// Whose workouts leave it out: "Arms, Chest" = users with pain there.
+/// "Not set" = no rule; "Allowed" = checked, and it stays for everyone.
+String safetyText(AdminExercise e) => e.painAreas.isNotEmpty
+    ? e.painAreas.map((a) => labelOf(PainAreas.all, a)).join(', ')
+    : e.ruleCount == 0
+    ? 'Not set'
+    : 'Allowed';
 
 class _Card extends StatelessWidget {
   const _Card({
