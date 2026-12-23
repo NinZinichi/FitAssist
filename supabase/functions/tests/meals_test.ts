@@ -1,7 +1,7 @@
 // Checks of the coach's meals (coach/meals.ts) with made-up TEST foods. No internet, database or Gemini.
 // Run (Node 24 or newer; the one inside VS Code works too):
 //   node supabase/functions/tests/meals_test.ts
-import { bestMeals, checkMeal, mealFoodLines, type MealFood, type MealPlan, mealsAsText, mealsForChat, splitMeals } from "../coach/meals.ts";
+import { bestMeals, checkMeal, mealFoodLines, type MealFood, type MealPlan, mealsAsText, mealsForChat, mealTitle, splitMeals } from "../coach/meals.ts";
 
 let failed = 0;
 function check(name: string, ok: boolean, note: unknown = "") {
@@ -34,9 +34,14 @@ check("At most 5 are read", splitMeals(Array(7).fill("MEAL: a | 1 x 1").join("\n
 // ---- numbers, worked out by hand: rice 160 g = 206.4 kcal, bangus 90 g = 171 kcal ----
 const m = one("Bangus | 1 x 1; 2 x 1").meals[0];
 check("Totals follow formula 6", Math.abs(m.kcal - 377.4) < 1e-9 && Math.abs(m.protein_g - 25.7) < 1e-9 && Math.abs(m.carbs_g - 48) < 1e-9 && Math.abs(m.fat_g - 9.32) < 1e-9, m);
+check("The title comes from the foods, not from Gemini", one("Pansit at itlog | 1 x 1; 2 x 1").meals[0].name === "Kanin + Bangus" && mealTitle([{ name: "Fried chicken", alt_name: "Manok, puting laman, prito" }, { name: "Milk", alt_name: null }]) === "Manok + Milk");
 check("Rice is in cups, other foods are not", m.items[0].cups === 1 && m.items[1].cups === null && m.items[1].grams === 90, m.items);
 check("Grams to one decimal, like the app", one("Tinapay | 4 x 1.5").meals[0].items[0].grams === 20, one("Tinapay | 4 x 1.5"));
 check("The same food twice becomes one line", one("Kanin | 1 x 1; 1 x 0.5").meals[0].items[0].count === 1.5);
+
+for (const line of ["x | 1 x 1 (1 cup Kanin); 2 x 1 (1 serving Bangus)", "x | [food 1] x 1; food 2 x 1", "x | 1 x 1 cup Kanin [food 1], 1 x 1 serving Bangus [food 2]"]) {
+  check(`Also read: ${line}`, one(line).meals[0]?.name === "Kanin + Bangus" && one(line).meals[0].kcal === m.kcal, one(line));
+}
 
 // ---- refused ----
 for (const [why, line] of [
@@ -49,17 +54,17 @@ check("No target: calories are not checked", one("x | 3 x 6", { ...plan, target:
 check("Six different foods are refused", "problem" in checkMeal({ name: "x", picks: [1, 2, 3, 4, 5, 6].map((id) => ({ id, count: 1 })) }, plan));
 
 // ---- closest to the targets first ----
-const names = (lines: string[], p = plan) => bestMeals(splitMeals(lines.map((l) => `MEAL: ${l}`).join("\n")).offered, p).meals.map((x) => x.name).join();
-check("Most of the macro furthest behind comes first", names(["rice | 1 x 1", "fish | 2 x 1", "fish2 | 2 x 2"]) === "fish2,fish,rice", names(["rice | 1 x 1", "fish | 2 x 1", "fish2 | 2 x 2"]));
-check("A meal that passes a target goes after the others", names(["fat | 3 x 2", "rice | 1 x 1"]) === "rice,fat", names(["fat | 3 x 2", "rice | 1 x 1"]));
-check("No gap: Gemini's order", names(["rice | 1 x 1", "fish | 2 x 1"], { ...plan, gap: null }) === "rice,fish");
-check("Only 3 are shown, a repeat once", names(["a | 1 x 1", "b | 1 x 1", "c | 2 x 1", "d | 2 x 1.5", "e | 2 x 0.5"]) === "d,c,e", names(["a | 1 x 1", "b | 1 x 1", "c | 2 x 1", "d | 2 x 1.5", "e | 2 x 0.5"]));
+const names = (lines: string[], p = plan) => bestMeals(splitMeals(lines.map((l) => `MEAL: ${l}`).join("\n")).offered, p).meals.map((x) => x.items.map((i) => `${i.food_id}x${i.count}`).join("+")).join();
+check("Most of the macro furthest behind comes first", names(["rice | 1 x 1", "fish | 2 x 1", "fish2 | 2 x 2"]) === "2x2,2x1,1x1", names(["rice | 1 x 1", "fish | 2 x 1", "fish2 | 2 x 2"]));
+check("A meal that passes a target goes after the others", names(["fat | 3 x 2", "rice | 1 x 1"]) === "1x1,3x2", names(["fat | 3 x 2", "rice | 1 x 1"]));
+check("No gap: Gemini's order", names(["rice | 1 x 1", "fish | 2 x 1"], { ...plan, gap: null }) === "1x1,2x1");
+check("Only 3 are shown, a repeat once", names(["a | 1 x 1", "b | 1 x 1", "c | 2 x 1", "d | 2 x 1.5", "e | 2 x 0.5"]) === "2x1.5,2x1,2x0.5", names(["a | 1 x 1", "b | 1 x 1", "c | 2 x 1", "d | 2 x 1.5", "e | 2 x 0.5"]));
 
 // ---- what Gemini and older apps get ----
 const list = mealFoodLines(plan);
 check("The list says 1 portion, the limit and the gap", list.includes("1 | Kanin (TEST Kanin) | 1 cup = 160 g | 206 kcal") && list.includes("under 850 kcal") && list.includes("behind on protein"), list);
 check("No calories left: no list", !mealFoodLines({ ...plan, kcalLeft: 0 }).includes("Kanin"));
-check("Earlier meals are in the chat with their food numbers", mealsForChat([m]).includes("1 x 1 cup Kanin [food 1]") && mealsForChat(null) === "", mealsForChat([m]));
+check("Earlier meals are in the chat with their food numbers", mealsForChat([m]).includes("Kanin + Bangus | 1 x 1 (1 cup Kanin); 2 x 1 (1 serving Bangus)") && mealsForChat(null) === "", mealsForChat([m]));
 check("Older apps get text", mealsAsText([m]).includes("Total: 377 kcal, protein 26 g, carbs 48 g, fat 9 g"), mealsAsText([m]));
 
 console.log(failed ? `${failed} FAILED` : "All passed");

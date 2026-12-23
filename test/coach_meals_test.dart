@@ -88,7 +88,7 @@ void main() {
     expect(find.text('TEST Itlog at kanin'), findsOneWidget);
     expect(find.text('TEST Kanin'), findsOneWidget);
     expect(find.text('1 cup (160 g)'), findsOneWidget);
-    expect(find.text('1.5 × 1 piece (90 g)'), findsOneWidget);
+    expect(find.text('1.5 × piece (90 g)'), findsOneWidget);
     expect(find.text('341 kcal'), findsOneWidget);
     expect(find.text('Protein 14 g · Carbs 46 g · Fat 10 g'), findsOneWidget);
     // The target is the SPEC example: 2,046 kcal, P 112, C 272, F 57.

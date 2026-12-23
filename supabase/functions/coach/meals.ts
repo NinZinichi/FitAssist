@@ -126,15 +126,26 @@ export function splitMeals(answer: string): { text: string; offered: Offered[] }
 }
 
 function readPicks(text: string): { id: number; count: number }[] | null {
-  const parts = text.replace(/[*`]+\s*$/, "").split(/[;,]/).map((p) => p.trim()).filter(Boolean);
+  // "19 x 1 (1 cup Kanin)", "[food 19] x 1" and "1 x 1 cup Kanin [food 19]" are read too, not refused.
+  const parts = text.replace(/\([^)]*\)/g, "").replace(/[*`]+\s*$/, "").split(/[;,]/).map((p) => p.trim()).filter(Boolean);
   const byId = new Map<number, number>();
   for (const p of parts) {
-    const m = p.match(/^#?(\d+)\s*[x×*]\s*(\d+(?:\.\d+)?|\.\d+)$/i);
-    if (!m) return null;
-    const id = Number(m[1]);
-    byId.set(id, (byId.get(id) ?? 0) + Number(m[2])); // the same food twice = one line
+    const m = p.match(/^#?\[?(?:food\s*)?(\d+)\]?\s*[x×*]\s*(\d+(?:\.\d+)?|\.\d+)$/i);
+    const turned = m ? null : p.match(/^(\d+(?:\.\d+)?|\.\d+)\s*[x×*]\s.*\[food\s*(\d+)\]$/i);
+    if (!m && !turned) return null;
+    const id = Number(m ? m[1] : turned![2]);
+    byId.set(id, (byId.get(id) ?? 0) + Number(m ? m[2] : turned![1])); // the same food twice = one line
   }
   return byId.size ? [...byId].map(([id, count]) => ({ id, count })) : null;
+}
+
+/**
+ * The card's title, made from the foods themselves ("Kanin + Itlog"). Gemini's own name is not shown: it once
+ * called a pancake and an egg "Pansit at itlog" (tested 2026-12-23).
+ */
+export function mealTitle(items: { name: string; alt_name: string | null }[]): string {
+  const short = items.map((i) => (i.alt_name || i.name).split(",")[0].trim());
+  return [...new Set(short)].join(" + ");
 }
 
 /** One meal with its numbers, or why it cannot be shown. */
@@ -167,7 +178,7 @@ export function checkMeal(o: Offered, plan: MealPlan): { meal: CoachMeal } | { p
   }
   const sum = (k: "kcal" | "protein_g" | "carbs_g" | "fat_g") => items.reduce((s, i) => s + i[k], 0);
   const meal: CoachMeal = {
-    name,
+    name: mealTitle(items),
     items,
     kcal: sum("kcal"),
     protein_g: sum("protein_g"),
@@ -216,13 +227,13 @@ export function bestMeals(offered: Offered[], plan: MealPlan): { meals: CoachMea
 
 const amount = (i: MealItem) => `${i.count} x ${i.portion_name} ${i.alt_name ?? i.name}`;
 
-/** Earlier meals as Gemini sees them in the chat, so "palitan mo yung kanin" makes sense. */
+/** Earlier meals as Gemini sees them in the chat, so "palitan mo yung kanin" makes sense. Same form as a MEAL line. */
 export function mealsForChat(meals: unknown): string {
   if (!Array.isArray(meals) || meals.length === 0) return "";
   const lines = (meals as CoachMeal[]).map((m) =>
-    `"${m.name}": ${(m.items ?? []).map((i) => `${amount(i)} [food ${i.food_id}]`).join(", ")}`
+    `${m.name} | ${(m.items ?? []).map((i) => `${i.food_id} x ${i.count} (${i.portion_name} ${i.alt_name ?? i.name})`).join("; ")}`
   );
-  return `\n(meal cards shown: ${lines.join("; ")})`;
+  return `\n(meal cards shown: ${lines.join(" // ")})`;
 }
 
 /** For an app version that cannot show meal cards. */

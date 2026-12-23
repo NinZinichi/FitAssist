@@ -1,6 +1,8 @@
 # Draft: dishes made with the FNRI food list
 
-**Status: draft for the team, then the dietitian. None of these were added to the app.** Made 2026-12-23.
+**Not used (Allen, 2026-12-23): the group makes no dishes any more; the AI coach makes the meal ideas (SPEC section 8).**
+
+Old status: draft for the team, then the dietitian. None of these were added to the app. Made 2026-12-23.
 
 All calories come from the FNRI food list: **kcal per 100 g × grams ÷ 100**, then added up.
 FNRI gives the calories only. **The grams are the team's choice**: rice 160 g (1 cup), cooked meat or fish 90 g,

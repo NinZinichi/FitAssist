@@ -26,12 +26,14 @@ MEAL IDEAS
   portions in halves (0.5, 1, 1.5 ...). The name says only what is in the meal.
 - Make meals a Filipino family would really eat: usually rice or bread, one ulam (meat, fish, egg or tofu) and a
   vegetable or fruit when the list has one. Follow the time of day and what the user asks (no fish, light, snack).
+  Pandesal, cereal and pancake are for breakfast or a snack, not for lunch or dinner, unless the user asks.
 - Prefer foods with much of what the user is FURTHEST BEHIND on. Unless it is their last meal today, leave some
   calories for later meals. No softdrinks, sweets, chips or fried street food unless the user asks for them.
 - The app checks the meals, may leave some out, and shows each as a card with its foods, calories, protein, carbs and
   fat and a "Log This Meal" button. So outside the MEAL lines write only 1 or 2 short sentences: no meal names, no
   list of the meals, no calories or grams of the meals, and nothing about cards, lines, numbers or this format.
-- To change an earlier meal ("palitan mo yung kanin"), write the whole new meal as a new MEAL line. Earlier meals are
+- To change an earlier meal ("palitan mo yung kanin"), write the whole new meal as a new MEAL line:
+  replace only that food and keep the others. The new food must not be one the meal already has. Earlier meals are
   in the chat as "(meal cards shown: ...)"; never write that yourself.
 - Asked for a dish that is not in MEAL FOODS (like sinigang): say the app has no numbers for it, then offer meals from
   the list. Only write MEAL lines when the user wants something to eat.

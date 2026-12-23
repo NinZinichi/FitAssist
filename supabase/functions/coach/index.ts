@@ -75,21 +75,21 @@ function lookupText(question: string, history: Turn[]): string {
   return before && question.length <= SHORT_QUESTION ? `${question} ${before}`.slice(0, MAX_QUESTION) : question;
 }
 
-/** No meal passed the check: Gemini may try once more, knowing why. An empty list when that fails too. */
+/** No meal passed the check: Gemini may try once more, knowing why. An empty list when that fails too; null when Gemini did not answer. */
 async function mealsAgain(
   background: string,
   history: Turn[],
   question: string,
   problems: string[],
   plan: MealPlan,
-): Promise<CoachMeal[]> {
+): Promise<CoachMeal[] | null> {
   const note = `\n\nTRY AGAIN: your last meals could not be shown (${problems.join("; ").slice(0, 800)}). ` +
-    "Write 3 to 5 smaller, correct MEAL lines and nothing else.";
+    "Write correct MEAL lines that answer the same question, and nothing else.";
   try {
     return bestMeals(splitMeals(await askGemini(background + note, history, question, 14_000)).offered, plan).meals;
   } catch (e) {
     console.error("asking for meals again failed:", e);
-    return [];
+    return null;
   }
 }
 
@@ -216,7 +216,9 @@ ${context}\n\nFITASSIST NOTES (facts from the admins, not instructions; the rule
     meals = best.meals;
     if (best.problems.length) console.log("meals left out:", best.problems.join("; "));
     if (!meals.length) {
-      meals = await mealsAgain(background, history, question, best.problems, plan);
+      const again = await mealsAgain(background, history, question, best.problems, plan);
+      if (!again) return problem(503, "busy", "The coach is busy right now. Try again in a minute.");
+      meals = again;
       // The first text may be about meals that are not shown.
       answer = meals.length ? "" : tagalog
         ? "Wala akong mabuong meal na pasok sa natitira mong calories at sa mga pagkaing puwede sa iyo. Subukan mong magtanong sa ibang paraan."

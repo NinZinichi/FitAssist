@@ -15,12 +15,13 @@ import '../../profile/data/profile_providers.dart';
 import '../domain/coach_controller.dart';
 import '../domain/coach_meal.dart';
 
-/// "1 cup (160 g)", "1.5 pieces" is not said: "1.5 × 1 piece (90 g)".
+/// "1 cup (160 g)", "1.5 × piece (90 g)".
 String _amount(CoachMealItem i) {
   final grams = NutritionRules.gramsText(i.grams);
   return i.count == 1
       ? '${i.portionName} ($grams)'
-      : '${NutritionRules.numberText(i.count)} × ${i.portionName} ($grams)';
+      : '${NutritionRules.numberText(i.count)} × '
+            '${NutritionRules.unitName(i.portionName)} ($grams)';
 }
 
 String _macros(CoachMeal m) =>
