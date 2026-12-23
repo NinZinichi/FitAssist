@@ -14,7 +14,7 @@ export type Turn = { role: "user" | "coach"; text: string };
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
-export async function askGemini(system: string, history: Turn[], message: string): Promise<string> {
+export async function askGemini(system: string, history: Turn[], message: string, waitMs = 25_000): Promise<string> {
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) throw new GeminiError("not_set_up", "GEMINI_API_KEY is not set in Supabase secrets");
   const model = Deno.env.get("GEMINI_MODEL") || DEFAULT_MODEL;
@@ -34,9 +34,9 @@ export async function askGemini(system: string, history: Turn[], message: string
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents,
-          generationConfig: { temperature: 0.4, maxOutputTokens: 800 },
+          generationConfig: { temperature: 0.4, maxOutputTokens: 1000 },
         }),
-        signal: AbortSignal.timeout(25_000),
+        signal: AbortSignal.timeout(waitMs),
       },
     );
   } catch (e) {

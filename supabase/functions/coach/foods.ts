@@ -1,6 +1,6 @@
 // FNRI foods named in the question ("tuyo", "rice"), with their real values per 100 g from the foods
-// table and a warning when one has the user's allergy or is a food they avoid. The coach's own food
-// ideas come from the recommended meals only (Allen, 2026-12-21), not from this table.
+// table and a warning when one has the user's allergy or is a food they avoid. The coach's own meal
+// ideas use the safe list only (meals.ts), not these foods.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 type FoodRow = {

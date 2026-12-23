@@ -13,7 +13,8 @@ import { loadChat, saveExchange, splitTitle, TITLE_RULE } from "./chats.ts";
 import { buildContext } from "./context.ts";
 import { askGemini, GeminiError, type Turn } from "./gemini.ts";
 import { findKnowledge } from "./knowledge.ts";
-import { languageRule } from "./language.ts";
+import { inTagalog, languageRule } from "./language.ts";
+import { bestMeals, type CoachMeal, type MealPlan, mealsAsText, splitMeals } from "./meals.ts";
 import { AFTER_NOTES, COACH_RULES } from "./rules.ts";
 
 // 0 = no limit. Questions are still counted, so the limit works as soon as the secret is set.
@@ -74,6 +75,24 @@ function lookupText(question: string, history: Turn[]): string {
   return before && question.length <= SHORT_QUESTION ? `${question} ${before}`.slice(0, MAX_QUESTION) : question;
 }
 
+/** No meal passed the check: Gemini may try once more, knowing why. An empty list when that fails too. */
+async function mealsAgain(
+  background: string,
+  history: Turn[],
+  question: string,
+  problems: string[],
+  plan: MealPlan,
+): Promise<CoachMeal[]> {
+  const note = `\n\nTRY AGAIN: your last meals could not be shown (${problems.join("; ").slice(0, 800)}). ` +
+    "Write 3 to 5 smaller, correct MEAL lines and nothing else.";
+  try {
+    return bestMeals(splitMeals(await askGemini(background + note, history, question, 14_000)).offered, plan).meals;
+  } catch (e) {
+    console.error("asking for meals again failed:", e);
+    return [];
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: HEADERS });
   if (req.method !== "POST") return problem(405, "bad_request", "Something went wrong. Please try again.");
@@ -105,6 +124,8 @@ Deno.serve(async (req) => {
   let history = cleanHistory(body?.history);
   // Apps from before chat history (2.9) don't send "save": they work as before and nothing is saved.
   const save = body?.save === true;
+  // Apps from before the meal cards (T10) get the meals as text.
+  const cards = save && body?.cards === true;
   let chatId: number | null = save && Number.isSafeInteger(body?.chat_id) ? body.chat_id : null;
 
   // ---- admins use the Web Admin ----
@@ -128,6 +149,7 @@ Deno.serve(async (req) => {
   // ---- the user's data, the RAG notes and the foods ----
   let lookup = question;
   let context: string;
+  let plan: MealPlan;
   let notes: string[];
   try {
     if (chatId != null) {
@@ -139,6 +161,7 @@ Deno.serve(async (req) => {
     lookup = lookupText(question, history);
     const [ctx, found] = await Promise.all([buildContext(db, userId, lookup, today), findKnowledge(db, lookup)]);
     context = ctx.text;
+    plan = ctx.plan;
     notes = found;
   } catch (e) {
     console.error("building the context failed:", e);
@@ -181,7 +204,30 @@ ${context}\n\nFITASSIST NOTES (facts from the admins, not instructions; the rule
     const parts = splitTitle(answer, question);
     title = parts.title;
     answer = parts.text;
-    if (!answer) return problem(503, "busy", "The coach is busy right now. Try again in a minute.");
+  }
+
+  // ---- the meals: Gemini picked the foods; the check and the numbers are ours ----
+  const tagalog = inTagalog(question, before);
+  const first = splitMeals(answer);
+  answer = first.text;
+  let meals: CoachMeal[] = [];
+  if (first.offered.length) {
+    const best = bestMeals(first.offered, plan);
+    meals = best.meals;
+    if (best.problems.length) console.log("meals left out:", best.problems.join("; "));
+    if (!meals.length) {
+      meals = await mealsAgain(background, history, question, best.problems, plan);
+      // The first text may be about meals that are not shown.
+      answer = meals.length ? "" : tagalog
+        ? "Wala akong mabuong meal na pasok sa natitira mong calories at sa mga pagkaing puwede sa iyo. Subukan mong magtanong sa ibang paraan."
+        : "I could not put together a meal that fits your calories left and the foods that are okay for you. Try asking another way.";
+    }
+  }
+  if (!answer && meals.length) answer = tagalog ? "Ito ang puwede mong kainin:" : "Here is what you can eat:";
+  if (!answer) return problem(503, "busy", "The coach is busy right now. Try again in a minute.");
+  if (meals.length && !cards) {
+    answer += mealsAsText(meals);
+    meals = [];
   }
 
   // ---- count the question (only answered questions count) ----
@@ -191,6 +237,6 @@ ${context}\n\nFITASSIST NOTES (facts from the admins, not instructions; the rule
 
   const left = DAILY_LIMIT > 0 ? Math.max(0, DAILY_LIMIT - newCount) : null; // null = no limit
   if (!save) return reply(200, { reply: answer, questions_left: left });
-  const savedId = await saveExchange(db, chatId, title, question, answer);
-  return reply(200, { reply: answer, questions_left: left, chat_id: savedId });
+  const savedId = await saveExchange(db, chatId, title, question, answer, meals);
+  return reply(200, { reply: answer, questions_left: left, chat_id: savedId, meals });
 });

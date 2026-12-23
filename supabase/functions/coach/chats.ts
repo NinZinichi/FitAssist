@@ -2,6 +2,7 @@
 // the chat's title. Everything runs as the signed-in user, so they only ever touch their own chats.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { Turn } from "./gemini.ts";
+import { type CoachMeal, mealsForChat } from "./meals.ts";
 
 /** Asked only for a new chat's first question, in the same request (no extra Gemini question). */
 export const TITLE_RULE = `
@@ -36,13 +37,14 @@ export async function loadChat(db: SupabaseClient, chatId: number, today: string
   const { data: chat, error } = await db.from("coach_chats").select("id").eq("id", chatId).maybeSingle();
   if (error) throw new Error(`reading the chat failed: ${error.message}`);
   if (!chat) return null;
-  const { data, error: messagesError } = await db.from("coach_messages").select("role, body, created_at")
+  const { data, error: messagesError } = await db.from("coach_messages").select("role, body, created_at, meals")
     .eq("chat_id", chatId).order("id", { ascending: false }).limit(limit);
   if (messagesError) throw new Error(`reading the messages failed: ${messagesError.message}`);
   // deno-lint-ignore no-explicit-any
   return ((data ?? []) as any[]).reverse().map((m) => {
     const day = phDate(m.created_at);
-    return { role: m.role, text: m.role === "user" && day !== today ? `(sent on ${day}) ${m.body}` : m.body };
+    if (m.role !== "user") return { role: m.role, text: m.body + mealsForChat(m.meals) };
+    return { role: m.role, text: day !== today ? `(sent on ${day}) ${m.body}` : m.body };
   });
 }
 
@@ -53,12 +55,14 @@ export async function saveExchange(
   title: string,
   question: string,
   answer: string,
+  meals: CoachMeal[],
 ): Promise<number | null> {
   const { data, error } = await db.rpc("coach_save_exchange", {
     p_chat_id: chatId,
     p_title: title,
     p_question: question,
     p_reply: answer,
+    p_meals: meals.length ? meals : null,
   });
   if (error) console.error("coach_save_exchange failed:", error.message);
   return typeof data === "number" ? data : null;

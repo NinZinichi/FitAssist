@@ -4,8 +4,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { burnLines } from "./burn.ts";
 import { namedFoodLines } from "./foods.ts";
-
-type Macro = "protein" | "carbs" | "fat";
+import { type Macro, mealFoodLines, type MealPlan, toMealFood, type Totals } from "./meals.ts";
 
 const GOALS: Record<string, string> = {
   fat_loss: "fat loss",
@@ -13,8 +12,6 @@ const GOALS: Record<string, string> = {
   general_fitness: "general fitness",
 };
 const MACROS: Macro[] = ["protein", "carbs", "fat"];
-/** How many meals the biggest-gap rule keeps (same as the Recommended Meals card). */
-const GAP_POOL = 5;
 
 const r0 = (n: number) => Math.round(n);
 const num = (n: number) => Math.round(n).toLocaleString("en-US");
@@ -45,11 +42,10 @@ function minutes(a: string, b: string): number {
   return Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 60000));
 }
 
-type Totals = { kcal: number; protein: number; carbs: number; fat: number };
 const zero = (): Totals => ({ kcal: 0, protein: 0, carbs: 0, fat: 0 });
 
 /**
- * SPEC 5 rule 3 (same as the app's NutritionRules.biggestGap): eaten ÷ target, both rounded;
+ * SPEC 8, closest to the targets: eaten ÷ target, both rounded;
  * the lowest % is the gap (ties: protein, carbs, fat). None when nothing is eaten yet or all
  * three are at 100% or more.
  */
@@ -69,7 +65,8 @@ export function biggestGap(target: Totals | null, eaten: Totals): Macro | null {
   return low != null && pct.get(low)! < 1 ? low : null;
 }
 
-export type CoachContext = { text: string; firstName: string | null };
+/** [plan] is what the meals Gemini picks are checked against (meals.ts). */
+export type CoachContext = { text: string; plan: MealPlan };
 
 // deno-lint-ignore no-explicit-any
 type Row = any;
@@ -77,7 +74,7 @@ type Row = any;
 export async function buildContext(db: SupabaseClient, userId: string, question: string, today: string): Promise<CoachContext> {
   const weekAgo = addDays(today, -6);
 
-  const [profileRes, statsRes, targetRes, foodRes, workoutRes, allergyRes, avoidRes, painRes, allergenNames, painNames, dishRes] =
+  const [profileRes, statsRes, targetRes, foodRes, workoutRes, allergyRes, avoidRes, painRes, allergenNames, painNames, mealFoodRes] =
     await Promise.all([
       db.from("profiles").select(
         "first_name, sex, birthdate, goal, fitness_level, equipment, days_per_week, dumbbell_kind, dumbbell_weights_kg, program_day, program_day_from, onboarding_completed",
@@ -94,7 +91,7 @@ export async function buildContext(db: SupabaseClient, userId: string, question:
       db.from("user_pain_areas").select("pain_area"),
       db.from("allergens").select("code, name"),
       db.from("pain_areas").select("code, name"),
-      db.rpc("recommended_dishes"),
+      db.rpc("coach_meal_foods"),
     ]);
 
   const p: Row = profileRes.data;
@@ -218,42 +215,19 @@ export async function buildContext(db: SupabaseClient, userId: string, question:
   // burn rate and "how long to burn X kcal" (formulas 7 and 9, worked out here)
   lines.push(...burnLines(question, stats?.weight_kg != null ? Number(stats.weight_kg) : null));
 
-  // ---------- meals and foods that fit ----------
+  // ---------- foods for a meal (the user's safe list) ----------
   const gap = biggestGap(target, eaten);
   if (gap) lines.push(`FURTHEST BEHIND TODAY: ${gap} (lowest % of its target).`);
-
-  // deno-lint-ignore no-explicit-any
-  const dishes = ((dishRes.data ?? []) as any[]).map((d) => {
-    const k = Number(d.serving_grams) / 100;
-    return {
-      id: Number(d.id),
-      label: d.alt_name ? `${d.alt_name} (${d.name})` : d.name,
-      kcal: Number(d.kcal_per_100) * k,
-      protein: Number(d.protein_per_100) * k,
-      carbs: Number(d.carbs_per_100) * k,
-      fat: Number(d.fat_per_100) * k,
-      grams: Number(d.serving_grams),
-    };
-  });
-  let meals = dishes.filter((d) => kcalLeft == null || d.kcal <= kcalLeft);
-  if (gap) meals = [...meals].sort((a, b) => (b[gap] - a[gap]) || (a.id - b.id)).slice(0, GAP_POOL);
-  else meals = meals.slice(0, GAP_POOL);
-  lines.push(
-    meals.length
-      ? `RECOMMENDED MEALS THAT FIT${gap ? ` (most ${gap} first)` : ""} (no allergies or avoided foods; 1 serving each):\n` +
-        meals.map((m) =>
-          `- ${m.label}: 1 serving = ${r0(m.grams)} g, ${r0(m.kcal)} kcal, protein ${r0(m.protein)} g, carbs ${r0(m.carbs)} g, fat ${r0(m.fat)} g`
-        ).join("\n")
-      : dishes.length === 0
-      ? "RECOMMENDED MEALS THAT FIT: there are no meals in the app yet for this user. Say \"no meals yet\" plainly, not that the calories or allergies are the reason; do not suggest other dishes or single foods."
-      : "RECOMMENDED MEALS THAT FIT: none fit the calories left today. Say so plainly; do not suggest other dishes or single foods.",
-  );
-  // Food ideas come from the recommended meals only (Allen, 2026-12-21): no single-food suggestions.
+  if (mealFoodRes.error) console.error("coach_meal_foods failed:", mealFoodRes.error.message);
+  // Without the allergies nothing is safe to suggest, so then the list stays empty.
+  const safe = !mealFoodRes.error && !allergyRes.error && !avoidRes.error;
+  const plan: MealPlan = { foods: safe ? (mealFoodRes.data ?? []).map(toMealFood) : [], target, eaten, kcalLeft, gap };
+  lines.push(mealFoodLines(plan));
 
   const named = await namedFoodLines(db, question, allergyCodes, allergyName, avoidedIds);
   if (named.length) lines.push(`FOODS NAMED IN THE CHAT (FNRI table):\n${named.join("\n")}`);
 
-  return { text: lines.join("\n"), firstName: p?.first_name ?? null };
+  return { text: lines.join("\n"), plan };
 }
 
 /** Today's workout from the program (SPEC 4): done, a workout day, or a rest day and when the next one is. */

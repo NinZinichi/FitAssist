@@ -21,7 +21,7 @@ export function hasTagalog(text: string): boolean {
 const ENGLISH = /\b(in|english|the|a|is|are|my|i|you|it|what|why|how|when|which|can|do|and|or|more|thanks|thank|yes|no)\b/i;
 
 /** A message like "Adobo?" says nothing about the language: then the message before it decides. */
-function inTagalog(question: string, before?: string): boolean {
+export function inTagalog(question: string, before?: string): boolean {
   if (hasTagalog(question)) return true;
   const unclear = question.split(/\s+/).length <= 3 && !ENGLISH.test(question);
   return unclear && before != null && hasTagalog(before);
