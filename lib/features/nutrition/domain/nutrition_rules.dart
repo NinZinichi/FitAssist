@@ -15,23 +15,57 @@ abstract final class NutritionRules {
   static const cupStep = 0.25;
   static const minCups = 0.25;
   static const maxCups = 20.0;
-  static const quickCups = [0.5, 1.0, 1.5, 2.0];
 
   /// Dish servings (step 2.7l): 0.5 to 10, in halves (same as the database).
   static const servingStep = 0.5;
   static const minServings = 0.5;
   static const maxServings = 10.0;
-  static const quickServings = [0.5, 1.0, 1.5, 2.0];
 
-  /// "½", "1", "1½".
-  static String halvesText(double n) => servingsText(n).split(' ').first;
+  /// What − and + change the grams by.
+  static const gramsStep = 10.0;
 
-  /// "2 pieces", "½ cup"; a note in brackets is left out.
-  static String portionText(double count, String name) {
-    final unit = RegExp(r'^1 ([a-z]+)( \(.*\))?$').firstMatch(name)?.group(1);
-    if (unit == null) return '${halvesText(count)} × $name';
-    final plural = RegExp(r'(x|s|ch|sh)$').hasMatch(unit) ? 'es' : 's';
-    return '${halvesText(count)} $unit${count > 1 ? plural : ''}';
+  /// The size without its "1": "1 serving" = "serving", "½ cup" stays.
+  static String unitName(String portion) =>
+      portion.startsWith('1 ') ? portion.substring(2).trim() : portion;
+
+  /// A number for the amount box: "1", "1.5", "0.25".
+  static String numberText(double n) =>
+      n.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+
+  static double? _count(String text) {
+    final t = text.trim();
+    return RegExp(r'^(\d+(\.\d{1,2})?|\.\d{1,2})$').hasMatch(t)
+        ? double.parse(t)
+        : null;
+  }
+
+  static const _countHelp = 'Enter how many, e.g. 1 or 1.5.';
+
+  /// Why [text] is not a valid number of cups of rice (quarters), or null.
+  static String? cupsError(String text) {
+    final n = _count(text);
+    if (n == null || n == 0) return _countHelp;
+    return cupsOk(n) ? null : 'Use quarter cups, e.g. 0.25 or 1.5, up to 20.';
+  }
+
+  /// Why [text] is not a valid number of servings of a dish (halves), or null.
+  static String? servingsError(String text) {
+    final n = _count(text);
+    if (n == null || n == 0) return _countHelp;
+    return n >= minServings && n <= maxServings && n % servingStep == 0
+        ? null
+        : 'Use half servings, e.g. 0.5 or 1.5, up to 10.';
+  }
+
+  /// Why [text] is not a valid number of a size weighing [grams], or null.
+  /// It is saved in grams, so only the total is limited.
+  static String? countError(String text, double grams) {
+    final n = _count(text);
+    if (n == null || n == 0) return _countHelp;
+    final total = portionGrams(n, grams);
+    return total < minGrams || total > maxGrams
+        ? 'The total must be 1 to 5,000 grams.'
+        : null;
   }
 
   /// Grams of a tapped size, to one decimal like the grams box.

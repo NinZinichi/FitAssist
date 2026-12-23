@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/gradient_button.dart';
-import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../auth/presentation/widgets/auth_page.dart';
@@ -21,7 +20,8 @@ import '../domain/nutrition_rules.dart';
 import 'widgets/meal_widgets.dart';
 
 /// Log a food (from search) or edit a log (from the food log).
-/// The user enters only the amount (grams; cups for rice A020) and the
+/// The user enters only the amount (a number and a size: serving, cup, piece
+/// or grams; Allen, 2026-12-23) and the
 /// date (today or an earlier day back to sign-up, never the future).
 /// The preview uses formula 6 on the food's per-100 g values; the saved
 /// numbers are worked out by the database. An edit changes only the
@@ -53,17 +53,11 @@ class FoodLogScreen extends ConsumerStatefulWidget {
 
 class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
   late final NutritionController _controller;
-  late final TextEditingController _grams;
-  late bool _useCups;
-  late double _cups;
+  late final TextEditingController _amount;
 
-  /// Servings of a dish (step 2.7l).
-  late double _servings;
-
-  /// The size tapped ("1 piece") and how many; null = typing grams. Only
-  /// for a new log: it is saved in grams.
-  Portion? _portion;
-  double _portionCount = 1;
+  /// The sizes this food really has, the usual one first; grams last.
+  late final List<_Unit> _units;
+  late _Unit _unit;
   late DateTime _date;
 
   /// Meal and time eaten (step 2.7e); an old log may have no meal.
@@ -72,7 +66,7 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
   bool _amountTouched = false;
   bool _busy = false;
   String? _error;
-  String? _gramsError;
+  String? _amountError;
 
   /// Allergen tags: from the food (new log) or looked up for an edit.
   FoodAllergens _allergens = FoodAllergens.none;
@@ -95,9 +89,20 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
       ? (_dish!.altName == null ? null : _dish!.name)
       : (widget.log!.foodAltName == null ? null : widget.log!.foodName);
 
-  /// Sizes to tap (rice keeps its own cups).
-  List<Portion> get _portions =>
-      _cupGrams == null ? _food?.portions ?? const [] : const [];
+  /// Rice keeps its own cups and a dish its servings (both saved as such);
+  /// every other size is saved in grams.
+  List<_Unit> _unitsOf() {
+    if (_isDish) return [_Unit(_UnitKind.serving, 'serving', _servingGrams)];
+    return [
+      if (_cupGrams != null)
+        _Unit(_UnitKind.cup, 'cup', _cupGrams!)
+      else
+        for (final p in _food?.portions ?? const <Portion>[])
+          _Unit(_UnitKind.portion, NutritionRules.unitName(p.name), p.grams),
+      _Unit.inGrams,
+    ];
+  }
+
   Nutrients get _per100 => _food?.per100 ?? _dish?.per100 ?? widget.log!.per100;
   double? get _cupGrams =>
       _isDish ? null : (_food != null ? _food!.cupGrams : widget.log!.cupGrams);
@@ -128,48 +133,62 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
     final dishId = log?.dishId;
     if (log != null && foodId != null) _loadAllergens(foodId);
     if (log != null && dishId != null) _loadAllergens(dishId, dish: true);
-    _servings = log?.servings ?? 1;
     _date = log?.date ?? _controller.today;
     // An old log keeps "no meal" until the user picks one (no guessing).
     _meal = log != null
         ? log.meal
         : widget.meal ?? Meal.forMinute(_controller.nowMinute);
     _minute = log?.eatenMinute ?? _controller.nowMinute;
-    _useCups = _cupGrams != null && (log == null || log.cups != null);
-    _cups = log?.cups ?? 1;
-    _portion = _portions.firstOrNull;
-    // A food without a usual portion starts at 100 g, the amount the FNRI
-    // values are given for.
-    _grams = TextEditingController(
+    _units = _unitsOf();
+    // An edit opens the way the log was saved: cups, servings or grams.
+    _unit = log == null || _isDish || log.cups != null
+        ? _units.first
+        : _Unit.inGrams;
+    _amount = TextEditingController(
       text: log == null
-          ? (_useCups ? '' : '100')
-          : (log.cups != null ? '' : _gramsField(log.grams)),
+          ? _unit.startText
+          : NutritionRules.numberText(
+              log.servings ?? log.cups ?? (log.grams * 10).round() / 10,
+            ),
     );
   }
 
   @override
   void dispose() {
-    _grams.dispose();
+    _amount.dispose();
     super.dispose();
   }
 
-  static String _gramsField(double g) {
-    final r = (g * 10).round() / 10;
-    return r == r.roundToDouble() ? r.toStringAsFixed(0) : r.toStringAsFixed(1);
-  }
+  /// An edited grams log whose amount was not changed keeps its exact grams.
+  bool get _keepsGrams =>
+      _isEdit && !_amountTouched && _unit.kind == _UnitKind.grams;
 
   /// Grams for the preview, or null when the box is not filled in right.
   double? get _previewGrams {
-    if (_isDish) return _servings * _servingGrams;
-    if (_useCups) return NutritionRules.cupsToGrams(_cups, _cupGrams!);
-    final portion = _portion;
-    if (portion != null) {
-      return NutritionRules.portionGrams(_portionCount, portion.grams);
-    }
-    final log = widget.log;
-    if (log != null && log.cups == null && !_amountTouched) return log.grams;
-    return NutritionRules.parseGrams(_grams.text);
+    if (_keepsGrams) return widget.log!.grams;
+    final n = _unit.parse(_amount.text);
+    return n == null ? null : _unit.toGrams(n);
   }
+
+  void _pickUnit(_Unit u) {
+    if (u == _unit) return;
+    setState(() {
+      _unit = u;
+      _amount.text = u.startText;
+      _amountTouched = true;
+      _amountError = null;
+    });
+  }
+
+  void _setAmount(double n) {
+    _amount.text = NutritionRules.numberText(n);
+    _amountChanged();
+  }
+
+  void _amountChanged() => setState(() {
+    _amountTouched = true;
+    _amountError = null;
+  });
 
   Future<void> _pickDate() async {
     final today = _controller.today;
@@ -207,27 +226,16 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
   }
 
   Future<void> _save() async {
-    double? grams;
-    double? cups;
-    if (_isDish) {
-      // Servings only: the database works out the grams.
-    } else if (_useCups) {
-      cups = _cups;
-    } else if (_portion != null) {
-      grams = _previewGrams;
-    } else {
-      final log = widget.log;
-      if (log != null && log.cups == null && !_amountTouched) {
-        grams = log.grams; // only the date changed
-      } else {
-        final err = NutritionRules.gramsError(_grams.text);
-        if (err != null) {
-          setState(() => _gramsError = err);
-          return;
-        }
-        grams = NutritionRules.parseGrams(_grams.text);
-      }
+    final amountError = _keepsGrams ? null : _unit.error(_amount.text);
+    if (amountError != null) {
+      setState(() => _amountError = amountError);
+      return;
     }
+    final count = _unit.parse(_amount.text);
+    final cups = _unit.kind == _UnitKind.cup ? count : null;
+    final servings = _isDish ? count : null;
+    // Cups and servings: the database works out the grams.
+    final grams = cups == null && servings == null ? _previewGrams : null;
     if (!NutritionRules.dateOk(
       _date,
       _controller.today,
@@ -258,7 +266,7 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
           meal: meal,
           grams: grams,
           cups: cups,
-          servings: _isDish ? _servings : null,
+          servings: servings,
         );
       } else if (_dish != null) {
         await _controller.addDish(
@@ -266,7 +274,7 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
           date: _date,
           meal: meal!,
           eatenMinute: _minute,
-          servings: _servings,
+          servings: servings!,
         );
       } else {
         await _controller.add(
@@ -405,107 +413,17 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
           }),
         ),
         const SizedBox(height: 18),
-        if (_cupGrams != null) ...[
-          Row(
-            children: [
-              Expanded(
-                child: PillChoice(
-                  key: const Key('unit-cups'),
-                  label: 'Cups',
-                  height: 42,
-                  selected: _useCups,
-                  onTap: () => setState(() {
-                    _useCups = true;
-                    _amountTouched = true;
-                  }),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: PillChoice(
-                  key: const Key('unit-grams'),
-                  label: 'Grams',
-                  height: 42,
-                  selected: !_useCups,
-                  onTap: () => setState(() {
-                    if (_useCups && _grams.text.isEmpty) {
-                      _grams.text = _gramsField(
-                        NutritionRules.cupsToGrams(_cups, _cupGrams!),
-                      );
-                    }
-                    _useCups = false;
-                    _amountTouched = true;
-                  }),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-        ],
-        if (_portions.isNotEmpty) ...[
-          _PortionPills(
-            portions: _portions,
-            selected: _portion,
-            onPick: (p) => setState(() {
-              final before = _previewGrams;
-              if (p == null && _portion != null && before != null) {
-                _grams.text = _gramsField(before);
-              }
-              if (p != _portion) _portionCount = 1;
-              _portion = p;
-              _gramsError = null;
-            }),
-          ),
-          const SizedBox(height: 14),
-        ],
-        if (_isDish)
-          _ServingsPicker(
-            count: _servings,
-            grams: _servings * _servingGrams,
-            onChanged: (v) => setState(() => _servings = v),
-          )
-        else if (_portion != null)
-          _ServingsPicker(
-            title: 'How many?',
-            text: NutritionRules.portionText(_portionCount, _portion!.name),
-            count: _portionCount,
-            grams: _previewGrams!,
-            onChanged: (v) => setState(() => _portionCount = v),
-          )
-        else if (_useCups)
-          _CupsPicker(
-            cups: _cups,
-            cupGrams: _cupGrams!,
-            onChanged: (c) => setState(() {
-              _cups = c;
-              _amountTouched = true;
-            }),
-          )
-        else ...[
-          LabeledField(
-            label: 'Grams eaten',
-            controller: _grams,
-            fieldKey: const Key('grams'),
-            hint: 'e.g. 150',
-            error: _gramsError,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            textInputAction: TextInputAction.done,
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-              LengthLimitingTextInputFormatter(6),
-            ],
-            onChanged: (_) => setState(() {
-              _amountTouched = true;
-              _gramsError = null;
-            }),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Weigh only the part you eat (no bones, shells or peel).',
-            key: Key('weigh-hint'),
-            style: TextStyle(color: AppColors.textFaint, fontSize: 12),
-          ),
-        ],
+        _QuantityPanel(
+          units: _units,
+          unit: _unit,
+          controller: _amount,
+          kcalPerUnit: _per100.scaled(_unit.kcalGrams).kcal,
+          totalGrams: grams,
+          error: _amountError,
+          onUnit: _pickUnit,
+          onStep: _setAmount,
+          onTyped: _amountChanged,
+        ),
         const SizedBox(height: 16),
         _DateRow(date: _date, today: _controller.today, onTap: _pickDate),
         const SizedBox(height: 10),
@@ -613,241 +531,267 @@ class _ServingPanel extends StatelessWidget {
   }
 }
 
-/// The sizes of a food ("1 piece (60 g)") and "Type grams".
-class _PortionPills extends StatelessWidget {
-  const _PortionPills({
-    required this.portions,
-    required this.selected,
-    required this.onPick,
-  });
+enum _UnitKind { cup, serving, portion, grams }
 
-  final List<Portion> portions;
+/// A size in the dropdown: "serving" = 90 g, or grams.
+class _Unit {
+  const _Unit(this.kind, this.name, this.grams);
 
-  /// Null = typing grams.
-  final Portion? selected;
-  final ValueChanged<Portion?> onPick;
+  static const inGrams = _Unit(_UnitKind.grams, 'grams', 1);
 
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (final (i, p) in portions.indexed) ...[
-        PillChoice(
-          key: Key('portion-$i'),
-          label: '${p.name} (${NutritionRules.gramsText(p.grams)})',
-          height: 42,
-          selected: selected == p,
-          onTap: () => onPick(p),
-        ),
-        const SizedBox(height: 8),
-      ],
-      PillChoice(
-        key: const Key('portion-grams'),
-        label: 'Type my own grams',
-        height: 42,
-        selected: selected == null,
-        onTap: () => onPick(null),
-      ),
-    ],
-  );
-}
+  final _UnitKind kind;
+  final String name;
 
-/// How many servings or pieces: − and + in halves (0.5 to 10), with quick
-/// picks.
-class _ServingsPicker extends StatelessWidget {
-  const _ServingsPicker({
-    required this.count,
-    required this.grams,
-    required this.onChanged,
-    this.title = 'Servings eaten',
-    this.text,
-  });
-
-  final double count;
-
-  /// What [count] weighs.
+  /// What one of it weighs.
   final double grams;
-  final String title;
 
-  /// The big text; null = "1½ servings".
-  final String? text;
-  final ValueChanged<double> onChanged;
+  bool get _isGrams => kind == _UnitKind.grams;
 
-  @override
-  Widget build(BuildContext context) {
-    const step = NutritionRules.servingStep;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            color: AppColors.accent,
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            _RoundButton(
-              key: const Key('servings-minus'),
-              icon: Icons.remove,
-              onTap: count - step >= NutritionRules.minServings
-                  ? () => onChanged(count - step)
-                  : null,
-            ),
-            Expanded(
-              child: Column(
-                children: [
-                  Text(
-                    text ?? NutritionRules.servingsText(count),
-                    key: const Key('servings-value'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    NutritionRules.gramsText(grams),
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            _RoundButton(
-              key: const Key('servings-plus'),
-              icon: Icons.add,
-              // Also never above the most grams one log can hold.
-              onTap:
-                  count + step <= NutritionRules.maxServings &&
-                      grams / count * (count + step) <= NutritionRules.maxGrams
-                  ? () => onChanged(count + step)
-                  : null,
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            for (final q in NutritionRules.quickServings) ...[
-              if (q != NutritionRules.quickServings.first)
-                const SizedBox(width: 8),
-              Expanded(
-                child: PillChoice(
-                  key: Key('servings-quick-$q'),
-                  label: NutritionRules.halvesText(q),
-                  height: 38,
-                  fontSize: 13,
-                  selected: count == q,
-                  onTap: () => onChanged(q),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ],
-    );
+  /// "Serving (90 g)", "Grams".
+  String get label {
+    final n = name[0].toUpperCase() + name.substring(1);
+    return _isGrams ? n : '$n (${NutritionRules.gramsText(grams)})';
+  }
+
+  /// "per serving", "per 100 g".
+  String get perText => _isGrams ? 'per 100 g' : 'per $name';
+  double get kcalGrams => _isGrams ? 100 : grams;
+
+  /// A food without a usual size starts at 100 g, the amount the FNRI
+  /// values are given for.
+  String get startText => _isGrams ? '100' : '1';
+
+  /// What − and + change it by.
+  double get step => switch (kind) {
+    _UnitKind.grams => NutritionRules.gramsStep,
+    _UnitKind.cup => NutritionRules.cupStep,
+    _ => NutritionRules.servingStep,
+  };
+
+  /// Why [text] cannot be saved, or null when it is fine.
+  String? error(String text) => switch (kind) {
+    _UnitKind.grams => NutritionRules.gramsError(text),
+    _UnitKind.cup => NutritionRules.cupsError(text),
+    _UnitKind.serving => NutritionRules.servingsError(text),
+    _UnitKind.portion => NutritionRules.countError(text, grams),
+  };
+
+  double? parse(String text) =>
+      error(text) == null ? double.parse(text.trim()) : null;
+
+  double toGrams(double n) => switch (kind) {
+    _UnitKind.grams => n,
+    _UnitKind.portion => NutritionRules.portionGrams(n, grams),
+    _ => n * grams,
+  };
+
+  /// The number after one tap on − or +, or null when that is not allowed.
+  double? stepped(String text, int direction) {
+    final now = double.tryParse(text.trim()) ?? 0;
+    final next = ((now + direction * step) * 100).round() / 100;
+    return error(NutritionRules.numberText(next)) == null ? next : null;
   }
 }
 
-class _CupsPicker extends StatelessWidget {
-  const _CupsPicker({
-    required this.cups,
-    required this.cupGrams,
-    required this.onChanged,
+/// Quantity: −, the number, + and the size, with the calories of one of
+/// that size as text (never typed: they come from the FNRI values).
+class _QuantityPanel extends StatelessWidget {
+  const _QuantityPanel({
+    required this.units,
+    required this.unit,
+    required this.controller,
+    required this.kcalPerUnit,
+    required this.totalGrams,
+    required this.error,
+    required this.onUnit,
+    required this.onStep,
+    required this.onTyped,
   });
 
-  final double cups;
-  final double cupGrams;
-  final ValueChanged<double> onChanged;
+  final List<_Unit> units;
+  final _Unit unit;
+  final TextEditingController controller;
+  final double kcalPerUnit;
+  final double? totalGrams;
+  final String? error;
+  final ValueChanged<_Unit> onUnit;
+  final ValueChanged<double> onStep;
+  final VoidCallback onTyped;
 
   @override
   Widget build(BuildContext context) {
-    const step = NutritionRules.cupStep;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Text(
-          'Cups eaten',
-          style: TextStyle(
-            color: AppColors.accent,
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            _RoundButton(
-              key: const Key('cups-minus'),
-              icon: Icons.remove,
-              onTap: cups - step >= NutritionRules.minCups
-                  ? () => onChanged(cups - step)
-                  : null,
-            ),
-            Expanded(
-              child: Column(
-                children: [
-                  Text(
-                    NutritionRules.cupsText(cups),
-                    key: const Key('cups-value'),
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    NutritionRules.gramsText(
-                      NutritionRules.cupsToGrams(cups, cupGrams),
-                    ),
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ],
+    final less = unit.stepped(controller.text, -1);
+    final more = unit.stepped(controller.text, 1);
+    const small = TextStyle(color: AppColors.textFaint, fontSize: 12);
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'Quantity',
+                style: TextStyle(
+                  color: AppColors.accent,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-            _RoundButton(
-              key: const Key('cups-plus'),
-              icon: Icons.add,
-              onTap: cups + step <= NutritionRules.maxCups
-                  ? () => onChanged(cups + step)
-                  : null,
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            for (final q in NutritionRules.quickCups) ...[
-              if (q != NutritionRules.quickCups.first) const SizedBox(width: 8),
+              const SizedBox(width: 12),
               Expanded(
-                child: PillChoice(
-                  key: Key('cups-quick-$q'),
-                  label: NutritionRules.cupsText(q).split(' ').first,
-                  height: 38,
-                  fontSize: 13,
-                  selected: cups == q,
-                  onTap: () => onChanged(q),
+                child: Text(
+                  '${whole(kcalPerUnit)} kcal ${unit.perText}',
+                  key: const Key('kcal-per-unit'),
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _RoundButton(
+                key: const Key('amount-minus'),
+                icon: Icons.remove,
+                label: 'Less',
+                onTap: less == null ? null : () => onStep(less),
+              ),
+              const SizedBox(width: 6),
+              SizedBox(
+                width: 62,
+                child: TextField(
+                  key: const Key('amount'),
+                  controller: controller,
+                  textAlign: TextAlign.center,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  textInputAction: TextInputAction.done,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                    LengthLimitingTextInputFormatter(6),
+                  ],
+                  onChanged: (_) => onTyped(),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 12,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              _RoundButton(
+                key: const Key('amount-plus'),
+                icon: Icons.add,
+                label: 'More',
+                onTap: more == null ? null : () => onStep(more),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: _unitChoice(context)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (error != null)
+            Text(
+              error!,
+              key: const Key('amount-error'),
+              style: const TextStyle(color: AppColors.error, fontSize: 12),
+            )
+          else if (unit.kind == _UnitKind.grams)
+            const Text(
+              'Weigh only the part you eat (no bones, shells or peel).',
+              key: Key('weigh-hint'),
+              style: small,
+            )
+          else
+            Text(
+              totalGrams == null
+                  ? 'Total: –'
+                  : 'Total: ${NutritionRules.gramsText(totalGrams!)}',
+              key: const Key('amount-total'),
+              style: small,
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// One size only: plain text, so nobody taps it looking for more.
+  Widget _unitChoice(BuildContext context) {
+    final style = Theme.of(context).textTheme.titleMedium!.copyWith(
+      color: AppColors.text,
+      fontSize: 13.5,
+      fontWeight: FontWeight.w700,
+    );
+    if (units.length == 1) {
+      return Text(
+        unit.kind == _UnitKind.grams ? 'grams' : unit.label,
+        key: const Key('amount-unit-text'),
+        style: style,
+      );
+    }
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.only(left: 12, right: 6),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<_Unit>(
+          key: const Key('amount-unit'),
+          value: unit,
+          isExpanded: true,
+          dropdownColor: AppColors.buttonFill,
+          borderRadius: BorderRadius.circular(14),
+          style: style,
+          selectedItemBuilder: (_) => [
+            for (final u in units)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(u.label, overflow: TextOverflow.ellipsis),
+              ),
           ],
+          items: [
+            for (final (i, u) in units.indexed)
+              DropdownMenuItem(
+                key: Key('unit-$i'),
+                value: u,
+                child: Text(u.label),
+              ),
+          ],
+          onChanged: (u) {
+            if (u != null) onUnit(u);
+          },
         ),
-      ],
+      ),
     );
   }
 }
 
 class _RoundButton extends StatelessWidget {
-  const _RoundButton({super.key, required this.icon, required this.onTap});
+  const _RoundButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
   final IconData icon;
+
+  /// For screen readers.
+  final String label;
   final VoidCallback? onTap;
 
   @override
@@ -859,7 +803,11 @@ class _RoundButton extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: SizedBox(width: 46, height: 46, child: Icon(icon)),
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Icon(icon, size: 20, semanticLabel: label),
+        ),
       ),
     ),
   );
@@ -931,11 +879,14 @@ class _PickRow extends StatelessWidget {
                     fontSize: 13,
                   ),
                 ),
-                const Spacer(),
-                Text(
-                  value,
-                  key: valueKey,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    value,
+                    key: valueKey,
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
                 ),
                 const SizedBox(width: 4),
                 const Icon(Icons.chevron_right, color: AppColors.textFaint),

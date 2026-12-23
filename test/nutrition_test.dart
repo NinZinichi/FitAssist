@@ -32,6 +32,16 @@ String _text(WidgetTester tester, Key key) {
   ) as Text).data!;
 }
 
+String _amount(WidgetTester tester) =>
+    tester.widget<TextField>(find.byKey(const Key('amount'))).controller!.text;
+
+/// Opens the size list and picks one by its text, e.g. "Grams".
+Future<void> _pickUnit(WidgetTester tester, String label) async {
+  await tapKey(tester, const Key('amount-unit'));
+  await tester.tap(find.text(label).last);
+  await tester.pumpAndSettle();
+}
+
 Future<(FakeNutritionRepository, FakeClock)> _open(
   WidgetTester tester, {
   void Function(FakeNutritionRepository repo)? setUp,
@@ -138,12 +148,30 @@ void main() {
       expect(NutritionRules.amountText(155.04, 1), '1 cup (155 g)');
       expect(NutritionRules.amountText(193.8, 1.25), '1¼ cups (193.8 g)');
       expect(NutritionRules.amountText(1500, null), '1,500 g');
-      expect(NutritionRules.portionText(0.5, '1 cup'), '½ cup');
-      expect(NutritionRules.portionText(2, '1 box'), '2 boxes');
-      expect(
-        NutritionRules.portionText(1.5, '1 serving (large)'),
-        '1½ servings',
-      );
+    });
+
+    test('Quantity: size names, numbers and what is refused', () {
+      expect(NutritionRules.unitName('1 serving'), 'serving');
+      expect(NutritionRules.unitName('½ cup'), '½ cup');
+      expect(NutritionRules.numberText(100), '100');
+      expect(NutritionRules.numberText(0.25), '0.25');
+      expect(NutritionRules.numberText(1.5), '1.5');
+      for (final bad in ['', '0', '.', '1.2.3', '0.0']) {
+        expect(NutritionRules.cupsError(bad), isNotNull, reason: bad);
+        expect(NutritionRules.servingsError(bad), isNotNull, reason: bad);
+        expect(NutritionRules.countError(bad, 60), isNotNull, reason: bad);
+      }
+      // Rice is saved in quarter cups, a dish in half servings.
+      expect(NutritionRules.cupsError('1.25'), isNull);
+      expect(NutritionRules.cupsError('1.3'), isNotNull);
+      expect(NutritionRules.cupsError('20.25'), isNotNull);
+      expect(NutritionRules.servingsError('10'), isNull);
+      expect(NutritionRules.servingsError('1.25'), isNotNull);
+      expect(NutritionRules.servingsError('10.5'), isNotNull);
+      // Other sizes: any number, up to 5,000 g in total.
+      expect(NutritionRules.countError('1.25', 60), isNull);
+      expect(NutritionRules.countError('50', 100), isNull);
+      expect(NutritionRules.countError('51', 100), isNotNull);
     });
 
     test('Dates: no future, nothing before the sign-up day', () {
@@ -285,26 +313,23 @@ void main() {
       await tapText(tester, 'TEST Chicken, fried');
       expect(_text(tester, const Key('log-food-name')), 'TEST Pritong manok');
       expect(find.byKey(const Key('weigh-hint')), findsOneWidget);
-      expect(find.byKey(const Key('unit-cups')), findsNothing); // grams only
+      // No size yet: plain "grams", no list to open.
+      expect(_text(tester, const Key('amount-unit-text')), 'grams');
+      expect(find.byKey(const Key('amount-unit')), findsNothing);
+      expect(_text(tester, const Key('kcal-per-unit')), '260 kcal per 100 g');
       expect(_text(tester, const Key('log-date-text')), 'Today, Dec 16');
 
       // A new log starts at 100 g, so the preview shows the table's values.
-      expect(
-        tester
-            .widget<TextField>(find.byKey(const Key('grams')))
-            .controller!
-            .text,
-        '100',
-      );
+      expect(_amount(tester), '100');
       expect(_text(tester, const Key('preview-kcal')), '260 kcal');
 
       // Bad grams are refused before saving.
-      await type(tester, 'grams', '0');
+      await type(tester, 'amount', '0');
       await tapKey(tester, const Key('save-food-log'));
       expect(find.text('Grams must be 1 to 5,000.'), findsOneWidget);
       expect(repo.calls, isNot(contains('add')));
 
-      await type(tester, 'grams', '150');
+      await type(tester, 'amount', '150');
       await tester.pumpAndSettle();
       expect(_text(tester, const Key('preview-kcal')), '390 kcal');
       expect(_text(tester, const Key('preview-protein')), '37.5 g');
@@ -357,17 +382,23 @@ void main() {
         ),
       );
       await tapText(tester, 'TEST Rice, well-milled, boiled');
-      expect(_text(tester, const Key('cups-value')), '1 cup');
+      expect(_amount(tester), '1');
+      expect(_text(tester, const Key('kcal-per-unit')), '206 kcal per cup');
       expect(_text(tester, const Key('preview-kcal')), '206 kcal');
-      await tapKey(tester, const Key('cups-plus'));
-      expect(_text(tester, const Key('cups-value')), '1¼ cups');
+      await tapKey(tester, const Key('amount-plus'));
+      expect(_amount(tester), '1.25'); // rice goes by quarters
+      expect(_text(tester, const Key('amount-total')), 'Total: 200 g');
       expect(_text(tester, const Key('preview-kcal')), '258 kcal');
-      await tapKey(tester, const Key('cups-quick-0.5'));
-      expect(_text(tester, const Key('cups-value')), '½ cup');
-      await tapKey(tester, const Key('cups-minus'));
-      await tapKey(tester, const Key('cups-minus')); // stops at ¼
-      expect(_text(tester, const Key('cups-value')), '¼ cup');
-      await tapKey(tester, const Key('cups-quick-1.5'));
+      await type(tester, 'amount', '0.5');
+      await tapKey(tester, const Key('amount-minus'));
+      await tapKey(tester, const Key('amount-minus')); // stops at ¼
+      expect(_amount(tester), '0.25');
+      // Not a quarter: told how to write it, nothing saved.
+      await type(tester, 'amount', '1.3');
+      await tapKey(tester, const Key('save-food-log'));
+      expect(_text(tester, const Key('amount-error')), contains('quarter'));
+      expect(repo.logs, isEmpty);
+      await type(tester, 'amount', '1.5');
       await tapKey(tester, const Key('save-food-log'));
       expect(repo.logs.single.cups, 1.5);
       expect(repo.logs.single.grams, 240);
@@ -397,38 +428,62 @@ void main() {
         'Source: FNRI TEST1, TEST Egg, chicken, ckd',
       );
       // Starts at 1 piece.
-      expect(_text(tester, const Key('servings-value')), '1 piece');
+      expect(_amount(tester), '1');
+      expect(find.text('Piece (60 g)'), findsOneWidget);
+      expect(_text(tester, const Key('kcal-per-unit')), '90 kcal per piece');
       expect(_text(tester, const Key('preview-kcal')), '90 kcal');
-      await tapKey(tester, const Key('servings-quick-2.0'));
-      expect(_text(tester, const Key('servings-value')), '2 pieces');
+      await tapKey(tester, const Key('amount-plus'));
+      expect(_amount(tester), '1.5');
+      await tapKey(tester, const Key('amount-plus'));
+      expect(_text(tester, const Key('amount-total')), 'Total: 120 g');
+      expect(_text(tester, const Key('kcal-per-unit')), '90 kcal per piece');
       expect(_text(tester, const Key('preview-kcal')), '180 kcal');
       await tapKey(tester, const Key('save-food-log'));
       expect(repo.logs.single.grams, 120);
       expect(repo.logs.single.cups, isNull);
 
       await openEgg();
-      bool picked(String key) =>
-          tester.widget<PillChoice>(find.byKey(Key(key))).selected;
-      expect(picked('portion-0'), isTrue);
-      await tapKey(tester, const Key('portion-1'));
-      expect((picked('portion-0'), picked('portion-1')), (false, true));
-      expect(picked('portion-grams'), isFalse);
-      await tapKey(tester, const Key('servings-quick-1.5'));
+      // Nothing or too much: refused, and the total shows a dash.
+      await type(tester, 'amount', '');
+      expect(_text(tester, const Key('preview-kcal')), '– kcal');
+      await tapKey(tester, const Key('save-food-log'));
+      expect(find.byKey(const Key('amount-error')), findsOneWidget);
+      await type(tester, 'amount', '100');
+      await tapKey(tester, const Key('save-food-log'));
+      expect(_text(tester, const Key('amount-error')), contains('5,000'));
+      expect(repo.logs, hasLength(1));
+
+      // Another size starts at 1 again, grams at 100.
+      await _pickUnit(tester, 'Slice (13.3 g)');
+      expect(_amount(tester), '1');
+      expect(find.byKey(const Key('amount-error')), findsNothing);
+      await type(tester, 'amount', '1.5');
       expect(_text(tester, const Key('preview-kcal')), '30 kcal');
-      // Grams start from the size picked: 1.5 × 13.3 = 20 g (one decimal).
-      await tapKey(tester, const Key('portion-grams'));
-      expect(
-        tester
-            .widget<TextField>(find.byKey(const Key('grams')))
-            .controller!
-            .text,
-        '20',
-      );
-      await type(tester, 'grams', '50');
+      await _pickUnit(tester, 'Grams');
+      expect(_amount(tester), '100');
+      expect(find.byKey(const Key('weigh-hint')), findsOneWidget);
+      await tapKey(tester, const Key('amount-plus'));
+      expect(_amount(tester), '110'); // 10 g at a time
+      await type(tester, 'amount', '50');
       await tester.pumpAndSettle();
       expect(_text(tester, const Key('preview-kcal')), '75 kcal');
       await tapKey(tester, const Key('save-food-log'));
       expect(repo.logs.last.grams, 50);
+    });
+
+    testWidgets('Quantity row fits a small phone', (tester) async {
+      await _open(tester, setUp: (r) => r.foods.add(TestFoods.egg));
+      await tapKey(tester, const Key('add-food'));
+      await _search(tester, 'itlog');
+      await tapText(tester, 'TEST Itlog, nilaga');
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await _pickUnit(tester, 'Grams');
+      expect(_amount(tester), '100');
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('Dishes in the search: also too big ones and allergies', (
@@ -472,16 +527,9 @@ void main() {
       );
       await tapKey(tester, Key('food-log-${log.id}'));
       expect(find.text('Edit Food Log'), findsOneWidget);
-      expect(_text(tester, const Key('cups-value')), '1 cup');
-      await tapKey(tester, const Key('unit-grams'));
-      expect(
-        tester
-            .widget<TextField>(find.byKey(const Key('grams')))
-            .controller!
-            .text,
-        '160',
-      );
-      await type(tester, 'grams', '100');
+      expect(_amount(tester), '1');
+      await _pickUnit(tester, 'Grams');
+      expect(_amount(tester), '100');
       await tester.pumpAndSettle();
       expect(_text(tester, const Key('preview-kcal')), '129 kcal');
       await tapKey(tester, const Key('save-food-log'));
@@ -499,7 +547,7 @@ void main() {
       );
       await tapKey(tester, Key('food-log-${log.id}'));
       expect(find.text('100'), findsOneWidget); // grams box filled in
-      await type(tester, 'grams', '120');
+      await type(tester, 'amount', '120');
       await tapKey(tester, const Key('save-food-log'));
       expect(repo.logs.single.grams, 120);
       expect(find.text('108 kcal'), findsWidgets);
@@ -530,7 +578,7 @@ void main() {
       expect(find.text('TEST Pritong manok'), findsOneWidget);
       await tapKey(tester, Key('food-log-${log.id}'));
       expect(find.byKey(const Key('food-removed-note')), findsOneWidget);
-      await type(tester, 'grams', '50');
+      await type(tester, 'amount', '50');
       await tapKey(tester, const Key('save-food-log'));
       expect(repo.logs.single.totals.kcal, 130);
       expect(repo.logs.single.foodId, isNull);
@@ -567,7 +615,7 @@ void main() {
       await tapKey(tester, const Key('add-food'));
       await _search(tester, 'banana');
       await tapText(tester, 'TEST Banana, ripe');
-      await type(tester, 'grams', '100');
+      await type(tester, 'amount', '100');
       repo.offline = true;
       await tapKey(tester, const Key('save-food-log'));
       expect(find.text(AuthMessages.noInternet), findsOneWidget);
@@ -1155,8 +1203,9 @@ void main() {
       expect(find.text('Log Meal'), findsOneWidget);
       expect(_text(tester, const Key('log-food-name')), 'TEST Tinola');
       expect(_text(tester, const Key('per-serving')), '160 kcal / serving');
-      expect(_text(tester, const Key('servings-value')), '1 serving');
-      expect(find.byKey(const Key('grams')), findsNothing); // servings only
+      expect(_amount(tester), '1');
+      // Servings only: no list to open.
+      expect(_text(tester, const Key('amount-unit-text')), 'Serving (200 g)');
       expect(_text(tester, const Key('preview-kcal')), '160 kcal');
       // 10:00 am: Breakfast is picked by the clock.
       expect(
@@ -1166,20 +1215,19 @@ void main() {
         isTrue,
       );
 
-      await tapKey(tester, const Key('servings-minus'));
-      expect(_text(tester, const Key('servings-value')), '½ serving');
+      await tapKey(tester, const Key('amount-minus'));
+      expect(_amount(tester), '0.5');
       // Cannot go below ½.
       final minus = tester.widget<Opacity>(
         find
             .descendant(
-              of: find.byKey(const Key('servings-minus')),
+              of: find.byKey(const Key('amount-minus')),
               matching: find.byType(Opacity),
             )
             .first,
       );
       expect(minus.opacity, 0.35);
-      await tapKey(tester, const Key('servings-quick-1.5'));
-      expect(_text(tester, const Key('servings-value')), '1½ servings');
+      await type(tester, 'amount', '1.5');
       expect(_text(tester, const Key('preview-kcal')), '240 kcal');
 
       await tapKey(tester, const Key('save-food-log'));
@@ -1198,8 +1246,8 @@ void main() {
       // Edit: servings change; the database works out the grams.
       await _tapLogRow(tester, 'TEST Tinola');
       expect(find.text('Edit Food Log'), findsOneWidget);
-      expect(_text(tester, const Key('servings-value')), '1½ servings');
-      await tapKey(tester, const Key('servings-plus'));
+      expect(_amount(tester), '1.5');
+      await tapKey(tester, const Key('amount-plus'));
       await tapKey(tester, const Key('save-food-log'));
       expect(repo.logs.first.servings, 2);
       expect(repo.logs.first.grams, 400);
@@ -1431,7 +1479,7 @@ void main() {
       expect(find.text('Edit Food Log'), findsOneWidget);
       expect(find.byKey(const Key('log-allergens')), findsNothing);
       repo.offline = false;
-      await type(tester, 'grams', '120');
+      await type(tester, 'amount', '120');
       await tapKey(tester, const Key('save-food-log'));
       expect(repo.logs.single.grams, 120);
     });
