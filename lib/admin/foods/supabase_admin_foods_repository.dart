@@ -6,8 +6,9 @@ import '../shell/admin_calls.dart';
 import 'admin_foods_repository.dart';
 
 /// The real server calls: database functions that answer only admins
-/// (migrations 20261222090000_admin_foods.sql and
-/// 20261222100000_food_added_by.sql).
+/// (migrations 20261222090000_admin_foods.sql,
+/// 20261222100000_food_added_by.sql and
+/// 20261229090000_portions_search_visibility.sql).
 class SupabaseAdminFoodsRepository implements AdminFoodsRepository {
   SupabaseAdminFoodsRepository(this._client);
 
@@ -48,6 +49,9 @@ class SupabaseAdminFoodsRepository implements AdminFoodsRepository {
         contains: (r['contains_allergens'] as List).cast<String>(),
         mayContain: (r['may_contain_allergens'] as List).cast<String>(),
       ),
+      portionGrams: _opt(r['portion_grams']),
+      portionName: r['portion_name'] as String?,
+      showToUsers: r['show_to_users'] != false,
     ),
   );
 
@@ -58,6 +62,7 @@ class SupabaseAdminFoodsRepository implements AdminFoodsRepository {
       'p_group': q.group,
       'p_allergen': q.allergen,
       'p_source': q.source,
+      'p_shown': q.shown,
       'p_limit': q.pageSize,
       'p_offset': q.page * q.pageSize,
     });
@@ -102,6 +107,9 @@ class SupabaseAdminFoodsRepository implements AdminFoodsRepository {
           'fiber_g': f.fiber,
           'sugars_g': f.sugars,
           'sodium_mg': f.sodium,
+          'portion_grams': f.portionGrams,
+          'portion_name': f.portionName,
+          'show_to_users': f.showToUsers,
         },
         'p_contains': f.allergens.contains,
         'p_may_contain': f.allergens.mayContain,
@@ -112,8 +120,8 @@ class SupabaseAdminFoodsRepository implements AdminFoodsRepository {
         'Someone else changed this food while you had it open. '
             'Go back and open it again.',
       ('gone', _) => gone,
-      ('cup_kcal', _) =>
-        'This food can be logged in cups, so its calories must be above 0.',
+      ('cup_portion', _) =>
+        'This food can be logged in cups, so enter the grams in 1 cup.',
       (_, '23505') =>
         'There is already a food with this name and Filipino name.',
       _ => null,

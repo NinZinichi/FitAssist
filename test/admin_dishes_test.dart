@@ -209,7 +209,8 @@ void main() {
       await press(tester, 'Discard');
       await tapKey(tester, 'save-dish');
       expect(b.dishes.saved!.name, 'Rice, well-milled, boiled');
-      expect(b.dishes.saved!.lines.single.grams, 100);
+      // Its usual portion.
+      expect(b.dishes.saved!.lines.single.grams, 160);
       expect(b.foods.saved, isNull);
     });
 
@@ -237,6 +238,26 @@ void main() {
       await press(tester, '←  Back');
       await tapKey(tester, 'add-food');
       expect(find.byKey(const Key('add-to-dishes')), findsNothing);
+    });
+
+    testWidgets('Picking a food fills in its usual portion', (tester) async {
+      final b = await onDishes(tester);
+      await tapKey(tester, 'add-dish');
+      await type(tester, 'dish-name', 'TEST plate');
+      await type(tester, 'ingredient-search', 'rice');
+      await tapKey(tester, 'pick-1');
+      expect(shown(tester, 'serving-total'), '160 g');
+      expect(shown(tester, 'serving-calories'), '206.4 kcal');
+      // A food without one starts empty.
+      await type(tester, 'ingredient-search', 'omelet');
+      await tapKey(tester, 'pick-2');
+      expect(
+        find.text('1 ingredient without grams is not counted yet.'),
+        findsOneWidget,
+      );
+      await type(tester, 'grams-1', '50');
+      await tapKey(tester, 'save-dish');
+      expect([for (final l in b.dishes.saved!.lines) l.grams], [160, 50]);
     });
 
     testWidgets('After picking a food the cursor is in its grams box', (

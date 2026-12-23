@@ -8,7 +8,7 @@ import 'package:fitassist/features/profile/domain/user_profile.dart';
 
 /// Made-up TEST foods (not FNRI values), so tests never depend on the real
 /// table. The rice copies A020's cup rule (129 kcal per 100 g, 1 cup =
-/// 155.04 g = 200 kcal) to test formula 8.
+/// 160 g = 206 kcal) to test formula 8.
 abstract final class TestFoods {
   static const rice = Food(
     id: 1,
@@ -22,7 +22,7 @@ abstract final class TestFoods {
     fiberG: 0.5,
     sugarsG: null,
     sodiumMg: 2,
-    cupGrams: 155.04,
+    cupGrams: 160,
   );
 
   /// Has no fiber or sugars value (they show "no data", never 0).
@@ -200,6 +200,19 @@ class FakeNutritionRepository implements NutritionRepository {
         return r != 0 ? r : x.name.compareTo(y.name);
       });
     return found.take(30).toList();
+  }
+
+  @override
+  Future<List<Dish>> searchDishes(String query) async {
+    _check('searchDishes');
+    final words = query.trim().toLowerCase().split(RegExp(r'\s+'));
+    return [
+      for (final d in dishes)
+        if (words.every(
+          (w) => '${d.name}\n${d.altName ?? ''}'.toLowerCase().contains(w),
+        ))
+          d,
+    ];
   }
 
   @override

@@ -12,6 +12,11 @@ abstract class NutritionRepository {
   /// [query] (`search_foods()`); best matches first.
   Future<List<Food>> searchFoods(String query);
 
+  /// Up to 10 of the admin's dishes whose name has every word of [query]
+  /// (`search_dishes()`). Also dishes with the user's allergies and above
+  /// the calories left: the screen marks allergies, like for foods.
+  Future<List<Dish>> searchDishes(String query);
+
   /// The user's last 10 different foods logged, newest first.
   Future<List<Food>> recentFoods();
 

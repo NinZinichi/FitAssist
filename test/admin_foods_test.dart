@@ -247,18 +247,42 @@ void main() {
       expect(find.text('110'), findsOneWidget);
     });
 
-    testWidgets('Rice: 1 cup follows the calories, which cannot be 0', (
+    testWidgets('Rice: the grams in 1 cup can change, but not be empty', (
       tester,
     ) async {
       final b = await onFoods(tester);
       await tapKey(tester, 'food-1');
-      expect(find.textContaining('= 155.04 g'), findsOneWidget);
-      await type(tester, 'food-kcal', '160');
-      expect(find.textContaining('= 125 g'), findsOneWidget);
-      await type(tester, 'food-kcal', '0');
+      expect(find.text('160 g = 206 kcal'), findsOneWidget);
+      expect(find.byKey(const Key('food-portion-name')), findsNothing);
+      await type(tester, 'food-portion', '');
       await tapKey(tester, 'save-food');
-      expect(find.text('Must be above 0'), findsOneWidget);
       expect(b.foods.actions, 0);
+      await type(tester, 'food-portion', '170');
+      expect(find.text('170 g = 219 kcal'), findsOneWidget);
+      await tapKey(tester, 'save-food');
+      expect(b.foods.saved!.portionGrams, 170);
+      expect(b.foods.saved!.portionName, '1 cup');
+    });
+
+    testWidgets('Usual portion, its name, and hiding a food from users', (
+      tester,
+    ) async {
+      final b = await onFoods(tester);
+      await tapKey(tester, 'food-3');
+      await type(tester, 'food-portion-name', '1 piece');
+      expect(find.text('Enter its grams too'), findsOneWidget);
+      await type(tester, 'food-portion', '1001');
+      expect(find.text('At most 1000'), findsOneWidget);
+      await type(tester, 'food-portion', '60');
+      expect(find.text('60 g = 60 kcal'), findsOneWidget);
+      await tapKey(tester, 'food-shown');
+      expect(find.textContaining('Users cannot find it'), findsOneWidget);
+      await tapKey(tester, 'save-food');
+      final s = b.foods.saved!;
+      expect((s.portionGrams, s.portionName), (60, '1 piece'));
+      expect(s.showToUsers, isFalse);
+      // The list marks it.
+      expect(find.textContaining('Hidden from users'), findsOneWidget);
     });
 
     testWidgets('Leaving with changes asks first, also from the menu', (
@@ -458,6 +482,9 @@ void main() {
           'sugars_g': null,
           'sodium_mg': null,
           'cup_grams': null,
+          'portion_grams': 90,
+          'portion_name': '3 matchboxes',
+          'show_to_users': false,
           'fnri_edited': false,
           'updated_at': '2026-12-21T01:02:03.123456+00:00',
           'contains_allergens': ['seafood'],
@@ -466,18 +493,28 @@ void main() {
         },
       ]);
       final page = await r.list(
-        const FoodsQuery(search: 'bal', group: 'T', pageSize: 25, page: 1),
+        const FoodsQuery(
+          search: 'bal',
+          group: 'T',
+          shown: false,
+          pageSize: 25,
+          page: 1,
+        ),
       );
       expect(page.total, 31);
       final f = page.rows.single;
       expect(f.values.fiber, isNull);
       expect(f.values.protein, 13.7);
       expect(f.source, FoodSource.fnri);
+      expect(f.values.portionGrams, 90);
+      expect(f.values.portionName, '3 matchboxes');
+      expect(f.values.showToUsers, isFalse);
       expect(f.version, '2026-12-21T01:02:03.123456+00:00');
       final (name, params) = sent.single;
       expect(name, 'admin_list_foods');
       expect(params['p_group'], 'T');
       expect(params['p_offset'], 25);
+      expect(params['p_shown'], isFalse);
     });
 
     test('Who added a food; a deleted admin has no name', () async {
@@ -511,6 +548,8 @@ void main() {
       expect(p['p_id'], 5);
       expect(p['p_updated_at'], 'V');
       expect((p['p_food'] as Map)['fiber_g'], isNull);
+      expect((p['p_food'] as Map)['portion_grams'], isNull);
+      expect((p['p_food'] as Map)['show_to_users'], isTrue);
       expect(p['p_contains'], ['eggs']);
       expect(p['p_may_contain'], ['dairy']);
       await r.add(input);

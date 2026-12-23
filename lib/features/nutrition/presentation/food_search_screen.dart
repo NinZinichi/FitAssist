@@ -17,7 +17,8 @@ import '../domain/nutrition_rules.dart';
 import 'widgets/meal_widgets.dart';
 
 /// "Log Food": search the FNRI table by English or Filipino name (2+
-/// letters, up to 30 results, best matches first). With an empty box it
+/// letters, up to 30 results, best matches first), and the admin's dishes,
+/// which come first and are marked "Meal". With an empty box it
 /// shows the last 10 foods the user logged. Tap a food to enter the amount.
 class FoodSearchScreen extends ConsumerStatefulWidget {
   const FoodSearchScreen({super.key});
@@ -33,6 +34,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
   bool _busy = false;
   String? _error;
   List<Food>? _results; // null = no search yet
+  List<Dish> _dishes = const [];
   List<Food>? _recent;
 
   /// The meal for the new log: picked for you by the clock, tap to change.
@@ -69,6 +71,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
       _searchNo++;
       setState(() {
         _results = null;
+        _dishes = const [];
         _busy = false;
         _error = null;
       });
@@ -88,7 +91,8 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
       final found = await ref.read(nutritionControllerProvider).search(q);
       if (!mounted || no != _searchNo) return;
       setState(() {
-        _results = found;
+        _results = found.foods;
+        _dishes = found.dishes;
         _busy = false;
       });
     } on AuthFailure catch (e) {
@@ -100,11 +104,13 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
     }
   }
 
-  Future<void> _pick(Food food) async {
-    final saved = await context.push<bool>(
-      AppRoutes.foodLog,
-      extra: NewFoodLog(food, _meal),
-    );
+  Future<void> _pick(Food food) => _log(NewFoodLog(food, _meal));
+
+  Future<void> _pickDish(Dish dish) => _log(NewDishLog(dish, _meal));
+
+  /// [log] is a NewFoodLog or a NewDishLog.
+  Future<void> _log(Object log) async {
+    final saved = await context.push<bool>(AppRoutes.foodLog, extra: log);
     if (saved == true && mounted) context.pop(true);
   }
 
@@ -158,7 +164,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                   fontWeight: FontWeight.w600,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'Search a food (English or Filipino)',
+                  hintText: 'Search a food or meal (English or Filipino)',
                   counterText: '',
                   isDense: true,
                   prefixIcon: const Icon(
@@ -209,12 +215,17 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
       );
     }
     final foods = list!;
+    final dishes = typed ? _dishes : const <Dish>[];
+    String count(int n, String one) => '$n $one${n == 1 ? '' : 's'}';
     final header = typed
-        ? (foods.isEmpty
+        ? (foods.isEmpty && dishes.isEmpty
               ? 'No foods found. Try another word or the Filipino name.'
               : foods.length >= 30
               ? 'Showing the first 30 matches. Type more to narrow it down.'
-              : '${foods.length} ${foods.length == 1 ? 'food' : 'foods'} found')
+              : '${[
+                  if (dishes.isNotEmpty) count(dishes.length, 'meal'), //
+                  if (foods.isNotEmpty) count(foods.length, 'food'),
+                ].join(' and ')} found')
         : (foods.isEmpty
               ? 'Type at least 2 letters to search. Foods you log will show '
                     'here next time.'
@@ -237,6 +248,15 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
             ),
           ),
         ),
+        for (final d in dishes)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: DishResultTile(
+              dish: d,
+              userAllergens: mine,
+              onTap: () => _pickDish(d),
+            ),
+          ),
         for (final f in foods)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -252,7 +272,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
 }
 
 /// One search result: name, Filipino name, "129 kcal / 100 g" (and
-/// "200 kcal / cup" for rice A020).
+/// "206 kcal / cup" for rice A020).
 class FoodResultTile extends StatelessWidget {
   const FoodResultTile({
     super.key,
@@ -324,4 +344,74 @@ class FoodResultTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One of the admin's dishes in the search: its name, "Meal", and the
+/// calories of one serving.
+class DishResultTile extends StatelessWidget {
+  const DishResultTile({
+    super.key,
+    required this.dish,
+    required this.onTap,
+    this.userAllergens = const {},
+  });
+  final Dish dish;
+  final VoidCallback onTap;
+
+  /// The user's own allergy codes: those pills turn red.
+  final Set<String> userAllergens;
+
+  @override
+  Widget build(BuildContext context) => InfoCard(
+    key: Key('dish-result-${dish.id}'),
+    onTap: onTap,
+    padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                dish.displayName,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (dish.altName != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  dish.name,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12.5,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 4),
+              Text(
+                'Meal · ${whole(dish.perServing.kcal)} kcal / serving '
+                '(${NutritionRules.gramsText(dish.servingGrams)})',
+                style: const TextStyle(
+                  color: AppColors.accent,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (!dish.allergens.isEmpty) ...[
+                const SizedBox(height: 6),
+                AllergenPills(
+                  allergens: dish.allergens,
+                  userAllergens: userAllergens,
+                ),
+              ],
+            ],
+          ),
+        ),
+        const Icon(Icons.chevron_right, color: AppColors.textFaint),
+      ],
+    ),
+  );
 }

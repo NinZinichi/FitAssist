@@ -39,6 +39,15 @@ class SupabaseNutritionRepository implements NutritionRepository {
   });
 
   @override
+  Future<List<Dish>> searchDishes(String query) => _run(() async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'search_dishes',
+      params: {'p_query': query},
+    );
+    return [for (final r in rows) dishFromRow((r as Map).cast())];
+  });
+
+  @override
   Future<List<Food>> recentFoods() => _run(() async {
     final rows = await _client.rpc<List<dynamic>>('recent_foods');
     return [for (final r in rows) foodFromRow((r as Map).cast())];

@@ -189,6 +189,18 @@ class _FoodsPageState extends ConsumerState<FoodsPage> {
       choices: [for (final s in FoodSource.values) (s.name, s.label)],
       onChanged: (v) => _go(_query.change(source: () => v)),
     ),
+    AdminFilter(
+      key: const Key('filter-shown'),
+      name: 'Users see it',
+      value: switch (q.shown) {
+        true => 'shown',
+        false => 'hidden',
+        null => null,
+      },
+      choices: const [('shown', 'Shown'), ('hidden', 'Hidden')],
+      onChanged: (v) =>
+          _go(_query.change(shown: () => v == null ? null : v == 'shown')),
+    ),
   ];
 
   List<Widget> _results(FoodsQuery q, bool table) {

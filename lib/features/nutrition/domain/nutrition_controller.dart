@@ -112,13 +112,20 @@ class NutritionController extends ChangeNotifier {
     return NutritionRules.periodData(period, anchor, logs, targets: targets);
   }
 
-  Future<List<Food>> search(String query) {
+  /// Foods and the admin's dishes with every word of [query] in their name.
+  Future<({List<Dish> dishes, List<Food> foods})> search(String query) async {
     final q = query.trim();
-    if (q.length < NutritionRules.searchMinLetters) return Future.value([]);
+    if (q.length < NutritionRules.searchMinLetters) {
+      return (dishes: const <Dish>[], foods: const <Food>[]);
+    }
     final cut = q.length > NutritionRules.searchMaxLetters
         ? q.substring(0, NutritionRules.searchMaxLetters)
         : q;
-    return repo.searchFoods(cut);
+    final dishes = repo.searchDishes(cut);
+    final foods = repo.searchFoods(cut);
+    // Not `(a, b).wait`: that would hide the AuthFailure's plain words.
+    await Future.wait<Object>([dishes, foods]);
+    return (dishes: await dishes, foods: await foods);
   }
 
   Future<List<Food>> recent() => repo.recentFoods();

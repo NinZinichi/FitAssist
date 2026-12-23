@@ -11,7 +11,7 @@ class FakeAdminFoods implements AdminFoodsRepository {
         id: 1,
         fctId: 'A020',
         version: 'v1',
-        cupGrams: 155.04,
+        cupGrams: 160,
         values: FoodInput(
           name: 'Rice, well-milled, boiled',
           altName: 'Bigas, maputi, sinaing',
@@ -24,6 +24,8 @@ class FakeAdminFoods implements AdminFoodsRepository {
           fiber: 0.4,
           sugars: 0.1,
           sodium: 1,
+          portionGrams: 160,
+          portionName: '1 cup',
         ),
       ),
       avoidedBy: 2,
@@ -99,6 +101,7 @@ class FakeAdminFoods implements AdminFoodsRepository {
         ) &&
         (q.group == null || v.group == q.group) &&
         (q.source == null || f.source.name == q.source) &&
+        (q.shown == null || v.showToUsers == q.shown) &&
         (q.allergen == null ||
             (q.allergen == FoodsQuery.noTags && a.isEmpty) ||
             a.contains.contains(q.allergen) ||
@@ -143,7 +146,7 @@ class FakeAdminFoods implements AdminFoodsRepository {
         fctId: old.fctId,
         edited: old.fctId != null,
         addedBy: old.addedBy,
-        cupGrams: old.cupGrams,
+        cupGrams: old.cupGrams == null ? null : food.portionGrams,
         version: 'v2',
         values: food,
       ),

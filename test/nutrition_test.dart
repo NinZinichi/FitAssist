@@ -108,11 +108,11 @@ void main() {
       expect(n.sodiumMg, 600);
     });
 
-    test('Formula 8: 1 cup of rice = 155.04 g = 200 kcal', () {
-      final g = NutritionRules.cupsToGrams(1, 155.04);
-      expect(g, 155.04);
-      expect(TestFoods.rice.per100.scaled(g).kcal.round(), 200);
-      expect(NutritionRules.cupsToGrams(1.5, 155.04), closeTo(232.56, 1e-9));
+    test('Formula 8: 1 cup of rice = 160 g = 206 kcal', () {
+      final g = NutritionRules.cupsToGrams(1, 160);
+      expect(g, 160);
+      expect(TestFoods.rice.per100.scaled(g).kcal.round(), 206);
+      expect(NutritionRules.cupsToGrams(1.5, 160), 240);
     });
 
     test('Grams: 1 to 5,000, at most one decimal', () {
@@ -224,7 +224,10 @@ void main() {
           ),
           throwsA(isA<AuthFailure>()),
         );
-        expect(await c.search('a'), isEmpty); // fewer than 2 letters: no call
+        expect(
+          (await c.search('a')).foods,
+          isEmpty,
+        ); // fewer than 2 letters: no call
         expect(repo.calls.where((x) => x == 'search'), isEmpty);
         repo.offline = true;
         await c.refresh();
@@ -333,19 +336,19 @@ void main() {
       expect(_text(tester, const Key('macro-Protein')), '38 / 112 g');
     });
 
-    testWidgets('Rice: cups by default (1 cup = 155 g = 200 kcal)', (
+    testWidgets('Rice: cups by default (1 cup = 160 g = 206 kcal)', (
       tester,
     ) async {
       final (repo, _) = await _open(tester);
       await tapKey(tester, const Key('add-food'));
       await _search(tester, 'rice');
-      expect(find.text('129 kcal / 100 g · 200 kcal / cup'), findsOneWidget);
+      expect(find.text('129 kcal / 100 g · 206 kcal / cup'), findsOneWidget);
       await tapText(tester, 'TEST Rice, well-milled, boiled');
       expect(_text(tester, const Key('cups-value')), '1 cup');
-      expect(_text(tester, const Key('preview-kcal')), '200 kcal');
+      expect(_text(tester, const Key('preview-kcal')), '206 kcal');
       await tapKey(tester, const Key('cups-plus'));
       expect(_text(tester, const Key('cups-value')), '1¼ cups');
-      expect(_text(tester, const Key('preview-kcal')), '250 kcal');
+      expect(_text(tester, const Key('preview-kcal')), '258 kcal');
       await tapKey(tester, const Key('cups-quick-0.5'));
       expect(_text(tester, const Key('cups-value')), '½ cup');
       await tapKey(tester, const Key('cups-minus'));
@@ -354,11 +357,42 @@ void main() {
       await tapKey(tester, const Key('cups-quick-1.5'));
       await tapKey(tester, const Key('save-food-log'));
       expect(repo.logs.single.cups, 1.5);
-      expect(repo.logs.single.grams, closeTo(232.56, 1e-9));
+      expect(repo.logs.single.grams, 240);
       // The row shows the Filipino name, not the amount.
       expect(find.text('TEST Kanin'), findsOneWidget);
-      expect(find.text('1½ cups (232.6 g)'), findsNothing);
-      expect(find.text('300 kcal'), findsWidgets);
+      expect(find.text('1½ cups (240 g)'), findsNothing);
+      expect(find.text('310 kcal'), findsWidgets);
+    });
+
+    testWidgets('Dishes in the search: also too big ones and allergies', (
+      tester,
+    ) async {
+      final (repo, _) = await _open(tester);
+      await tapKey(tester, const Key('add-food'));
+      // 1,500 kcal: more than most days have left, still found.
+      await _search(tester, 'handaan');
+      expect(_text(tester, const Key('search-header')), '1 meal found');
+      expect(find.text('Meal · 1,500 kcal / serving (100 g)'), findsOneWidget);
+      await _search(tester, 'test chicken');
+      expect(
+        _text(tester, const Key('search-header')),
+        '1 meal and 1 food found',
+      );
+      // The allergy tag shows like it does for foods.
+      await _search(tester, 'torta');
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('dish-result-2')),
+          matching: find.textContaining('Eggs'),
+        ),
+        findsOneWidget,
+      );
+      await tapKey(tester, const Key('dish-result-2'));
+      await tapKey(tester, const Key('save-food-log'));
+      expect(repo.logs.single.dishId, 2);
+      expect(repo.logs.single.servings, 1);
+      expect(repo.logs.single.grams, 100);
+      expect(find.byKey(const Key('meals-screen')), findsOneWidget);
     });
 
     testWidgets('Edit a cup log in grams: it becomes a grams log', (
@@ -378,7 +412,7 @@ void main() {
             .widget<TextField>(find.byKey(const Key('grams')))
             .controller!
             .text,
-        '155',
+        '160',
       );
       await type(tester, 'grams', '100');
       await tester.pumpAndSettle();

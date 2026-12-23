@@ -61,18 +61,21 @@ class FoodTable extends StatelessWidget {
   );
 }
 
-/// The FNRI ID (and "edited"), or the admin who added it.
+/// The FNRI ID (and "edited"), or the admin who added it; and "Hidden".
 class _Source extends StatelessWidget {
   const _Source(this.f);
   final AdminFood f;
 
   @override
   Widget build(BuildContext context) => Text(
-    switch (f.source) {
-      FoodSource.fnri => f.fctId!,
-      FoodSource.edited => '${f.fctId}, edited',
-      FoodSource.added => f.addedByText,
-    },
+    [
+      switch (f.source) {
+        FoodSource.fnri => f.fctId!,
+        FoodSource.edited => '${f.fctId}, edited',
+        FoodSource.added => f.addedByText,
+      },
+      if (!f.values.showToUsers) 'Hidden from users',
+    ].join('\n'),
     style: f.source == FoodSource.fnri ? const TextStyle(fontSize: 13) : _muted,
   );
 }

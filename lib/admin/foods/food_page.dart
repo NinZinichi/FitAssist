@@ -48,6 +48,9 @@ class _FoodPageState extends ConsumerState<FoodPage> {
   final _fiber = TextEditingController();
   final _sugars = TextEditingController();
   final _sodium = TextEditingController();
+  final _portion = TextEditingController();
+  final _portionName = TextEditingController();
+  bool _shown = true;
   String? _group;
   FoodAllergens _tags = FoodAllergens.none;
 
@@ -68,12 +71,13 @@ class _FoodPageState extends ConsumerState<FoodPage> {
 
   List<TextEditingController> get _boxes => [
     _name, _alt, _edible, _kcal, _protein, //
-    _carbs, _fat, _fiber, _sugars, _sodium,
+    _carbs, _fat, _fiber, _sugars, _sodium, _portion, _portionName,
   ];
 
   String get _state => [
     for (final b in _boxes) b.text.trim(),
     _group,
+    _shown,
     for (final a in Allergens.all) AllergenTag.of(_tags, a.value).name,
   ].join('\n');
 
@@ -133,6 +137,9 @@ class _FoodPageState extends ConsumerState<FoodPage> {
     _fiber.text = FoodRules.text(v.fiber);
     _sugars.text = FoodRules.text(v.sugars);
     _sodium.text = FoodRules.text(v.sodium);
+    _portion.text = FoodRules.text(v.portionGrams);
+    _portionName.text = v.portionName ?? '';
+    _shown = v.showToUsers;
     _tags = v.allergens;
     _opened = _state;
     _ready = true;
@@ -157,12 +164,22 @@ class _FoodPageState extends ConsumerState<FoodPage> {
   String? get _groupError => _group == null ? 'Pick a food group' : null;
   String? get _edibleError =>
       FoodRules.amount(_edible.text, max: 100, aboveZero: true);
-  String? get _kcalError => FoodRules.amount(
-    _kcal.text,
-    max: 900,
-    required: true,
-    aboveZero: _hasCups,
+  String? get _kcalError =>
+      FoodRules.amount(_kcal.text, max: 900, required: true);
+  String? get _portionError => FoodRules.amount(
+    _portion.text,
+    max: 1000,
+    required: _hasCups,
+    aboveZero: true,
   );
+  String? get _portionNameError {
+    final t = _portionName.text.trim();
+    if (t.length > 40) return 'Use at most 40 letters';
+    return t.isNotEmpty && _portion.text.trim().isEmpty
+        ? 'Enter its grams too'
+        : null;
+  }
+
   String? get _sodiumError => FoodRules.amount(_sodium.text, max: 100000);
 
   static String? _grams(TextEditingController c, {bool required = false}) =>
@@ -189,6 +206,8 @@ class _FoodPageState extends ConsumerState<FoodPage> {
     _grams(_fiber),
     _grams(_sugars),
     _sodiumError,
+    _portionError,
+    _portionNameError,
     _totalError,
   ].every((e) => e == null);
 
@@ -196,6 +215,7 @@ class _FoodPageState extends ConsumerState<FoodPage> {
 
   FoodInput _input() {
     final alt = _alt.text.trim();
+    final portionName = _portionName.text.trim();
     return FoodInput(
       name: _name.text.trim(),
       altName: alt.isEmpty ? null : alt,
@@ -209,6 +229,9 @@ class _FoodPageState extends ConsumerState<FoodPage> {
       sugars: FoodRules.number(_sugars.text),
       sodium: FoodRules.number(_sodium.text),
       allergens: _tags,
+      portionGrams: FoodRules.number(_portion.text),
+      portionName: portionName.isEmpty ? null : portionName,
+      showToUsers: _shown,
     );
   }
 
@@ -373,19 +396,24 @@ class _FoodPageState extends ConsumerState<FoodPage> {
           Padding(padding: const EdgeInsets.only(bottom: 14), child: c),
       ],
     );
-    final left = [_foodCard(), if (!_isNew) _usesCard()];
+    final left = [_foodCard(), _appCard(), if (!_isNew) _usesCard()];
     if (!twoColumns) {
       return [
-        column([left.first, _valuesCard(), _allergensCard(), ...left.skip(1)]),
+        column([
+          ...left.take(2),
+          _valuesCard(),
+          _allergensCard(),
+          ...left.skip(2),
+        ]),
       ];
     }
     return [
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: column([left.first, _allergensCard()])),
+          Expanded(child: column([...left.take(2), _allergensCard()])),
           const SizedBox(width: 14),
-          Expanded(child: column([_valuesCard(), ...left.skip(1)])),
+          Expanded(child: column([_valuesCard(), ...left.skip(2)])),
         ],
       ),
     ];
@@ -467,7 +495,6 @@ class _FoodPageState extends ConsumerState<FoodPage> {
   ]);
 
   Widget _valuesCard() {
-    final cupKcal = _hasCups ? FoodRules.number(_kcal.text) : null;
     final warnings = FoodRules.warnings(
       kcal: FoodRules.number(_kcal.text),
       protein: FoodRules.number(_protein.text),
@@ -509,14 +536,77 @@ class _FoodPageState extends ConsumerState<FoodPage> {
       _number('Sodium (mg)', 'sodium', _sodium, _sodiumError),
       if (_totalError != null) FormMessage(_totalError!),
       for (final w in warnings) WarningText(w),
-      // Formula 8 (SPEC section 6b).
-      if (cupKcal != null && cupKcal > 0)
+    ]);
+  }
+
+  /// Our own settings, not FNRI's: the usual portion and who sees the food.
+  Widget _appCard() {
+    final grams = _portionError == null
+        ? FoodRules.number(_portion.text)
+        : null;
+    final kcal = FoodRules.number(_kcal.text);
+    return FormCard('In FitAssist', [
+      Text(
+        _hasCups
+            ? 'Users log this food in cups. These grams are also filled in '
+                  'when you add it to a dish.'
+            : 'The usual portion is filled in when you add this food to a '
+                  'dish. You can still change it there. Dishes already made '
+                  'stay the same.',
+        style: adminMuted,
+      ),
+      _number(
+        _hasCups ? 'Grams in 1 Cup' : 'Usual Portion (g)',
+        'portion',
+        _portion,
+        _portionError,
+        required: _hasCups,
+      ),
+      if (!_hasCups)
+        LabeledField(
+          label: 'What That Is, e.g. 1 piece',
+          optional: true,
+          controller: _portionName,
+          fieldKey: const Key('food-portion-name'),
+          error: _tried || _portionName.text.isNotEmpty
+              ? _portionNameError
+              : null,
+          onChanged: _edited,
+        ),
+      if (grams != null && kcal != null)
         Text(
-          'Cups: 1 cup = 200 kcal = '
-          '${FoodRules.text(200 * 100 / cupKcal)} g. '
-          'It follows the calories by itself.',
+          '${FoodRules.text(grams)} g = ${(kcal * grams / 100).round()} kcal',
+          key: const Key('portion-kcal'),
           style: adminMuted,
         ),
+      Row(
+        children: [
+          const Expanded(
+            child: Text(
+              'Show to users',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+          ),
+          Semantics(
+            label: 'Show to users',
+            child: Switch(
+              key: const Key('food-shown'),
+              value: _shown,
+              onChanged: (v) {
+                _shown = v;
+                _edited();
+              },
+            ),
+          ),
+        ],
+      ),
+      Text(
+        _shown
+            ? 'Users can find it when they log food.'
+            : 'Users cannot find it when they log food. You can still use it '
+                  'in dishes, and users can still pick it as a food to avoid.',
+        style: adminMuted,
+      ),
     ]);
   }
 

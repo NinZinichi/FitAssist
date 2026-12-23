@@ -89,8 +89,8 @@ begin
   insert into test_results(test, pass, note) values ('Search finds a food by its Filipino name', n >= 1, alt || ': ' || n);
 
   select * into t from public.search_foods('well-milled, boiled') s where s.fct_id = 'A020';
-  insert into test_results(test, pass, note) values ('Search gives per-100 g values and the rice cup (A020: 200 kcal; 155.04 g at 129 kcal)',
-    t.cup_grams = round(20000 / t.energy_kcal, 2), coalesce(t.energy_kcal::text, '-') || ' kcal, cup ' || coalesce(t.cup_grams::text, '-'));
+  insert into test_results(test, pass, note) values ('Search gives per-100 g values and the rice cup (A020: its usual portion)',
+    t.cup_grams = (select portion_grams from public.foods where fct_id = 'A020'), coalesce(t.energy_kcal::text, '-') || ' kcal, cup ' || coalesce(t.cup_grams::text, '-'));
   execute 'reset role';
 
   insert into test_results(test, pass, note) values ('Someone not signed in cannot run search_foods or recent_foods',
@@ -167,8 +167,8 @@ begin
 
   insert into public.food_logs (meal, food_id, cups) values ('lunch', a020, 0.75) returning id into fl2;
   select * into t from public.food_logs where id = fl2;
-  insert into test_results(test, pass, note) values ('¾ cup of A020 = 116.28 g = 150 kcal',
-    t.grams = 116.28 and round(t.energy_kcal) = 150, t.grams || ' g, ' || round(t.energy_kcal, 2) || ' kcal');
+  insert into test_results(test, pass, note) values ('¾ cup of A020 = 120 g = 155 kcal',
+    t.grams = 120 and round(t.energy_kcal) = 155, t.grams || ' g, ' || round(t.energy_kcal, 2) || ' kcal');
 
   update public.food_logs set grams = 120, cups = null where id = fl2;
   select * into t from public.food_logs where id = fl2;
@@ -177,8 +177,8 @@ begin
 
   update public.food_logs set cups = 2 where id = fl2;
   select * into t from public.food_logs where id = fl2;
-  insert into test_results(test, pass, note) values ('Switching a grams log of A020 back to cups works (2 cups = 310.08 g)',
-    t.cups = 2 and t.grams = 310.08, t.cups || ' cups, ' || t.grams || ' g');
+  insert into test_results(test, pass, note) values ('Switching a grams log of A020 back to cups works (2 cups = 320 g)',
+    t.cups = 2 and t.grams = 320, t.cups || ' cups, ' || t.grams || ' g');
   delete from public.food_logs where id = fl2;
 
   -- ================= MISSING VALUES =================

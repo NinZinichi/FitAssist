@@ -55,7 +55,7 @@ export async function namedFoodLines(
       contains.length ? `Contains: ${contains.map((a) => allergyNames[a] ?? a).join(", ")}` : "",
       may.length ? `May contain: ${may.map((a) => allergyNames[a] ?? a).join(", ")}` : "",
     ].filter(Boolean).join("; ");
-    const cup = f.cup_grams ? ` 1 cup = ${g(f.cup_grams)} = 200 kcal.` : "";
+    const cup = f.cup_grams ? ` 1 cup = ${g(f.cup_grams)} = ${Math.round(f.energy_kcal * f.cup_grams / 100)} kcal.` : "";
     return `- ${foodName(f)} [FNRI ${f.fct_id ?? "-"}], per 100 g: ${Math.round(f.energy_kcal)} kcal, protein ${g(f.protein_g)}, ` +
       `carbs ${g(f.carbs_g)}, fat ${g(f.fat_g)}, fiber ${g(f.fiber_g)}, sugars ${g(f.sugars_g)}, sodium ${g(f.sodium_mg, "mg")}.` +
       `${cup}${tags ? ` Allergen tags: ${tags}.` : ""}${warn}`;

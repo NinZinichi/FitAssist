@@ -1,5 +1,5 @@
 -- Step 3.3 checks, Web Admin Foods page: list (search, filters, pages), saving a food with its allergen tags,
--- limits, the "FNRI, edited" mark, rice cups, deleting, and what happens to logs, foods to avoid and dishes.
+-- limits, the "FNRI, edited" mark, rice cups, usual portions, show/hide, deleting, and what happens to logs, foods to avoid and dishes.
 -- Creates pretend users and TEST foods, then deletes them. FNRI foods are changed only inside a step that is
 -- always undone. No real person's data is read.
 -- Run: supabase db query --remote --yes -o table -f supabase/tests/3_3_admin_foods.sql
@@ -139,9 +139,12 @@ begin
     ok := u.fnri_edited = r.fnri_edited;
     perform public.admin_save_food(a020, u.updated_at, to_jsonb(r) || '{"energy_kcal":160}', '{}', '{}');
     select * into u from public.foods where id = a020;
-    n := u.cup_grams; m := (u.fnri_edited)::int;
+    m := (u.fnri_edited)::int;
+    perform public.admin_save_food(a020, u.updated_at, to_jsonb(r) || '{"portion_grams":170,"portion_name":"plate"}', '{}', '{}');
+    select * into u from public.foods where id = a020;
+    n := u.cup_grams; what := what || ', name ' || u.portion_name;
     begin
-      perform public.admin_save_food(a020, u.updated_at, to_jsonb(r) || '{"energy_kcal":0}', '{}', '{}');
+      perform public.admin_save_food(a020, u.updated_at, to_jsonb(r) || '{"portion_grams":null}', '{}', '{}');
       msg := 'was saved';
     exception when others then msg := sqlerrm;
     end;
@@ -150,8 +153,8 @@ begin
   end;
   insert into test_results(test, pass, note) values ('FNRI food: changing only its tags does not mark it as edited', ok, what);
   insert into test_results(test, pass, note) values ('FNRI food: changing a value marks it "edited"', m = 1, m::text);
-  insert into test_results(test, pass, note) values ('Rice at 160 kcal: 1 cup becomes 125 g (still 200 kcal); 0 kcal refused',
-    n = 125 and msg like '%cups needs calories%', n || ' g; ' || msg);
+  insert into test_results(test, pass, note) values ('Rice: 1 cup follows its usual portion (170 g) and stays "1 cup"; no portion refused',
+    n = 170 and what like '%name 1 cup' and msg like '%needs the grams of 1 cup%', n || ' g; ' || msg);
 
   begin
     perform public.admin_delete_food(a020);

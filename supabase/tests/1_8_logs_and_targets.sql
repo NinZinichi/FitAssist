@@ -182,15 +182,15 @@ begin
   execute 'reset role';
   insert into test_results(test, pass, note) values ('Logging food for a future date is refused', ok, msg);
 
-  -- ---------- rice in cups (A020: 1 cup = 155.04 g = 200 kcal) ----------
+  -- ---------- rice in cups (A020: 1 cup = its usual portion, 160 g) ----------
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   insert into public.food_logs (meal, food_id, cups) values ('lunch', (select id from public.foods where fct_id = 'A020'), 1.5)
   returning id into fl2;
   select * into t from public.food_logs where id = fl2;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('1.5 cups of white rice = 232.56 g = 300 kcal',
-    t.grams = 232.56 and round(t.energy_kcal) = 300 and t.cups = 1.5,
+  insert into test_results(test, pass, note) values ('1.5 cups of white rice = 1.5 x its cup weight (240 g at 160 g a cup)',
+    t.grams = 1.5 * (select cup_grams from public.foods where fct_id = 'A020') and t.energy_kcal = t.kcal_per_100 * t.grams / 100 and t.cups = 1.5,
     t.cups || ' cups = ' || t.grams || ' g, ' || round(t.energy_kcal, 1) || ' kcal');
 
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
@@ -198,8 +198,8 @@ begin
   update public.food_logs set cups = 2 where id = fl2;
   select * into t from public.food_logs where id = fl2;
   execute 'reset role';
-  insert into test_results(test, pass, note) values ('Editing cups to 2 works the grams out again (310.08 g, 400 kcal)',
-    t.grams = 310.08 and round(t.energy_kcal) = 400, t.grams || ' g, ' || round(t.energy_kcal, 1) || ' kcal');
+  insert into test_results(test, pass, note) values ('Editing cups to 2 works the grams out again (320 g at 160 g a cup)',
+    t.grams = 2 * (select cup_grams from public.foods where fct_id = 'A020') and t.energy_kcal = t.kcal_per_100 * t.grams / 100, t.grams || ' g, ' || round(t.energy_kcal, 1) || ' kcal');
 
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';

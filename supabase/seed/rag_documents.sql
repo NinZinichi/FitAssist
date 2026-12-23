@@ -18,7 +18,7 @@ from (values
  'FitAssist SPEC 6'),
 
 ('targets-pending', 'Targets still waiting for the dietitian',
- 'The calorie and macro targets (protein, carbs, fat) follow the team''s formulas and are still waiting for approval by a licensed nutritionist-dietitian. The 1 cup of rice = 200 kcal value is also waiting for the dietitian.',
+ 'The calorie and macro targets (protein, carbs, fat) follow the team''s formulas and are still waiting for approval by a licensed nutritionist-dietitian. The 1 cup of rice = 160 g value is also waiting for the dietitian.',
  'FitAssist SPEC 6 and 12'),
 
 ('protein-per-goal', 'Protein per goal',
@@ -82,7 +82,7 @@ from (values
  'FitAssist SPEC 5 and 6b (formula 6)'),
 
 ('rice-cups', 'Rice in cups',
- 'Only normal white rice (kanin; FNRI A020, Rice, well-milled, boiled) can be logged in cups: 1 cup = 200 kcal = 155.04 g, from 1/4 to 20 cups in 1/4 steps. Other rice types are logged in grams.',
+ 'Only normal white rice (kanin; FNRI A020, Rice, well-milled, boiled) can be logged in cups: 1 cup = 160 g = about 206 kcal, from 1/4 to 20 cups in 1/4 steps. Other rice types are logged in grams.',
  'FitAssist SPEC 5 and 6b (formula 8)'),
 
 ('allergen-tags', 'Allergen tags',

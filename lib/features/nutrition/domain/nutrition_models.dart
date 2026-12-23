@@ -309,8 +309,8 @@ class Dish {
   Nutrients get perServing => per100.scaled(servingGrams);
 }
 
-/// A new log opened from Recommended Meals: the dish and the meal picked
-/// by the clock.
+/// A new log opened from Recommended Meals or the food search: the dish and
+/// the meal picked by the clock (in the search the user can change it).
 class NewDishLog {
   const NewDishLog(this.dish, this.meal);
   final Dish dish;

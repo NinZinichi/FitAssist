@@ -80,8 +80,9 @@ class DishPage extends ConsumerStatefulWidget {
   static const oddGrams = 1000;
   static const oddKcal = 1500;
 
-  /// What a dish made from a food starts with: the FNRI table's own amount.
-  /// The table has no serving sizes (Allen, 2026-12-21).
+  /// What a dish made from a food without a usual portion starts with: the
+  /// FNRI table's own amount. The table has no serving sizes (Allen,
+  /// 2026-12-21).
   static const tableGrams = 100.0;
 
   @override
@@ -98,6 +99,9 @@ class _DishPageState extends ConsumerState<DishPage> {
 
   /// The line that came with the food of [DishPage.foodId].
   _Line? _foodLine;
+
+  /// Whether that food has a usual portion.
+  bool _usualPortion = false;
 
   /// The form as it was opened, to know whether something changed.
   String _opened = '';
@@ -184,7 +188,13 @@ class _DishPageState extends ConsumerState<DishPage> {
         final i = Ingredient.food(d.food);
         _name.text = i.name;
         _alt.text = i.altName ?? '';
-        _lines.add(_foodLine = _Line(i, grams: DishPage.tableGrams));
+        _lines.add(
+          _foodLine = _Line(
+            i,
+            grams: d.food.values.portionGrams ?? DishPage.tableGrams,
+          ),
+        );
+        _usualPortion = d.food.values.portionGrams != null;
         _opened = _state;
         _ready = true;
         _counting = true;
@@ -267,13 +277,18 @@ class _DishPageState extends ConsumerState<DishPage> {
 
   // ---------- the recipe ----------
 
-  void _add(Ingredient i) {
-    final line = _Line(i);
+  void _add(Ingredient i, {double? grams}) {
+    final line = _Line(i, grams: grams);
     _lines.add(line);
     _edited();
-    // Next: type its grams.
+    // Next: type its grams, over the usual portion when there is one.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _lines.contains(line)) line.focus.requestFocus();
+      if (!mounted || !_lines.contains(line)) return;
+      line.focus.requestFocus();
+      line.grams.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: line.grams.text.length,
+      );
     });
   }
 
@@ -504,7 +519,8 @@ class _DishPageState extends ConsumerState<DishPage> {
   Widget _ingredientsCard() => FormCard('Ingredients for one serving', [
     const Text(
       'Pick each food the way it was weighed: raw and cooked have very '
-      'different calories.',
+      'different calories. A food\'s usual portion is filled in by itself; '
+      'change it when this dish has more or less.',
       style: adminMuted,
     ),
     for (final (index, l) in _lines.indexed)
@@ -518,13 +534,17 @@ class _DishPageState extends ConsumerState<DishPage> {
         onRemove: () => _remove(l),
       ),
     if (_lines.contains(_foodLine) &&
+        !_usualPortion &&
         FoodRules.number(_foodLine!.grams.text) == DishPage.tableGrams)
       const Text(
         '100 g is the food list\'s amount, not a real serving size (FNRI gives '
         'none). Change it if you know the real one.',
         style: adminMuted,
       ),
-    IngredientSearch(onPick: (f) => _add(Ingredient.food(f)), onOwn: _own),
+    IngredientSearch(
+      onPick: (f) => _add(Ingredient.food(f), grams: f.values.portionGrams),
+      onOwn: _own,
+    ),
   ]);
 
   Widget _servingCard() {

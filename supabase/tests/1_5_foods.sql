@@ -56,8 +56,8 @@ begin
 
   select count(*) into n from public.foods where cup_grams is not null;
   select cup_grams into v from public.foods where fct_id = 'A020';
-  insert into test_results(test, pass, note) values ('Only white rice (A020) has a cup weight: 200 kcal (155.04 g at 129 kcal)',
-    n <= 1 and (v is null or v = (select round(20000 / energy_kcal, 2) from public.foods where fct_id = 'A020')), n || ' food(s), A020 = ' || coalesce(v::text, 'empty') || ' g');
+  insert into test_results(test, pass, note) values ('Only white rice (A020) has a cup weight: its usual portion (160 g)',
+    n <= 1 and (v is null or v = (select portion_grams from public.foods where fct_id = 'A020')), n || ' food(s), A020 = ' || coalesce(v::text, 'empty') || ' g');
 
   -- ---------- setup ----------
   insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)

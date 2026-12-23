@@ -55,6 +55,9 @@ class FoodInput {
     this.sugars,
     this.sodium,
     this.allergens = FoodAllergens.none,
+    this.portionGrams,
+    this.portionName,
+    this.showToUsers = true,
   });
 
   final String name;
@@ -77,6 +80,15 @@ class FoodInput {
   /// Milligrams.
   final double? sodium;
   final FoodAllergens allergens;
+
+  /// Grams filled in when the food is added to a dish; null = none set.
+  final double? portionGrams;
+
+  /// What those grams are, e.g. "1 piece".
+  final String? portionName;
+
+  /// Off = not in the users' food search. Dishes can still use it.
+  final bool showToUsers;
 }
 
 /// A food in the list and on its page.
@@ -111,7 +123,8 @@ class AdminFood {
   /// "Added by Ana Cruz".
   String get addedByText => 'Added by ${addedBy ?? 'a deleted admin'}';
 
-  /// Grams in 1 cup; only white rice (A020) has one.
+  /// Grams in 1 cup; only white rice (A020) has one. Always its usual
+  /// portion (formula 8).
   final double? cupGrams;
 
   FoodSource get source => fctId == null
@@ -142,6 +155,7 @@ class FoodsQuery {
     this.group,
     this.allergen,
     this.source,
+    this.shown,
     this.pageSize = 10,
     this.page = 0,
   });
@@ -157,6 +171,9 @@ class FoodsQuery {
 
   /// The name of a [FoodSource].
   final String? source;
+
+  /// True = only foods shown to users, false = only hidden ones.
+  final bool? shown;
   final int pageSize;
 
   /// 0 = the first page.
@@ -166,7 +183,8 @@ class FoodsQuery {
       search.trim().isNotEmpty ||
       group != null ||
       allergen != null ||
-      source != null;
+      source != null ||
+      shown != null;
 
   /// The same list on another page.
   FoodsQuery onPage(int page) => FoodsQuery(
@@ -174,6 +192,7 @@ class FoodsQuery {
     group: group,
     allergen: allergen,
     source: source,
+    shown: shown,
     pageSize: pageSize,
     page: page,
   );
@@ -185,11 +204,13 @@ class FoodsQuery {
     ValueGetter<String?>? group,
     ValueGetter<String?>? allergen,
     ValueGetter<String?>? source,
+    ValueGetter<bool?>? shown,
   }) => FoodsQuery(
     search: search ?? this.search,
     group: group == null ? this.group : group(),
     allergen: allergen == null ? this.allergen : allergen(),
     source: source == null ? this.source : source(),
+    shown: shown == null ? this.shown : shown(),
     pageSize: pageSize ?? this.pageSize,
   );
 }

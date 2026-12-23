@@ -121,14 +121,14 @@ void main() {
       final a = FakeAuthRepository()..signedIn = true;
       final food = FakeNutritionRepository()
         ..seed(TestFoods.chicken, PhDate.today(), grams: 150) // 390 kcal
-        ..seed(TestFoods.rice, PhDate.today(), cups: 1) // 200 kcal
+        ..seed(TestFoods.rice, PhDate.today(), cups: 1) // 206 kcal
         ..seed(
           TestFoods.banana,
           PhDate.today().subtract(const Duration(days: 1)),
           grams: 100,
         ); // yesterday: not today
       await startApp(tester, auth: a, nutrition: food);
-      expect(textOf(tester, const Key('calories-eaten')), '590');
+      expect(textOf(tester, const Key('calories-eaten')), '596');
       // Protein 37.5 + 3.1 = 40.6 g of 112 g.
       expect(textOf(tester, const Key('macro-Protein')), '41 / 112 g');
     });
