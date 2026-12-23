@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:fitassist/core/features.dart';
 import 'package:fitassist/core/theme/app_colors.dart';
 import 'package:fitassist/core/utils/ph_date.dart';
 import 'package:fitassist/features/auth/domain/auth_repository.dart';
@@ -284,8 +285,8 @@ void main() {
         expect(find.byKey(const Key('food-log-empty')), findsOneWidget);
         await _scrollTo(tester, const Key('chart-card'));
         expect(find.byKey(const Key('chart-card')), findsOneWidget);
-        // Recommended Meals card (step 2.7l) with its button inside.
-        expect(find.byKey(const Key('recommended-card')), findsOneWidget);
+        // Meal ideas come from the AI coach since T10.
+        expect(find.text('Recommended Meals'), findsNothing);
       },
     );
 
@@ -486,9 +487,21 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('Dishes are switched off: the search finds foods only', (
+      tester,
+    ) async {
+      final (repo, _) = await _open(tester);
+      await tapKey(tester, const Key('add-food'));
+      await _search(tester, 'test chicken');
+      expect(_text(tester, const Key('search-header')), '1 food found');
+      expect(repo.calls, isNot(contains('searchDishes')));
+    });
+
     testWidgets('Dishes in the search: also too big ones and allergies', (
       tester,
     ) async {
+      Features.dishes = true;
+      addTearDown(() => Features.dishes = false);
       final (repo, _) = await _open(tester);
       await tapKey(tester, const Key('add-food'));
       // 1,500 kcal: more than most days have left, still found.
@@ -879,327 +892,25 @@ void main() {
     });
   });
 
-  group('Recommended Meals', () {
-    test('Servings text and fitting the calories left', () {
+  group('Dish logs', () {
+    test('Servings text', () {
       expect(NutritionRules.servingsText(1), '1 serving');
       expect(NutritionRules.servingsText(1.5), '1½ servings');
       expect(NutritionRules.servingsText(0.5), '½ serving');
       expect(NutritionRules.servingsText(10), '10 servings');
       // TEST soup: 200 g serving × 80 kcal / 100 g = 160 kcal.
       expect(TestDishes.soup.perServing.kcal, 160);
-      expect(NutritionRules.fitsCaloriesLeft(TestDishes.soup, 160), isTrue);
-      expect(NutritionRules.fitsCaloriesLeft(TestDishes.soup, 159), isFalse);
-      // No target worked out: calories are not checked.
-      expect(NutritionRules.fitsCaloriesLeft(TestDishes.feast, null), isTrue);
-    });
-
-    test('Daily mix: same all day, new each day, different per user', () {
-      // The shuffle number: date as a number + the ID's character codes.
-      // 'ab' = 97 + 98 = 195; 20261220 + 195 = 20261415.
-      expect(
-        NutritionRules.dailySeed(PhDate.day(2026, 12, 20), 'ab'),
-        20261415,
-      );
-      expect(
-        NutritionRules.dailySeed(PhDate.day(2026, 12, 21), 'ab'),
-        20261416,
-      );
-
-      final meals = [
-        for (var i = 1; i <= 8; i++)
-          Dish(
-            id: i,
-            name: 'TEST Meal $i',
-            servingGrams: 100,
-            per100: const Nutrients(kcal: 100, proteinG: 1, carbsG: 1, fatG: 1),
-          ),
-      ];
-      List<int> ids(DateTime day, String user, [List<Dish>? list]) => [
-        for (final d in NutritionRules.dailyMix(list ?? meals, day, user)) d.id,
-      ];
-      final day = PhDate.day(2026, 12, 20);
-      // Same day and user: the same order every time, whatever the list
-      // order it starts from.
-      expect(ids(day, 'user-a'), ids(day, 'user-a'));
-      expect(ids(day, 'user-a', meals.reversed.toList()), ids(day, 'user-a'));
-      // Every meal is still there, once.
-      expect(ids(day, 'user-a').toSet(), {1, 2, 3, 4, 5, 6, 7, 8});
-      // Another day, or another user: a different order.
-      expect(
-        ids(PhDate.day(2026, 12, 21), 'user-a'),
-        isNot(ids(day, 'user-a')),
-      );
-      expect(ids(day, 'user-b'), isNot(ids(day, 'user-a')));
-    });
-
-    test('Rule 3: the biggest gap picks the top 5, then the daily mix', () {
-      const target = DailyTarget(
-        calories: 2000,
-        proteinG: 100,
-        fatG: 50,
-        carbsG: 250,
-        goal: 'fat_loss',
-      );
-      DayTotal ate(double p, double c, double f) =>
-          DayTotal(date: _wed, proteinG: p, carbsG: c, fatG: f, count: 1);
-      // Protein 10%, carbs 60%, fat 40%: protein is furthest behind.
-      expect(
-        NutritionRules.biggestGap(target, ate(10, 150, 20)),
-        Macro.protein,
-      );
-      // Fat 10% is lowest.
-      expect(NutritionRules.biggestGap(target, ate(50, 150, 5)), Macro.fat);
-      // A tie (all 20%): protein first, then carbs, then fat.
-      expect(NutritionRules.biggestGap(target, ate(20, 50, 10)), Macro.protein);
-      expect(NutritionRules.biggestGap(target, ate(50, 50, 10)), Macro.carbs);
-      // No gap: nothing eaten, every target reached, or no target.
-      expect(NutritionRules.biggestGap(target, ate(0, 0, 0)), isNull);
-      expect(NutritionRules.biggestGap(target, ate(100, 260, 50)), isNull);
-      expect(NutritionRules.biggestGap(null, ate(10, 10, 10)), isNull);
-
-      // 8 meals with 1 to 8 g of protein per serving (meal 8 has the most).
-      final meals = [
-        for (var i = 1; i <= 8; i++)
-          Dish(
-            id: i,
-            name: 'TEST Meal $i',
-            servingGrams: 100,
-            per100: Nutrients(
-              kcal: 100,
-              proteinG: i.toDouble(),
-              carbsG: 1,
-              fatG: 1,
-            ),
-          ),
-      ];
-      List<int> card(DayTotal eaten) => [
-        for (final d in NutritionRules.cardMeals(
-          meals,
-          target: target,
-          eaten: eaten,
-          today: _wed,
-          userId: 'user-a',
-        ))
-          d.id,
-      ];
-      // Protein gap: only the 5 highest in protein (meals 4 to 8), in
-      // today's mix.
-      final gap = card(ate(10, 150, 20));
-      expect(gap.toSet(), {4, 5, 6, 7, 8});
-      expect(gap, [
-        for (final d in NutritionRules.dailyMix(
-          meals.where((m) => m.id >= 4).toList(),
-          _wed,
-          'user-a',
-        ))
-          d.id,
-      ]);
-      // No gap yet (nothing eaten): today's mix of all 8.
-      expect(card(ate(0, 0, 0)).toSet(), {1, 2, 3, 4, 5, 6, 7, 8});
-    });
-
-    testWidgets('Card: low on protein shows high-protein meals', (
-      tester,
-    ) async {
-      await _open(
-        tester,
-        setUp: (r) {
-          // Custard 300 g: protein 15 / 112 = 13%, carbs 60 / 272 = 22%,
-          // fat 18 / 57 = 32%: protein is furthest behind.
-          r.foods.add(TestFoods.custard);
-          r.seed(TestFoods.custard, _wed, grams: 300);
-          // 4 more meals with little protein (1 to 4 g a serving).
-          for (var i = 4; i <= 7; i++) {
-            r.dishes.add(
-              Dish(
-                id: i,
-                name: 'TEST Low $i',
-                servingGrams: 100,
-                per100: Nutrients(
-                  kcal: 100,
-                  proteinG: (i - 3).toDouble(),
-                  carbsG: 10,
-                  fatG: 2,
-                ),
-              ),
-            );
-          }
-        },
-      );
-      // Top 5 in protein: feast 50, soup 12, omelet 12, Low 7 (4 g),
-      // Low 6 (3 g). Low 4 and Low 5 are never on the card.
-      for (final id in [4, 5]) {
-        expect(find.byKey(Key('recommended-dish-$id')), findsNothing);
-      }
-      final rows = find.byWidgetPredicate(
-        (w) =>
-            w.key is ValueKey<String> &&
-            (w.key! as ValueKey<String>).value.startsWith('recommended-dish-'),
-      );
-      expect(rows, findsNWidgets(3));
-    });
-
-    testWidgets('Card below the Food Log; button inside opens the list', (
-      tester,
-    ) async {
-      await _open(
-        tester,
-        // 300 g chicken = 780 kcal eaten; 2,046 − 780 = 1,266 kcal left.
-        setUp: (r) => r.seed(TestFoods.chicken, _wed, grams: 300),
-      );
-      final log = tester.getTopLeft(find.byKey(const Key('food-log-card')));
-      final card = tester.getTopLeft(find.byKey(const Key('recommended-card')));
-      expect(card.dy, greaterThan(log.dy));
-      await _scrollTo(tester, const Key('chart-card'));
-      expect(
-        tester.getTopLeft(find.byKey(const Key('chart-card'))).dy,
-        greaterThan(
-          tester.getTopLeft(find.byKey(const Key('recommended-card'))).dy,
-        ),
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('recommended-card')),
-          matching: find.byKey(const Key('browse-recommendations')),
-        ),
-        findsOneWidget,
-      );
-
-      await tapKey(tester, const Key('browse-recommendations'));
-      expect(find.byKey(const Key('recommended-meals')), findsOneWidget);
-      expect(
-        _text(tester, const Key('dishes-intro')),
-        contains('1,266 kcal you have left today'),
-      );
-      // Soup (160) and omelet (300) fit; the 1,500 kcal feast does not.
-      expect(find.byKey(const Key('dish-1')), findsOneWidget);
-      expect(find.byKey(const Key('dish-2')), findsOneWidget);
-      expect(find.byKey(const Key('dish-3')), findsNothing);
-      expect(
-        _text(tester, const Key('dish-1-kcal')),
-        '160 kcal · 1 serving (200 g)',
-      );
-      // The omelet's allergen pill shows.
-      expect(find.text('Eggs'), findsOneWidget);
-    });
-
-    testWidgets('No meals in the app: "No meals yet." on the card and the '
-        'page', (tester) async {
-      await _open(tester, setUp: (r) => r.dishes.clear());
-      expect(_text(tester, const Key('recommended-empty')), 'No meals yet.');
-      await tapKey(tester, const Key('browse-recommendations'));
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('dishes-empty')),
-          matching: find.text('No meals yet.'),
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('Card shows only 3 meals; "+" there logs one too', (
-      tester,
-    ) async {
-      final (repo, _) = await _open(
-        tester,
-        setUp: (r) => r.dishes.addAll(const [
-          Dish(
-            id: 4,
-            name: 'TEST Pork stew',
-            altName: 'TEST Menudo',
-            servingGrams: 100,
-            per100: Nutrients(kcal: 200, proteinG: 10, carbsG: 8, fatG: 14),
-          ),
-          Dish(
-            id: 5,
-            name: 'TEST Noodles',
-            altName: 'TEST Pancit',
-            servingGrams: 100,
-            per100: Nutrients(kcal: 150, proteinG: 5, carbsG: 25, fatG: 3),
-          ),
-        ]),
-      );
-      // 5 meals fit: the card shows 3 of them, today's mix.
-      final rows = find.byWidgetPredicate(
-        (w) =>
-            w.key is ValueKey<String> &&
-            (w.key! as ValueKey<String>).value.startsWith('recommended-dish-'),
-      );
-      expect(rows, findsNWidgets(3));
-      final mix = NutritionRules.dailyMix(
-        repo.dishes,
-        _wed,
-        FakeAuthRepository().userId,
-      );
-      for (final d in mix.take(3)) {
-        expect(find.byKey(Key('recommended-dish-${d.id}')), findsOneWidget);
-      }
-      expect(
-        _text(tester, const Key('recommended-more')),
-        '2 more meals. Tap Browse Recommendations to see all.',
-      );
-      // The page shows all 5.
-      await tapKey(tester, const Key('browse-recommendations'));
-      for (final id in [1, 2, 3, 4, 5]) {
-        await tester.scrollUntilVisible(
-          find.byKey(Key('dish-$id')),
-          200,
-          scrollable: find
-              .descendant(
-                of: find.byKey(const Key('recommended-meals')),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        );
-        expect(find.byKey(Key('dish-$id')), findsOneWidget);
-      }
-      await tester.drag(
-        find.byKey(const Key('recommended-meals')),
-        const Offset(0, 3000),
-      );
-      await tester.pumpAndSettle();
-      await tapBack(tester);
-
-      // "+" on a card row opens Log Meal; saving goes back to the Meals tab.
-      final first = mix.first.id;
-      await tapKey(tester, Key('card-log-dish-$first'));
-      expect(find.text('Log Meal'), findsOneWidget);
-      await tapKey(tester, const Key('save-food-log'));
-      expect(repo.logs.single.dishId, first);
-      expect(find.byKey(const Key('meals-screen')), findsOneWidget);
-    });
-
-    testWidgets('My allergies: dishes with them are not shown', (tester) async {
-      await _open(
-        tester,
-        allergies: {'eggs', 'peanuts'},
-        setUp: (r) => r.userAllergies = {'eggs', 'peanuts'},
-      );
-      await tapKey(tester, const Key('browse-recommendations'));
-      expect(find.byKey(const Key('dish-1')), findsOneWidget);
-      expect(find.byKey(const Key('dish-2')), findsNothing); // eggs
-      expect(find.byKey(const Key('dish-3')), findsNothing); // may: peanuts
-    });
-
-    testWidgets('Nothing fits: says so', (tester) async {
-      await _open(
-        tester,
-        // 800 g chicken = 2,080 kcal: past the 2,046 target, 0 left.
-        setUp: (r) => r.seed(TestFoods.chicken, _wed, grams: 800),
-      );
-      await tapKey(tester, const Key('browse-recommendations'));
-      expect(
-        find.text('No meal fits the calories you have left today.'),
-        findsOneWidget,
-      );
     });
 
     testWidgets('"+" opens Log Meal; servings, save, edit, delete', (
       tester,
     ) async {
+      Features.dishes = true;
+      addTearDown(() => Features.dishes = false);
       final (repo, _) = await _open(tester);
-      await tapKey(tester, const Key('browse-recommendations'));
-      await tapKey(tester, const Key('log-dish-1'));
+      await tapKey(tester, const Key('add-food'));
+      await _search(tester, 'tinola');
+      await tapKey(tester, const Key('dish-result-1'));
       expect(find.text('Log Meal'), findsOneWidget);
       expect(_text(tester, const Key('log-food-name')), 'TEST Tinola');
       expect(_text(tester, const Key('per-serving')), '160 kcal / serving');
@@ -1301,7 +1012,7 @@ void main() {
       expect(find.byKey(const Key('food-removed-note')), findsOneWidget);
       expect(
         _text(tester, const Key('food-removed-note')),
-        startsWith('No longer a recommended meal'),
+        startsWith('No longer in the list'),
       );
       expect(_text(tester, const Key('per-serving')), '160 kcal / serving');
     });

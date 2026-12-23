@@ -283,7 +283,6 @@ void main() {
       for (final name in [
         'Users',
         'Foods',
-        'Dishes',
         'Workouts',
         'RAG Documents',
         'Admin Profile',

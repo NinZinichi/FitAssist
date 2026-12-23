@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../auth/data/auth_providers.dart';
 import '../domain/coach_controller.dart';
+import '../domain/coach_meal.dart';
 import '../domain/coach_repository.dart';
 
 /// Asks the "coach" Edge Function. The Gemini key lives only in Supabase
@@ -37,7 +38,7 @@ class SupabaseCoachRepository implements CoachRepository {
     // Newest first, so a very long chat loses its start and not its end.
     final rows = await client
         .from('coach_messages')
-        .select('role, body')
+        .select('role, body, meals')
         .eq('chat_id', chatId)
         .order('id', ascending: false)
         .limit(1000)
@@ -46,7 +47,10 @@ class SupabaseCoachRepository implements CoachRepository {
       for (final r in rows.reversed)
         r['role'] == 'user'
             ? CoachMessage.user(r['body'] as String)
-            : CoachMessage.coach(r['body'] as String),
+            : CoachMessage.coach(
+                r['body'] as String,
+                meals: CoachMeal.listFrom(r['meals']),
+              ),
     ];
   }
 
@@ -67,6 +71,7 @@ class SupabaseCoachRepository implements CoachRepository {
             body: {
               'question': question,
               'save': true,
+              'cards': true, // this app can show meal cards
               'chat_id': chatId,
               'history': [
                 for (final m in history)
@@ -84,6 +89,7 @@ class SupabaseCoachRepository implements CoachRepository {
           reply: data['reply'] as String,
           questionsLeft: (data['questions_left'] as num?)?.toInt(),
           chatId: (data['chat_id'] as num?)?.toInt(),
+          meals: CoachMeal.listFrom(data['meals']),
         );
       }
       throw _failure(data);

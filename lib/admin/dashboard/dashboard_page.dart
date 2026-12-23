@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/features.dart';
 import '../../core/theme/app_colors.dart';
 import '../../features/auth/data/auth_providers.dart';
 import '../../features/auth/domain/auth_repository.dart';
@@ -158,7 +159,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         title: 'Foods',
         icon: AdminPage.foods.icon,
         total: _n(t.foods),
-        note: t.dishes == 1 ? '1 dish' : '${_n(t.dishes)} dishes',
+        note: Features.dishes
+            ? (t.dishes == 1 ? '1 dish' : '${_n(t.dishes)} dishes')
+            : null,
         onTap: () {
           ref.invalidate(foodsQueryProvider);
           context.go(AdminPage.foods.route);

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/features.dart';
 import '../../../core/utils/ph_date.dart';
 import '../../auth/domain/auth_repository.dart';
 import 'nutrition_models.dart';
@@ -121,7 +122,9 @@ class NutritionController extends ChangeNotifier {
     final cut = q.length > NutritionRules.searchMaxLetters
         ? q.substring(0, NutritionRules.searchMaxLetters)
         : q;
-    final dishes = repo.searchDishes(cut);
+    final dishes = Features.dishes
+        ? repo.searchDishes(cut)
+        : Future.value(const <Dish>[]);
     final foods = repo.searchFoods(cut);
     // Not `(a, b).wait`: that would hide the AuthFailure's plain words.
     await Future.wait<Object>([dishes, foods]);
@@ -170,9 +173,20 @@ class NutritionController extends ChangeNotifier {
     ),
   );
 
-  /// Dishes with none of the user's allergies (the server filters them);
-  /// the Recommended Meals screen keeps the ones that fit.
-  Future<List<Dish>> recommended() => repo.recommendedDishes();
+  /// Logs a whole meal from the AI coach: every food, or none.
+  Future<void> addAll({
+    required List<FoodAmount> foods,
+    required DateTime date,
+    required Meal meal,
+    required int eatenMinute,
+  }) => _change(
+    () => repo.addLogs(
+      foods: foods,
+      date: date,
+      meal: meal,
+      eatenMinute: eatenMinute,
+    ),
+  );
 
   Future<FoodAllergens> dishAllergensOf(int dishId) =>
       repo.dishAllergens(dishId);

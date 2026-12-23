@@ -203,7 +203,7 @@ class FoodLog {
   /// one (Allen, 2026-12-19), otherwise the English name.
   String get displayName => foodAltName ?? foodName;
 
-  /// Logged from Recommended Meals, in servings.
+  /// One of the admin's dishes, logged in servings.
   bool get isDish => servingGrams != null;
 
   /// The food (or dish) is no longer in the list; the log keeps its copies.
@@ -320,6 +320,14 @@ enum Meal {
   }
 }
 
+/// One food to log and how much: [grams], or [cups] for rice.
+class FoodAmount {
+  const FoodAmount({required this.foodId, this.grams, this.cups});
+  final int foodId;
+  final double? grams;
+  final double? cups;
+}
+
 /// A new log opened from the search: the food and the meal picked there.
 class NewFoodLog {
   const NewFoodLog(this.food, this.meal);
@@ -327,7 +335,7 @@ class NewFoodLog {
   final Meal meal;
 }
 
-/// A recommended meal (step 2.7l, Allen, 2026-12-20): made by the admin from
+/// One of the admin's dishes (step 2.7l, Allen, 2026-12-20): made by the admin from
 /// FNRI foods (its recipe is one serving). The database works out its
 /// values per 100 g, a serving's grams and its allergens from the recipe.
 class Dish {
@@ -358,27 +366,10 @@ class Dish {
   Nutrients get perServing => per100.scaled(servingGrams);
 }
 
-/// A new log opened from Recommended Meals or the food search: the dish and
+/// A new log opened from the food search: the dish and
 /// the meal picked by the clock (in the search the user can change it).
 class NewDishLog {
   const NewDishLog(this.dish, this.meal);
   final Dish dish;
   final Meal meal;
-}
-
-/// Protein, carbs and fat (rule 3 of Recommended Meals).
-enum Macro {
-  protein('Protein'),
-  carbs('Carbs'),
-  fat('Fat');
-
-  const Macro(this.label);
-  final String label;
-
-  /// This nutrient's grams in [n].
-  double of(Nutrients n) => switch (this) {
-    protein => n.proteinG,
-    carbs => n.carbsG,
-    fat => n.fatG,
-  };
 }

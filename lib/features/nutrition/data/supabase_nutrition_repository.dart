@@ -155,6 +155,28 @@ class SupabaseNutritionRepository implements NutritionRepository {
   });
 
   @override
+  Future<void> addLogs({
+    required List<FoodAmount> foods,
+    required DateTime date,
+    required Meal meal,
+    required int eatenMinute,
+  }) => _run(() async {
+    // One insert with every food: the database saves all rows or none.
+    await _client.from('food_logs').insert([
+      for (final f in foods)
+        {
+          'meal': meal.code,
+          'eaten_time': NutritionRules.timeToDb(eatenMinute),
+          'user_id': _uid,
+          'food_id': f.foodId,
+          'logged_date': PhDate.toDb(date),
+          'cups': f.cups,
+          'grams': f.cups == null ? f.grams : null,
+        },
+    ]);
+  });
+
+  @override
   Future<FoodLog> updateLog({
     required int id,
     required DateTime date,
@@ -189,12 +211,6 @@ class SupabaseNutritionRepository implements NutritionRepository {
   @override
   Future<void> deleteLog(int id) => _run(() async {
     await _client.from('food_logs').delete().eq('id', id).eq('user_id', _uid);
-  });
-
-  @override
-  Future<List<Dish>> recommendedDishes() => _run(() async {
-    final rows = await _client.rpc<List<dynamic>>('recommended_dishes');
-    return [for (final r in rows) dishFromRow((r as Map).cast())];
   });
 
   @override
@@ -351,7 +367,7 @@ abstract final class MealMessages {
   static const laterTime = 'The time eaten cannot be later than now.';
   static const noMeal = 'Pick a meal: Breakfast, Lunch, Dinner or Snack.';
   static const dishGone =
-      'This meal is no longer recommended. Pick another one.';
+      'This meal is no longer in the list. Pick another one.';
 
   static String fromServer(String message) {
     if (message.contains('Dish not found')) return dishGone;

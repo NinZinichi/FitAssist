@@ -1,14 +1,22 @@
+import 'coach_meal.dart';
+
 /// One message on the Coach screen (SPEC section 8).
 class CoachMessage {
-  const CoachMessage.user(this.text) : role = CoachRole.user;
-  const CoachMessage.coach(this.text) : role = CoachRole.coach;
+  const CoachMessage.user(this.text) : role = CoachRole.user, meals = const [];
+  const CoachMessage.coach(this.text, {this.meals = const []})
+    : role = CoachRole.coach;
 
   /// A problem line (busy, limit reached...). Shown as a gray line, never
   /// saved and never sent back to the coach.
-  const CoachMessage.problem(this.text) : role = CoachRole.problem;
+  const CoachMessage.problem(this.text)
+    : role = CoachRole.problem,
+      meals = const [];
 
   final CoachRole role;
   final String text;
+
+  /// The meals shown as cards under the coach's answer.
+  final List<CoachMeal> meals;
 }
 
 enum CoachRole { user, coach, problem }
@@ -23,10 +31,16 @@ class CoachChat {
 /// The coach's answer, how many questions are left today and the chat it
 /// was saved in (null when saving failed).
 class CoachAnswer {
-  const CoachAnswer({required this.reply, this.questionsLeft, this.chatId});
+  const CoachAnswer({
+    required this.reply,
+    this.questionsLeft,
+    this.chatId,
+    this.meals = const [],
+  });
   final String reply;
   final int? questionsLeft;
   final int? chatId;
+  final List<CoachMeal> meals;
 }
 
 /// A problem the server explained ([message] is shown as it is).

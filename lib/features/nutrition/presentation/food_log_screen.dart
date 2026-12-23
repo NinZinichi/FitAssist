@@ -382,7 +382,7 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
           const SizedBox(height: 6),
           Text(
             _isDish
-                ? 'No longer a recommended meal. This log keeps the values '
+                ? 'No longer in the list. This log keeps the values '
                       'saved when you logged it.'
                 : 'No longer in the food list. This log keeps the values '
                       'saved when you logged it.',
@@ -427,7 +427,7 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
         const SizedBox(height: 16),
         _DateRow(date: _date, today: _controller.today, onTap: _pickDate),
         const SizedBox(height: 10),
-        _PickRow(
+        PickRow(
           rowKey: const Key('log-time'),
           valueKey: const Key('log-time-text'),
           icon: Icons.schedule,
@@ -828,7 +828,7 @@ class _DateRow extends StatelessWidget {
     final label = NutritionRules.sameDay(date, today)
         ? 'Today, ${DateFormat('MMM d').format(date)}'
         : DateFormat('EEE, MMM d, y').format(date);
-    return _PickRow(
+    return PickRow(
       rowKey: const Key('log-date'),
       valueKey: const Key('log-date-text'),
       icon: Icons.calendar_today_outlined,
@@ -840,8 +840,9 @@ class _DateRow extends StatelessWidget {
 }
 
 /// A tappable row: icon, label, value and ">" (date and time).
-class _PickRow extends StatelessWidget {
-  const _PickRow({
+class PickRow extends StatelessWidget {
+  const PickRow({
+    super.key,
     required this.rowKey,
     required this.valueKey,
     required this.icon,

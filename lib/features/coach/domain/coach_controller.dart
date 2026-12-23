@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../auth/domain/auth_repository.dart';
+import 'coach_meal.dart';
 import 'coach_repository.dart';
 
 /// Holds the Coach screen's messages and the menu of saved chats
@@ -75,6 +76,15 @@ class CoachController extends ChangeNotifier {
   /// Shown in the menu when deleting a chat did not work.
   String? get deleteProblem => _deleteProblem;
 
+  /// Meals logged from the chat on screen, so one is not logged twice by
+  /// accident. Not saved: a reopened chat shows the button again.
+  final Set<CoachMeal> _logged = Set.identity();
+  bool isLogged(CoachMeal meal) => _logged.contains(meal);
+  void markLogged(CoachMeal meal) {
+    _logged.add(meal);
+    notifyListeners();
+  }
+
   /// Why [text] can't be sent, or null when it is fine.
   static String? questionError(String text) {
     final t = text.trim();
@@ -109,7 +119,7 @@ class CoachController extends ChangeNotifier {
       if (round != _round) return true; // saved; it is in the menu
       _chatId = answer.chatId ?? _chatId;
       _questionsLeft = answer.questionsLeft ?? _questionsLeft;
-      result = CoachMessage.coach(answer.reply);
+      result = CoachMessage.coach(answer.reply, meals: answer.meals);
     } on CoachFailure catch (e) {
       if (round != _round) return true;
       _questionsLeft = e.questionsLeft ?? _questionsLeft;
@@ -159,6 +169,7 @@ class CoachController extends ChangeNotifier {
   void newChat() {
     _round++;
     _messages.clear();
+    _logged.clear();
     _chatId = null;
     _sending = false;
     _opening = false;

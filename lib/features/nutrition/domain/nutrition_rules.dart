@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import '../../../core/utils/ph_date.dart';
 import '../../profile/domain/user_profile.dart';
 import 'nutrition_models.dart';
@@ -79,93 +77,6 @@ abstract final class NutritionRules {
     final number = whole == 0 ? half : '$whole$half';
     return '$number ${servings <= 1 ? 'serving' : 'servings'}';
   }
-
-  /// SPEC section 5: a recommended meal's one serving must fit today's
-  /// calories left. With no target worked out, calories are not checked.
-  static bool fitsCaloriesLeft(Dish dish, double? kcalLeft) =>
-      kcalLeft == null || dish.perServing.kcal <= kcalLeft;
-
-  /// Calories left today: target − eaten (both rounded, never below 0);
-  /// null when there is no target.
-  static double? kcalLeft(double? targetKcal, double eatenKcal) =>
-      targetKcal == null
-      ? null
-      : (targetKcal.roundToDouble() - eatenKcal.roundToDouble())
-            .clamp(0, double.infinity)
-            .toDouble();
-
-  /// The card's "meals of the day" (Allen, 2026-12-20): the same order all
-  /// day, a new order each Philippine day, and a different order for each
-  /// user. The shuffle number is made with fixed math (not Object.hash,
-  /// which can change when the app restarts): the date as a number
-  /// (2026-12-20 → 20261220) plus the account ID's character codes added up.
-  static int dailySeed(DateTime today, String userId) =>
-      today.year * 10000 +
-      today.month * 100 +
-      today.day +
-      userId.codeUnits.fold(0, (sum, c) => sum + c);
-
-  static List<Dish> dailyMix(List<Dish> dishes, DateTime today, String userId) {
-    // Always start from the same order (by meal number), then shuffle.
-    final mixed = [...dishes]..sort((a, b) => a.id.compareTo(b.id));
-    mixed.shuffle(Random(dailySeed(today, userId)));
-    return mixed;
-  }
-
-  /// How many meals the biggest-gap rule keeps before today's mix picks 3.
-  static const gapPool = 5;
-
-  /// Rule 3 (Allen, 2026-12-20): the nutrient you are furthest behind on
-  /// today, as eaten ÷ target (both rounded). Ties: protein, carbs, fat.
-  /// None when there is no target, nothing is eaten yet (all 0%), or all
-  /// three targets are reached (100% or more).
-  static Macro? biggestGap(DailyTarget? target, DayTotal eaten) {
-    if (target == null) return null;
-    final pct = <Macro, double>{};
-    void add(Macro m, double e, double t) {
-      if (t.round() > 0) pct[m] = e.round() / t.round();
-    }
-
-    add(Macro.protein, eaten.proteinG, target.proteinG);
-    add(Macro.carbs, eaten.carbsG, target.carbsG);
-    add(Macro.fat, eaten.fatG, target.fatG);
-    if (pct.isEmpty || pct.values.every((p) => p == 0)) return null;
-    Macro? low;
-    for (final m in Macro.values) {
-      final p = pct[m];
-      if (p != null && (low == null || p < pct[low]!)) low = m;
-    }
-    return pct[low]! >= 1 ? null : low;
-  }
-
-  /// The card's 3 meals: with a gap, the [gapPool] fitting meals with the
-  /// most grams of that nutrient per serving (ties by meal number), then
-  /// today's mix picks from those; with no gap, today's mix of all of them.
-  static List<Dish> cardMeals(
-    List<Dish> fit, {
-    required DailyTarget? target,
-    required DayTotal eaten,
-    required DateTime today,
-    required String userId,
-  }) {
-    final gap = biggestGap(target, eaten);
-    var pool = fit;
-    if (gap != null) {
-      pool = [...fit]
-        ..sort((a, b) {
-          final g = gap.of(b.perServing).compareTo(gap.of(a.perServing));
-          return g != 0 ? g : a.id.compareTo(b.id);
-        });
-      pool = pool.take(gapPool).toList();
-    }
-    return dailyMix(pool, today, userId);
-  }
-
-  /// The recommended meals that fit [kcalLeft], in list order.
-  static List<Dish> fittingDishes(List<Dish> dishes, double? kcalLeft) => [
-    for (final d in dishes)
-      if (fitsCaloriesLeft(d, kcalLeft)) d,
-  ];
 
   static const searchMinLetters = 2;
   static const searchMaxLetters = 60;

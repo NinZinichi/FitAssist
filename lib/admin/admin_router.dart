@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/features.dart';
 import '../features/auth/domain/auth_repository.dart';
 import 'auth/admin_login_screen.dart';
 import 'auth/admin_password_screens.dart';
@@ -92,6 +93,12 @@ enum AdminPage {
   final IconData icon;
 
   String get route => '/$name';
+
+  /// The pages in the menu now (Dishes is switched off, see [Features]).
+  static List<AdminPage> get shown => [
+    for (final p in values)
+      if (p != dishes || Features.dishes) p,
+  ];
 }
 
 /// The Web Admin's map of screens: signed out -> login; signed in -> pages.
@@ -110,6 +117,9 @@ GoRouter buildAdminRouter(AuthRepository auth) {
       if (!auth.isSignedIn) return signedOutPage ? null : AdminRoutes.login;
       if (auth.isResettingPassword) {
         return at == AdminRoutes.newPassword ? null : AdminRoutes.newPassword;
+      }
+      if (!Features.dishes && at.startsWith(AdminPage.dishes.route)) {
+        return home;
       }
       return signedOutPage || at == AdminRoutes.newPassword ? home : null;
     },

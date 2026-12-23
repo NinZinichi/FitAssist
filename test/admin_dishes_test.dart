@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:fitassist/core/features.dart';
 import 'package:fitassist/admin/dishes/admin_dishes_repository.dart';
 import 'package:fitassist/admin/dishes/supabase_admin_dishes_repository.dart';
 import 'package:fitassist/admin/shell/admin_calls.dart';
@@ -66,6 +67,10 @@ Future<void> addRice(WidgetTester tester, int index, String grams) async {
 }
 
 void main() {
+  // Dishes are switched off for users of the app; the pages are still checked.
+  setUp(() => Features.dishes = true);
+  tearDown(() => Features.dishes = false);
+
   group('Dishes list', () {
     testWidgets('Values for one serving, allergens and who added each', (
       tester,

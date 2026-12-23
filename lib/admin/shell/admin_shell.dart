@@ -153,7 +153,7 @@ class _Menu extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  for (final page in AdminPage.values)
+                  for (final page in AdminPage.shown)
                     _MenuItem(
                       key: Key('menu-${page.name}'),
                       label: page.title,

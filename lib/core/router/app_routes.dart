@@ -37,13 +37,9 @@ abstract final class AppRoutes {
   // Meals (2.7), shown above the tab bar
   static const foodSearch = '/food-search';
 
-  /// Log a food (extra: a Food) or edit a log (extra: a FoodLog).
+  /// Log a food (extra: a NewFoodLog or NewDishLog) or edit a log (extra: a FoodLog).
   static const foodLog = '/food-log';
   static const foodViewLog = '/food-view-log';
-
-  /// Recommended Meals (step 2.7l); logging one uses [foodLog] with a
-  /// NewDishLog.
-  static const dishes = '/recommended-meals';
 
   /// One routine's exercises: /workout-routine/2?day=3&view=1.
   /// [workoutDay] titles it "Day 3" (My Program); [view] shows it without

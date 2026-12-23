@@ -135,10 +135,6 @@ class FakeNutritionRepository implements NutritionRepository {
 
   final List<Food> foods;
   final List<Dish> dishes;
-
-  /// The user's listed allergies, as the server would read them
-  /// (recommended_dishes() leaves out dishes with any of them).
-  Set<String> userAllergies = {};
   final logs = <FoodLog>[];
   final targets = <DateTime, DailyTarget>{};
   DateTime? firstDay;
@@ -331,6 +327,36 @@ class FakeNutritionRepository implements NutritionRepository {
   }
 
   @override
+  Future<void> addLogs({
+    required List<FoodAmount> foods,
+    required DateTime date,
+    required Meal meal,
+    required int eatenMinute,
+  }) async {
+    _check('addAll');
+    _checkDate(date);
+    _checkTime(date, eatenMinute);
+    // Like one insert: every food is checked before any is saved.
+    final found = [
+      for (final a in foods)
+        (this.foods.where((f) => f.id == a.foodId).firstOrNull, a),
+    ];
+    if (found.any((x) => x.$1 == null)) {
+      throw const AuthFailure(MealMessages.foodGone);
+    }
+    for (final (food, a) in found) {
+      seed(
+        food!,
+        date,
+        grams: a.grams,
+        cups: a.cups,
+        meal: meal,
+        minute: eatenMinute,
+      );
+    }
+  }
+
+  @override
   Future<FoodLog> updateLog({
     required int id,
     required DateTime date,
@@ -383,19 +409,6 @@ class FakeNutritionRepository implements NutritionRepository {
   Future<void> deleteLog(int id) async {
     _check('delete');
     logs.removeWhere((l) => l.id == id);
-  }
-
-  @override
-  Future<List<Dish>> recommendedDishes() async {
-    _check('dishes');
-    bool safe(Dish d) => ![
-      ...d.allergens.contains,
-      ...d.allergens.mayContain,
-    ].any(userAllergies.contains);
-    return [
-      for (final d in dishes)
-        if (safe(d)) d,
-    ]..sort((a, b) => a.displayName.compareTo(b.displayName));
   }
 
   @override

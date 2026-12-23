@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/features.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/back_pill.dart';
 import '../../core/widgets/gradient_button.dart';
@@ -404,14 +405,15 @@ class _FoodPageState extends ConsumerState<FoodPage> {
           runSpacing: 10,
           children: [
             // With unsaved changes, leaving asks "Discard changes?" first.
-            AdminPillButton(
-              key: const Key('add-to-dishes'),
-              label: 'Add to Dishes',
-              icon: Icons.ramen_dining_outlined,
-              onPressed: _busy
-                  ? null
-                  : () => context.go(AdminRoutes.newDishFrom(f.id)),
-            ),
+            if (Features.dishes)
+              AdminPillButton(
+                key: const Key('add-to-dishes'),
+                label: 'Add to Dishes',
+                icon: Icons.ramen_dining_outlined,
+                onPressed: _busy
+                    ? null
+                    : () => context.go(AdminRoutes.newDishFrom(f.id)),
+              ),
             AdminPillButton(
               key: const Key('delete-food'),
               label: 'Delete Food',
@@ -433,7 +435,11 @@ class _FoodPageState extends ConsumerState<FoodPage> {
           Padding(padding: const EdgeInsets.only(bottom: 14), child: c),
       ],
     );
-    final left = [_foodCard(), _usersCard(), if (!_isNew) _usesCard()];
+    final left = [
+      _foodCard(),
+      _usersCard(),
+      if (!_isNew && Features.dishes) _usesCard(),
+    ];
     if (!twoColumns) {
       return [
         column([
@@ -654,7 +660,7 @@ class _FoodPageState extends ConsumerState<FoodPage> {
     ],
   );
 
-  /// Also our own: the sizes users tap, and what a dish starts with.
+  /// Also our own: the sizes users tap, and what the AI coach counts in.
   Widget _portionsCard() {
     final grams = _portionError == null
         ? FoodRules.number(_portion.text)
@@ -663,11 +669,11 @@ class _FoodPageState extends ConsumerState<FoodPage> {
     return FormCard('Portions', [
       Text(
         _hasCups
-            ? 'Users log this food in cups. These grams are also filled in '
-                  'when you add it to a dish.'
+            ? 'Users log this food in cups. The AI coach uses 1 cup as one '
+                  'portion in its meals.'
             : 'Users start with the usual portion when they log this food. '
-                  'It is also filled in when you add the food to a dish. '
-                  'Dishes already made stay the same.',
+                  'The AI coach only puts common foods that have one in its '
+                  'meals.',
         style: adminMuted,
       ),
       _number(

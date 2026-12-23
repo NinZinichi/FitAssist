@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fitassist/features/coach/domain/coach_meal.dart';
 import 'package:fitassist/features/coach/domain/coach_repository.dart';
 
 /// A pretend coach: never calls Gemini. Replies with made-up TEST text, or
@@ -22,6 +23,9 @@ class FakeCoachRepository implements CoachRepository {
   Completer<void>? _wait;
 
   String Function(String question) answer = (q) => 'TEST answer to: $q';
+
+  /// Meal cards that come with the next answers.
+  List<CoachMeal> meals = const [];
 
   void release() => _wait?.complete();
 
@@ -53,7 +57,7 @@ class FakeCoachRepository implements CoachRepository {
     if (saved.length > 3) savedMessages.remove(saved.removeLast().id);
     (savedMessages[chat.id] ??= []).addAll([
       CoachMessage.user(question),
-      CoachMessage.coach(reply),
+      CoachMessage.coach(reply, meals: meals),
     ]);
     return chat.id;
   }
@@ -86,6 +90,7 @@ class FakeCoachRepository implements CoachRepository {
       reply: reply,
       questionsLeft: questionsLeft--,
       chatId: _save(chatId, question, reply),
+      meals: meals,
     );
   }
 }

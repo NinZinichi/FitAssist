@@ -6,6 +6,7 @@ import '../../profile/presentation/profile_dialogs.dart';
 import '../data/coach_providers.dart';
 import '../domain/coach_controller.dart';
 import '../domain/coach_repository.dart';
+import 'meal_card.dart';
 
 /// The Coach tab (step 2.9, mockup 11 for colors and layout only):
 /// "AI Coach" title (no subtitle, no quick buttons: Allen, 2026-12-21),
@@ -127,7 +128,12 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                           children: [
                             if (coach.sending) _typing(),
-                            for (final m in messages.reversed) _message(m),
+                            for (final m in messages.reversed) ...[
+                              // The list is upside down: the last card first.
+                              for (final meal in m.meals.reversed)
+                                CoachMealCard(meal: meal, coach: coach),
+                              _message(m),
+                            ],
                           ],
                         ),
                 ),

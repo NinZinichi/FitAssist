@@ -37,7 +37,10 @@ void main() {
     expect(inCard('total-exercises', '54'), findsOneWidget);
     expect(inCard('total-exercises', '1 routine'), findsOneWidget);
     expect(inCard('total-foods', '1,542'), findsOneWidget);
-    expect(inCard('total-foods', '8 dishes'), findsOneWidget);
+    expect(
+      find.text('8 dishes', findRichText: true),
+      findsNothing,
+    ); // switched off
     expect(find.text('AI coach notes: 22'), findsOneWidget);
     // Only when somebody has no answer.
     expect(find.textContaining('No answer', findRichText: true), findsNothing);
