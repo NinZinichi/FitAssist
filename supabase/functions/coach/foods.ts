@@ -16,6 +16,8 @@ type FoodRow = {
   sugars_g?: number | null;
   sodium_mg?: number | null;
   cup_grams?: number | null;
+  portion_grams?: number | null;
+  portion_name?: string | null;
   contains_allergens?: string[];
   may_contain_allergens?: string[];
 };
@@ -55,9 +57,15 @@ export async function namedFoodLines(
       contains.length ? `Contains: ${contains.map((a) => allergyNames[a] ?? a).join(", ")}` : "",
       may.length ? `May contain: ${may.map((a) => allergyNames[a] ?? a).join(", ")}` : "",
     ].filter(Boolean).join("; ");
-    const cup = f.cup_grams ? ` 1 cup = ${g(f.cup_grams)} = ${Math.round(f.energy_kcal * f.cup_grams / 100)} kcal.` : "";
+    // The usual portion, worked out here (formula 6), so the coach never does the math.
+    const grams = f.cup_grams ?? f.portion_grams;
+    const of = (n: number) => g(n * Number(grams) / 100);
+    const portion = grams
+      ? ` ${f.cup_grams ? "1 cup" : f.portion_name ?? "1 portion"} (${g(grams)}): ${Math.round(f.energy_kcal * grams / 100)} kcal, ` +
+        `protein ${of(f.protein_g)}, carbs ${of(f.carbs_g)}, fat ${of(f.fat_g)}.`
+      : "";
     return `- ${foodName(f)} [FNRI ${f.fct_id ?? "-"}], per 100 g: ${Math.round(f.energy_kcal)} kcal, protein ${g(f.protein_g)}, ` +
       `carbs ${g(f.carbs_g)}, fat ${g(f.fat_g)}, fiber ${g(f.fiber_g)}, sugars ${g(f.sugars_g)}, sodium ${g(f.sodium_mg, "mg")}.` +
-      `${cup}${tags ? ` Allergen tags: ${tags}.` : ""}${warn}`;
+      `${portion}${tags ? ` Allergen tags: ${tags}.` : ""}${warn}`;
   });
 }
