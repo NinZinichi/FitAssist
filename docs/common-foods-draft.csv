@@ -1,0 +1,618 @@
+﻿fnri_id,shown_in_search,common,new,big_name,small_name,search_words,start_portion,start_grams,other_portions,portion_source,kcal_100g,kcal_start_portion,to_check,fnri_name,fnri_filipino_name
+A005,yes,yes,new,"Mais, nilaga",Boiled yellow corn,"mais, corn, nilagang mais",,,,,167.0,,weigh 1 piece,"Corn on cob, yellow, boiled","Mais sa busal, dilaw, nilaga"
+A020,yes,yes,,Kanin,"White rice, cooked","kanin, sinaing, white rice, plain rice, rice, bigas",1 cup,160,1/2 cup = 80 g,Team number,129.0,206,,"Rice, well-milled, boiled","Bigas, maputi, sinaing"
+A021,yes,yes,,Sinangag,Fried rice,"sinangag, fried rice, garlic rice, rice",1 cup,160,1/2 cup = 80 g,Team number,187.0,299,,"Rice, well-milled, fried","Bigas, maputi, sinangag"
+A030,yes,yes,new,Spanish bread,Bread with margarine and sugar filling,"spanish bread, tinapay",,,,,371.0,,weigh 1 piece,"Bread, w/ margarine & sugar filling",Spanish bread
+A038,yes,yes,,Pan de coco,Bread with coconut filling,"pan de coco, pandecoco, tinapay",,,,,349.0,,weigh 1 piece,"Bread, pan de coco",
+A041,yes,yes,,Monay,"Bread, monay","monay, pan de monay, tinapay",,,,,318.0,,weigh 1 piece,"Bread, pan de monay",
+A042,yes,yes,,Pandesal,Bread roll,"pandesal, pan de sal, tinapay",1 piece,13.3,3 pieces = 40 g,Food Exchange Lists (2011 copy),330.0,44,,"Bread, pan de sal",
+A045,yes,yes,new,Ensaymada,Sweet roll,"ensaymada, ensaimada, tinapay",,,,,326.0,,weigh 1 piece,"Bread, sweet roll",Ensaymada
+A048,yes,yes,,Loaf bread,White bread,"loaf bread, tasty, tinapay, white bread, sliced bread",1 slice,28,2 slices = 56 g,"USDA, weight only",329.0,92,,"Bread, white, loaf",American loaf/Pan Amerikano
+A060,yes,yes,,Mamon,Sponge cake,"mamon, cake",,,,,368.0,,weigh 1 piece,"Cake, mamon",
+A103,yes,yes,,Corn flakes,Breakfast cereal,"corn flakes, cornflakes, cereal",1 cup,30,,"USDA, weight only",387.0,116,,"Corn flakes, enr",
+A113,yes,yes,,"Crackers, plain",Biscuit,"crackers, biskwit, biscuit",1 piece,3,,"USDA, weight only",482.0,14,,"Cracker, plain",
+A114,yes,yes,,"Crackers, salted",Biscuit,"crackers, biskwit, biscuit, saltines",1 piece,3,,"USDA, weight only",480.0,14,,"Cracker, salted",
+A124,yes,yes,,Donut,Fried doughnut with sugar,"donut, doughnut, donat",1 piece,75,,"USDA, weight only",431.0,323,,"Doughnut, fried, w/ sugar","Donut, prito, may asukal"
+A127,yes,yes,,Hopyang baboy,Hopia with pork filling,"hopia, hopya, hopiang baboy",,,,,414.0,,weigh 1 piece,Hopyang baboy,
+A129,yes,yes,,Hopyang munggo,Mung bean pastry,"hopia, hopya, hopiang munggo",,,,,383.0,,weigh 1 piece,Hopyang munggo,
+A135,yes,yes,,"Sotanghon, luto","Glass noodles, cooked","sotanghon, pancit, glass noodles, noodles",,,,,78.0,,check FNRI book: its 1/2 cup = 25 g looks like dry noodles,"Noodles, mung bean starch, boiled","Sotanghon, nilaga"
+A138,yes,yes,,"Bihon, luto","Rice noodles, cooked","bihon, pancit bihon, pansit, noodles",,,,,115.0,,check FNRI book: its 1/2 cup = 25 g looks like dry noodles,"Noodles, rice, boiled","Bihon, nilaga"
+A145,yes,yes,,"Misua, luto","Thin wheat noodles, cooked","misua, miswa, noodles",,,,,100.0,,,"Noodles, wheat, thin, boiled","Misua/Miswa, nilaga"
+A147,yes,yes,,"Miki, luto","Wheat noodles, cooked","miki, pancit, noodles",,,,,110.0,,,"Noodles, wheat, miki, dry, boiled","Miki, tuyo, nilaga"
+A150,yes,yes,,Oatmeal,"Quick-cooking oats, cooked","oatmeal, oats, otmil",1 cup,240,,"USDA, weight only",60.0,144,,"Oats, quick-cooking, ckd",
+A151,yes,yes,,Pancake,Hotcake,"pancake, hotcake",1 medium piece,50,,"USDA, weight only",269.0,134,,Pancake,Hotcake
+A154,yes,yes,,"Spaghetti, luto","Spaghetti noodles, cooked (no sauce)","spaghetti, pasta",,,,,156.0,,check FNRI book: its 1/2 cup = 25 g looks like dry pasta,"Pasta, spaghetti, boiled",
+A168,yes,yes,,Biko,Sweet sticky rice cake,"biko, sinukmani, kakanin",,,,,252.0,,weigh 1 slice,"Rice cake (glutinous), biko",Biko/Sinukmani
+A173,yes,yes,,Bibingka,Rice cake,"bibingka, bibingkang galapong, kakanin",1 slice,40,,Food Exchange Lists (2011 copy),234.0,94,,"Rice cake, bibingka",Bibingkang galapong
+A175,yes,yes,,Puto bumbong,Purple sticky rice cake,"puto bumbong, kakanin",1 piece,20,2 pieces = 40 g,Food Exchange Lists (2011 copy),252.0,50,,"Rice cake, puto bumbong, purple",Puto bumbong
+A177,yes,yes,,Puto puti,White rice cake,"puto, rice cake, kakanin",1 slice,45,,Food Exchange Lists (2011 copy),214.0,96,,"Rice cake, puto, white",Puto puti
+A179,yes,yes,,Kutsinta,Brown rice cake,"kutsinta, cuchinta, kakanin",1 piece,60,,Food Exchange Lists (2011 copy),166.0,100,,"Rice cake, cuchinta",Cuchinta/Kutsinta
+A183,yes,yes,,"Lugaw, malabnaw",Thin rice porridge,"lugaw, porridge, congee",,,,,71.0,,,"Rice gruel, thin","Lugaw, malabnaw"
+A189,yes,yes,,"Palitaw, may niyog at asukal",Rice cake with coconut and sugar,"palitaw, kakanin",,,,,213.0,,weigh 1 piece,"Rice prep (glutinous), palitaw, w/ grtd  coconut & sugar","Palitaw, may niyog at asukal"
+A190,yes,yes,,Sapin-sapin,Layered sticky rice cake,"sapin sapin, sapin-sapin, kakanin",,,,,129.0,,weigh 1 slice,"Rice prep (glutinous), sapin-sapin",Sapin-sapin
+A191,yes,yes,,Suman sa ibos,Sticky rice in palm leaves,"suman, kakanin",,,,,171.0,,weigh 1 piece,"Rice prep (glutinous), suman sa ibos",Suman sa ibos
+A192,yes,yes,,Suman sa lihiya,Sticky rice treated with lye,"suman, kakanin",,,,,191.0,,weigh 1 piece,"Rice prep (glutinous), suman, lye-treated",Suman sa lihiya
+A205,yes,yes,,"Instant noodles, chicken flavor",Cooked,"instant noodles, pancit canton, mami, noodles, ramen",,,,,48.0,,,"Instant noodles, chicken flvr, ckd",
+B014,yes,yes,new,"Kamote, nilaga (dilaw)",Boiled yellow sweet potato,"kamote, sweet potato, nilagang kamote",,,,,128.0,,,"Sweet potato, yellow, boiled","Kamote, dilaw, nilaga"
+B033,yes,yes,new,"Potato chips, cheese flavor",Potato chips,"potato chips, chips, chichirya",1 cup,25,,"USDA, weight only",556.0,139,,"Potato chips, cheese flvr",
+B034,yes,yes,,French fries,Fried potato,"fries, french fries, patatas",1 cup,60,,"USDA, weight only",328.0,197,,"Potato, French-fried",French fries
+B037,yes,yes,new,Kamote cue,Fried sweet potato with sugar,"kamote cue, kamoteq, camote cue",,,,,239.0,,weigh 1 stick,"Sweet potato, w/ sugar, fried",Kamote cue
+C028,yes,yes,new,"Munggo, nilaga",Boiled mung beans,"munggo, monggo, mongo, mung beans",,,,,155.0,,,"Mung bean seed, green, dried, boiled","Munggo buto, berde, tuyo, nilaga"
+C036,yes,yes,new,"Mani, binusa",Roasted peanuts with skin,"mani, peanut, peanuts, nuts",,,,,621.0,,,"Peanut w/ skin, roasted","Mani, may balok, binusa"
+C058,yes,yes,,Peanut butter,Peanut spread,"peanut butter, palaman",1 tablespoon,16,,"USDA, weight only",616.0,99,,Peanut butter,
+C063,yes,yes,,Tofu,Soft tofu,"tofu, tokwa",1/2 cup,100,,Food Exchange Lists (2011 copy),89.0,89,,"Soybean cheese, soft curd",Tofu
+C064,yes,yes,,Tokwa,Firm tofu,"tokwa, tofu",1 piece,60,,Food Exchange Lists (2011 copy),123.0,74,,"Soybean cheese, hard curd",Tokwa
+C066,yes,yes,new,Taho,With syrup and sago,"taho, tahu",,,,,62.0,,weigh 1 cup,Soybean pudding/Geerlig's cheese w/ syrup & tapioca starch ball,"Taho/Tahu, may arnibal at sago"
+D019,yes,yes,,"Ampalaya, nilaga",Boiled bitter melon,"ampalaya, bitter gourd, gulay",,,,,19.0,,,"Bitter melon/gourd fruit, boiled","Ampalaya bunga, nilaga"
+D036,yes,yes,,"Repolyo, nilaga",Boiled cabbage,"repolyo, cabbage, gulay",,,,,23.0,,,"Cabbage, green, boiled","Repolyo, berde, nilaga"
+D039,yes,yes,,Carrot,Raw carrot,"carrot, carrots, karot",1 piece,60,,"USDA, weight only",42.0,25,,Carrot,Karot
+D040,yes,yes,,"Carrot, nilaga",Boiled carrot,"carrot, carrots, karot, gulay",,,,,42.0,,,"Carrot, boiled","Karot, nilaga"
+D046,yes,yes,new,"Cauliflower, nilaga",Boiled cauliflower,"cauliflower, koliplor, gulay",,,,,27.0,,,"Cauliflower, boiled",
+D051,yes,yes,,"Sayote, nilaga",Boiled chayote,"sayote, chayote, gulay",,,,,16.0,,,"Chayote fruit, boiled","Sayote bunga, nilaga/Vegetable pear fruit, boiled"
+D069,yes,yes,,Pipino,Cucumber,"pipino, cucumber",1 piece,200,,"USDA, weight only",16.0,32,USDA piece is the bigger kind,Cucumber,Pipino
+D074,yes,yes,,"Talong, nilaga",Boiled eggplant,"talong, eggplant, gulay",,,,,25.0,,,"Eggplant, boiled","Talong, nilaga/Aubergine, boiled"
+D095,yes,yes,,"Malunggay, nilaga",Boiled malunggay leaves,"malunggay, moringa, gulay",,,,,63.0,,,"Horseradish tree lvs, boiled","Malunggay dahon, nilaga/ Drumstick tree lvs, boiled"
+D115,yes,yes,new,Letsugas,Lettuce,"lettuce, letsugas, salad",,,,,22.0,,,Lettuce lvs & petioles,Letsugas dahon at tangkay
+D132,yes,yes,,"Toge, nilaga",Boiled bean sprouts,"toge, togue, bean sprouts, gulay",,,,,54.0,,,"Mung bean sprout, boiled","Toge, nilaga"
+D140,yes,yes,,"Okra, nilaga",Boiled okra,"okra, ladyfinger, gulay",,,,,30.0,,,"Okra, boiled","Ladyfinger, boiled"
+D161,yes,yes,,"Pechay, nilaga",Boiled pechay leaves,"pechay, petsay, bok choy, gulay",,,,,21.0,,,"Pechay lvs, boiled","Petsay dahon, nilaga"
+D226,yes,yes,,"Kalabasa, nilaga",Boiled squash,"kalabasa, squash, pumpkin, gulay",,,,,47.0,,,"Squash fruit, boiled","Kalabasa bunga, nilaga"
+D233,yes,yes,,"Sitaw, nilaga",Boiled string beans,"sitaw, string beans, gulay",,,,,52.0,,,"String/Yard long bean pod, green, boiled","Sitaw bunga, berde, nilaga"
+D243,yes,yes,,"Kangkong, nilaga",Boiled water spinach,"kangkong, water spinach, gulay",,,,,28.0,,,"Swamp cabbage lvs, boiled","Kangkong dahon, nilaga/Water spinach lvs, boiled"
+D257,yes,yes,,Kamatis,Tomato,"kamatis, tomato, tomatoes",1 medium piece,125,,"USDA, weight only",25.0,31,,Tomato,Kamatis
+E001,yes,yes,,"Mansanas, berde",Green apple,"mansanas, apple, green apple",1 small piece,65,,Food Exchange Lists (2011 copy),63.0,41,,"Apple, green","Mansanas, berde"
+E002,yes,yes,,"Mansanas, pula",Red apple,"mansanas, apple",1 small piece,65,,Food Exchange Lists (2011 copy),67.0,44,,"Apple, red","Mansanas, pula"
+E004,yes,yes,,"Abokado, berde",Green avocado,"avocado, abokado, abukado",1 piece,150,,"USDA, weight only",101.0,152,USDA fruit is a different variety,"Avocado, green","Abokado, berde"
+E005,yes,yes,,"Abokado, murado",Purple avocado,"avocado, abokado, abukado",1 piece,150,,"USDA, weight only",100.0,150,USDA fruit is a different variety,"Avocado, red","Abokado, murado"
+E008,yes,yes,new,"Saging, cavendish","Cavendish banana, ripe","saging, cavendish, banana",,,,,104.0,,,"Banana, cavendish, ripe","Saging, cavendish, hinog"
+E011,yes,yes,,"Saging, lakatan",Lakatan banana,"saging, lakatan, lacatan, banana",1 piece,40,,Food Exchange Lists (2011 copy),126.0,50,,"Banana, lacatan","Saging, lakatan"
+E012,yes,yes,,"Saging, latundan",Latundan banana,"saging, latundan, banana",1 piece,40,,Food Exchange Lists (2011 copy),105.0,42,,"Banana, latundan","Saging, latundan"
+E014,yes,yes,,"Saging, saba",Saba banana,"saging, saba, banana",1 piece,40,,Food Exchange Lists (2011 copy),110.0,44,,"Banana, saba","Saging, saba"
+E015,yes,yes,new,"Saging na saba, nilaga",Boiled saba banana,"saging, saba, nilagang saba, banana",,,,,159.0,,,"Banana, saba, boiled","Saging, saba, nilaga"
+E030,yes,yes,,Ubas,Grapes,"ubas, grape, grapes",1 piece,7,10 pieces = 70 g,"USDA, weight only",83.0,6,,Grape,Ubas
+E031,yes,yes,,"Bayabas, pula",Red guava,"bayabas, guava",,,,,102.0,,FNRI book: serving row not readable in our copy,"Guava, red","Bayabas, pula"
+E032,yes,yes,,"Bayabas, puti",White guava,"bayabas, guava",,,,,70.0,,FNRI book: serving row not readable in our copy,"Guava, white","Bayabas, puti"
+E051,yes,yes,,"Mangga, hinog",Ripe mango,"mangga, mango",,,,,70.0,,FNRI book: serving row not readable in our copy,"Mango, Manila super, ripe","Mangga, kalabaw, hinog"
+E052,yes,yes,,"Mangga, hilaw",Unripe mango,"mangga, mango, green mango",,,,,63.0,,FNRI book: serving row not readable in our copy,"Mango, Manila super, unripe","Mangga, kalabaw, hilaw"
+E064,yes,yes,,Pakwan,Watermelon,"pakwan, watermelon, melon",,,,,31.0,,,"Melon, watermelon",Pakwan
+E065,yes,yes,,"Dalandan, Ladu",Ladu orange,"dalandan, orange, kahel, ponkan",,,,,35.0,,"USDA orange is a bigger variety, not used","Orange, Ladu","Dalandan, Ladu"
+E066,yes,yes,,"Dalandan, Szinkom",Szinkom orange,"dalandan, orange, kahel, ponkan",,,,,31.0,,"USDA orange is a bigger variety, not used","Orange, Szinkom","Dalandan, Szinkom"
+E069,yes,yes,,"Papaya, hinog",Ripe papaya,papaya,,,,,53.0,,FNRI book: serving row not readable in our copy,"Papaya fruit, ripe",
+E073,yes,yes,,Pinya,Pineapple,"pinya, pineapple",1 slice,75,,Food Exchange Lists (2011 copy),55.0,41,,Pineapple,Pinya
+E101,yes,yes,,Banana cue,Fried saba banana with sugar,"banana cue, bananaq, banana q, saging",,,,,183.0,,weigh 1 stick,"Banana, saba, w/ sugar, fried",Banana cue
+E102,yes,yes,,Turon,Fried saba banana in a wrapper,"turon, saging, banana",,,,,259.0,,weigh 1 piece,"Banana, saba, w/ sugar, wrapped, fried","Turon, saging saba"
+F016,yes,yes,,"Baka, laman, nilaga",Boiled lean beef,"baka, beef, nilagang baka",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,146.0,131,,"Beef lean meat, boiled","Baka laman, nilaga"
+F017,yes,yes,,"Baka, laman, inihaw",Grilled lean beef,"baka, beef",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,149.0,134,,"Beef lean meat, broiled","Baka laman, inihaw"
+F018,yes,yes,,"Baka, laman, prito",Fried lean beef,"baka, beef",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,183.0,165,,"Beef lean meat, fried","Baka laman, prito"
+F020,yes,yes,,"Atay ng baka, nilaga",Boiled beef liver,"atay, liver, baka",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,154.0,139,,"Beef liver, boiled","Baka atay, nilaga"
+F036,yes,yes,,"Baka, kenchi, nilaga",Boiled beef shank,"kenchi, bulalo, baka, beef, shank",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,92.0,83,"""bulalo"" is close, not the same","Beef shank, boiled","Baka kenchi, nilaga"
+F039,yes,yes,,"Sirloin na baka, nilaga",Boiled beef sirloin,"baka, beef, sirloin, nilagang baka",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,106.0,95,,"Beef sirloin, boiled","Baka tagiliran, hulihan, nilaga"
+F040,yes,yes,,"Sirloin na baka, inihaw",Grilled beef sirloin,"baka, beef, sirloin, steak",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,138.0,124,,"Beef sirloin, broiled","Baka tagiliran, hulihan, inihaw"
+F041,yes,yes,,"Sirloin na baka, prito",Fried beef sirloin,"baka, beef, sirloin",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,152.0,137,,"Beef sirloin, fried","Baka tagiliran, hulihan, prito"
+F101,yes,yes,,Isaw manok,Grilled chicken intestine,"isaw, isaw manok, manok, street food",,,,,210.0,,weigh 1 stick,"Chicken intestine, bbq","Manok bituka, bbq/""IUD""/Isaw manok"
+F111,yes,yes,,"Manok, puting laman, nilaga",Boiled chicken white meat,"manok, chicken, chicken breast, pitso, nilagang manok, boiled chicken",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,173.0,156,"dietitian: may ""white meat"" be found with ""chicken breast""?","Chicken, white meat, boiled","Manok laman, nilaga"
+F112,yes,yes,,"Manok, puting laman, prito",Fried chicken white meat,"manok, chicken, chicken breast, pitso, fried chicken, pritong manok",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,226.0,203,"dietitian: may ""white meat"" be found with ""chicken breast""?","Chicken, white meat, fried","Manok laman, prito"
+F148,yes,yes,,"Liempo, inihaw",Grilled pork belly,"liempo, pork belly, baboy, inihaw na liempo, pork",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,213.0,192,,"Pork belly, broiled","Baboy liempo, inihaw"
+F149,yes,yes,,"Liempo, prito",Fried pork belly,"liempo, pork belly, baboy, pritong liempo, lechon kawali, pork",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,245.0,220,"""lechon kawali"" is close, not the same","Pork belly, fried","Baboy liempo, prito"
+F151,yes,yes,,"Liempo, nilaga",Boiled pork belly,"liempo, pork belly, baboy, nilagang baboy, pork",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,444.0,400,,"Pork belly, boiled","Baboy liempo, nilaga"
+F159,yes,yes,new,"Baboy paypay, laman, inihaw",Grilled lean pork shoulder,"baboy, pork, inihaw na baboy",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,154.0,139,,"Pork Boston butt, lean, broiled","Baboy paypay, laman, inihaw"
+F160,yes,yes,new,"Baboy paypay, laman, prito",Fried lean pork shoulder,"baboy, pork, pritong baboy",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,136.0,122,,"Pork Boston butt, lean, fried","Baboy paypay, laman, prito"
+F170,yes,yes,,Isaw baboy,Grilled small pork intestine,"isaw, isaw baboy, baboy, street food",,,,,318.0,,weigh 1 stick,"Pork intestine, small, bbq","Baboy bitukang maliit, bbq/Isaw baboy"
+F175,yes,yes,,"Atay ng baboy, nilaga",Boiled pork liver,"atay, liver, baboy",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,170.0,153,,"Pork liver, boiled","Baboy atay, nilaga"
+F177,yes,yes,,"Atay ng baboy, prito",Fried pork liver,"atay, liver, baboy",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,197.0,177,,"Pork liver, fried","Baboy atay, prito"
+F180,yes,yes,,"Kasim, nilaga",Boiled pork picnic shoulder,"kasim, baboy, pork",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,368.0,331,,"Pork picnic, boiled","Baboy kasim, nilaga"
+F213,yes,yes,,Bacon,Cured pork belly,"bacon, beykon",,,,,603.0,,603 kcal looks uncooked; dietitian to check,Bacon,
+F215,yes,yes,,"Tapa, baka",Dried cured beef,"tapa, baka, beef tapa",,,,,102.0,,uncooked or cooked?,Beef jerky,"Tapa, baka"
+F222,yes,yes,,Chicken nuggets,Breaded chicken pieces,"chicken nuggets, nuggets, manok",1 piece,16,,"USDA, weight only",220.0,35,,Chicken nugget,
+F223,yes,yes,new,"Longganisa, manok",Chicken sausage,"longganisa, longanisa, manok, sausage",,,,,185.0,,uncooked or cooked?,"Sausage, chicken","Longanisa, manok"
+F226,yes,yes,,"Corned beef, canned",Karne norte,"corned beef, cornbeef, karne norte",,,,,168.0,,,"Corned beef, cnd",Karne norte
+F227,yes,yes,,Embotido,Steamed pork meat loaf,"embotido, embutido",,,,,164.0,,weigh 1 slice,Embotido,
+F228,yes,yes,,Ham,Hamon,"ham, hamon",,,,,421.0,,,Ham,Hamon
+F235,yes,yes,new,"Luncheon meat, canned",Canned pork loaf,"luncheon meat, maling, spam",1 slice,28,,"USDA, weight only",307.0,86,"""maling"" and ""spam"" are brands, for searching only","Luncheon meat, cnd",
+F242,yes,yes,new,"Chicharon, balat ng baboy",Fried pork skin,"chicharon, sitsaron, chicharron",,,,,591.0,,,"Pork crackling, skin","Chicharon/Sitsaron baboy, balat"
+F245,yes,yes,,"Tocino, baboy",Sweet cured pork,"tocino, tosino, baboy",,,,,206.0,,FNRI book: serving row not readable in our copy; uncooked or cooked?,"Pork, sweet cured","Tocino, baboy"
+F253,yes,yes,,Hotdog,Sausage,"hotdog, hot dog",1 regular piece,57,,"USDA, weight only",226.0,129,,"Sausage, hotdog",
+F255,yes,yes,new,Cheese dog,Hotdog with cheese,"hotdog, hot dog, cheesedog",1 regular piece,57,,"USDA, weight only",245.0,140,,"Sausage, hotdog, w/ cheese",Cheese dog
+F257,yes,yes,,"Longganisa, baboy",Pork sausage,"longganisa, longanisa, sausage, baboy",,,,,315.0,,FNRI book gives 25 g only for the chorizo kind; uncooked or cooked?,"Sausage, pork","Longanisa, baboy"
+F265,yes,yes,,Lechon manok,Roasted chicken with skin,"lechon manok, litson manok, manok, chicken, roast chicken",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,226.0,203,,"Chicken, whole, seasoned, roasted",Lechon manok
+F266,yes,yes,new,"Lechon manok, walang balat",Roasted chicken without skin,"lechon manok, litson manok, manok, chicken, roast chicken",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,162.0,146,,"Chicken, whole, seasoned, roasted, skin and visible fat removed","Lechon manok, walang balat"
+F267,yes,yes,,Barbecue na baboy,Pork barbecue,"barbecue, bbq, barbekyu, baboy, pork",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,408.0,367,weigh 1 stick,"Pork, bbq",Barbekyung baboy
+F269,yes,yes,new,Lechon liempo,Roasted pork belly,"lechon, litson, liempo, lechon baboy, baboy, pork",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,385.0,346,,"Pork belly, seasoned, roasted","Baboy liempo, litson"
+G016,yes,yes,,Pritong talakitok,Fried cavalla,"talakitok, isda, fish, fried fish",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,160.0,144,,"Cavalla, banded, fried","Talakitok, prito"
+G017,yes,yes,,"Talakitok, pinasingawan",Steamed cavalla,"talakitok, isda, fish",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,67.0,60,,"Cavalla, banded, steamed","Talakitok, pinasingawan"
+G038,yes,yes,,"Alimasag, laman, nilaga",Boiled blue crab meat,"alimasag, crab, alimango",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,98.0,88,,"Crab, blue swimming, w/o fat, boiled","Alimasag laman, nilaga"
+G071,yes,yes,,Pritong hasa-hasa,Fried short-bodied mackerel,"hasa hasa, hasa-hasa, isda, fish, fried fish",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,221.0,199,,"Mackerel, short-bodied, fried","Hasa-hasa, prito"
+G075,yes,yes,,Inihaw na bangus,Grilled milkfish,"bangus, milkfish, isda, fish",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,137.0,123,,"Milkfish, broiled","Bangus, inihaw"
+G076,yes,yes,,Pritong bangus,Fried milkfish,"bangus, milkfish, isda, fish, fried fish",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,188.0,169,,"Milkfish, fried","Bangus, prito"
+G082,yes,yes,new,"Dalag, nilaga",Boiled mudfish,"dalag, isda, fish",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,95.0,86,,"Mudfish/Murrel, striated, boiled","Dalag, nilaga"
+G086,yes,yes,,"Tahong, nilaga",Boiled mussels,"tahong, mussel, mussels",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,33.0,30,,"Mussel, green, boiled","Tahong, nilaga"
+G114,yes,yes,,"Hipon, puti, nilaga",Boiled white shrimp,"hipon, shrimp, prawn",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,104.0,94,,"Shrimp, banana prawn, boiled","Hipon, puti, nilaga"
+G120,yes,yes,,"Hipon, suwahe, nilaga",Boiled greasy back shrimp,"hipon, shrimp, suahe, suwahe",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,84.0,76,,"Shrimp, greasy back, boiled","Hipon, suwahe, nilaga"
+G132,yes,yes,,"Pusit, nilaga",Boiled squid,"pusit, squid",1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,80.0,72,,"Squid, boiled","Pusit, nilaga"
+G150,yes,yes,new,"Dilis, tuyo",Dried anchovies,"dilis, tuyo, dried fish",,,,,318.0,,,"Anchovy, long-jawed, dried","Dilis, tuyo"
+G162,yes,yes,,"Fish ball, prito",Fried fish ball,"fish ball, fishball, street food",,,,,266.0,,weigh 1 piece,"Fish ball, fried",
+G163,yes,yes,new,Kikiam,Fish roll,"kikiam, quekiam, street food",,,,,129.0,,weigh 1 piece,"Fish preparation, quekiam",Kikyam
+G183,yes,yes,new,Tinapang bangus,Smoked milkfish,"tinapa, bangus, smoked fish",,,,,212.0,,,"Milkfish, smoked","Bangus, tinapa"
+G202,yes,yes,,"Sardinas, Spanish style, de lata",Canned sardines in spiced oil,"sardinas, sardines, spanish sardines",,,,,438.0,,,"Sardines, in spiced oil, cnd","Sardinas, Spanish style, de lata"
+G203,yes,yes,,"Sardinas sa tomato sauce, de lata",Canned sardines in tomato sauce,"sardinas, sardines",,,,,88.0,,,"Sardines, in tomato sce, cnd","Sardinas, sa tomato sce, de lata"
+G207,yes,yes,new,"Galunggong, daing",Dried round scad,"galunggong, gg, daing, tuyo, dried fish",,,,,199.0,,,"Scad, round, dried","Galunggong, daing"
+G222,yes,yes,new,"Tilapia, daing",Dried tilapia,"tilapia, daing, dried fish",,,,,313.0,,,"Tilapia, dried",
+G226,yes,yes,,"Tuna flakes in brine, canned",Tuna in salted water,"tuna, canned tuna, de lata",,,,,95.0,,,"Tuna flakes, in brine, cnd",
+G227,yes,yes,,"Tuna flakes in oil, canned",Tuna in vegetable oil,"tuna, canned tuna, de lata",,,,,309.0,,,"Tuna flakes, in veg oil, cnd",
+H004,yes,yes,,"Itlog, nilaga",Boiled chicken egg,"itlog, egg, boiled egg, nilagang itlog",1 piece,60,,Food Exchange Lists (2011 copy),166.0,100,,"Egg, chicken, whole, boiled","Itlog, manok, buo, nilaga"
+H011,yes,yes,,"Itlog ng pugo, nilaga",Boiled quail egg,"itlog ng pugo, quail egg, kwek kwek, itlog",1 piece,7.8,9 pieces = 70 g,Food Exchange Lists (2011 copy),150.0,12,"""kwek kwek"" also has batter","Egg, quail, boiled","Itlog, pugo, nilaga"
+H016,yes,yes,,"Balut, nilaga",Boiled fertilized duck egg,"balut, itlog",,,,,172.0,,weigh 1 piece,"Egg, duck, fertilized, boiled","Balut, nilaga"
+H020,yes,yes,,"Penoy, nilaga",Boiled unfertilized duck egg,"penoy, itlog",,,,,198.0,,weigh 1 piece,"Egg, duck, infertile, boiled","Penoy, nilaga"
+H021,yes,yes,,Itlog na maalat,Salted duck egg,"itlog na maalat, salted egg, itlog",,,,,192.0,,weigh 1 piece,"Egg, duck, whole, salted","Itlog, pato, maalat"
+J001,yes,yes,,"Keso, cheddar",Processed cheddar cheese,"keso, cheese, cheddar",1 slice,21,,"USDA, weight only",322.0,68,,"Cheese, cheddar, pasteurized, processed",
+J004,yes,yes,,Kesong puti,Native white cheese,"kesong puti, white cheese, keso",,,,,299.0,,,"Cheese, native",Kesong puti
+J008,yes,yes,,Ice cream,Sorbetes,"ice cream, sorbetes, dirty ice cream",1 cup,135,,"USDA, weight only",157.0,212,,Ice cream,Sorbetes/Street ice cream
+J010,yes,yes,new,Cultured milk drink,,"yakult, cultured milk, probiotic",1 cup,240,,Team number,71.0,170,"""yakult"" is a brand, for searching only; 1 small bottle needs its label","Milk drink, cultured",
+J014,yes,yes,,Gatas ng baka,Cow's milk,"gatas, milk, fresh milk",1 cup,240,,Team number,65.0,156,,"Milk, cow","Gatas, baka"
+J015,yes,yes,,"Gatas, evaporada",Evaporated milk,"gatas, evap, evaporated milk",,,,,148.0,,,"Milk, evaporated","Gatas, evaporada"
+J020,yes,yes,,"Gatas, pulbos, full cream",Full cream powdered milk,"gatas, powdered milk, milk",,,,,480.0,,dry powder: needs the weight of 1 tablespoon,"Milk, pwdr, full cream","Gatas, pulbos, full cream"
+J024,yes,yes,,"Gatas, recombined",Recombined milk,"gatas, milk, fresh milk",1 cup,240,,Team number,87.0,209,,"Milk, recombined","Gatas, recombined"
+J026,yes,yes,,Yogurt,Yoghurt,"yogurt, yoghurt",1 cup,245,,"USDA, weight only",83.0,203,,Yoghurt,
+K001,yes,yes,new,Butter,Mantekilya,"butter, mantekilya, mantikilya",1 tablespoon,14,,"USDA, weight only",772.0,108,,Butter,Mantekilya
+K004,yes,yes,new,Margarine,Margarina,"margarine, margarina, dairy creme, star margarine",1 tablespoon,14,,"USDA, weight only",831.0,116,,Margarine,Margarina
+K007,yes,yes,new,Mayonnaise,Mayonesa,"mayonnaise, mayo, mayonesa",1 tablespoon,13.8,,"USDA, weight only",715.0,99,,Mayonnaise,
+K008,yes,yes,,Mantika ng niyog,Coconut oil,"mantika, oil, cooking oil, langis",1 teaspoon,5,,Team number,892.0,45,,"Oil, coconut","Langis, niyog"
+M016,yes,yes,,Leche flan,Creme custard,"leche flan, flan, custard",,,,,228.0,,weigh 1 slice,Creme custard,Leche flan
+M042,yes,yes,new,"Asukal, pula",Brown sugar,"asukal, sugar, brown sugar",1 teaspoon,4.2,,"USDA, weight only",398.0,17,,"Sugar, brown","Asukal, pula"
+M046,yes,yes,new,"Asukal, puti",White sugar,"asukal, sugar, white sugar",1 teaspoon,4.2,,"USDA, weight only",400.0,17,,"Sugar, white, refined","Asukal, puti, refinado"
+N004,yes,yes,new,Banana ketchup,Banana catsup,"ketchup, catsup, banana ketchup",1 tablespoon,17,,"USDA, weight only",221.0,38,,"Catsup, banana",
+Q001,yes,yes,new,Gulaman palamig,Agar jelly in light syrup,"gulaman, sago, palamig",1 cup,240,,Team number,56.0,134,,"Ceylon moss/Agar-agar, in light syrup",Gulaman palamig
+Q004,yes,yes,new,Chocolate milk drink,Ready to drink,"chocolate drink, chocolate milk, chuckie, tsokolate",1 cup,240,,Team number,78.0,187,"""chuckie"" is a brand, for searching only","Choc-flvr drink, UHT",
+Q010,yes,yes,,Tubig ng niyog,Coconut water,"buko juice, coconut water, tubig ng buko",1 cup,240,,Team number,22.0,53,,Coconut water,"Niyog, tubig"
+Q011,yes,yes,,"3-in-1 coffee, powder",Kape with creamer and sugar,"kape, coffee, 3 in 1, 3in1",,,,,392.0,,dry powder: needs the weight of 1 sachet from a label,"Coffee, creamer & sugar (3 in 1)",
+Q012,yes,yes,new,"Instant coffee, powder","Kape, purong instant","kape, coffee, instant coffee, black coffee",,,,,329.0,,dry powder: needs the weight of 1 teaspoon,"Coffee, inst, 100% pure",
+Q032,yes,yes,,"Orange juice drink, bottled",Orange drink,"orange juice, juice drink, juice",1 cup,240,,Team number,43.0,103,,"Fruit jce drnk, orange, btl",
+Q044,yes,yes,,Calamansi juice (nectar),Kalamansi juice,"calamansi juice, kalamansi, juice",1 cup,240,,Team number,150.0,360,150 kcal per 100 g: maybe to be mixed with water; dietitian to check,"Juice, calamansi (nectar)",
+Q045,yes,yes,,Mango juice,Mangga juice,"mango juice, mangga, juice",1 cup,240,,Team number,56.0,134,,"Juice, mango",
+Q046,yes,yes,,"Orange juice, canned",Unsweetened,"orange juice, juice, dalandan",1 cup,240,,Team number,46.0,110,,"Juice, orange, unsweetn, cnd",
+Q048,yes,yes,,"Pineapple juice, canned",Pinya juice,"pineapple juice, pinya, juice",1 cup,240,,Team number,62.0,149,,"Juice, pineapple, cnd",
+Q051,yes,yes,,Lemon iced tea,Lemon tea drink,"iced tea, ice tea, lemon tea, tsaa",1 cup,240,,Team number,51.0,122,,"Lemon tea drink, ttb",
+Q052,yes,yes,new,Sago palamig,Sago in light syrup,"sago, gulaman, sagot gulaman, palamig",1 cup,240,,Team number,73.0,175,,Sago in light syrup,Sago palamig
+Q053,yes,yes,,"Softdrink, cola",Cola,"softdrink, softdrinks, coke, soda, cola, pepsi",1 cup,240,,Team number,41.0,98,"""coke"" and ""pepsi"" are brands, for searching only","Softdrink, cola",
+Q054,yes,yes,,"Softdrink, orange flavor",Orange soda,"softdrink, softdrinks, soda, royal, orange soda",1 cup,240,,Team number,46.0,110,"""royal"" is a brand, for searching only","Softdrink, orange flvr",
+Q061,yes,yes,,Buko juice na may laman,Sweetened young coconut drink,"buko juice, buko palamig",1 cup,240,,Team number,39.0,94,,Young coconut (shredded) drnk,Buko palamig
+Q062,yes,yes,,"Tsaa, walang asukal",Tea without sugar,"tsaa, tea, green tea, hot tea",1 cup,240,,Team number,1.0,2,,"Tea, prep w/ water, no sugar",
+R003,yes,yes,,Cheeseburger,Burger with cheese,"burger, cheeseburger",1 piece,165,,"USDA, weight only",250.0,412,,Cheeseburger sandwich,
+R004,yes,yes,new,"Siopao, munggo",Steamed bun with mung bean,"siopao, munggo",1 piece,100,,"USDA, weight only",279.0,279,weigh 1 piece if possible,"Steamed bun, mung bean filling","Siopao, munggo"
+R005,yes,yes,new,"Siopao, baboy",Steamed bun with pork,"siopao, baboy",1 piece,100,,"USDA, weight only",294.0,294,weigh 1 piece if possible,"Steamed bun, pork filling","Siopao, baboy"
+R008,yes,yes,,Hamburger,"Burger, regular","burger, hamburger",1 piece,145,,"USDA, weight only",265.0,384,,"Hamburger sandwich, reg",
+R009,yes,yes,new,Empanada,Meat pie,empanada,1 large piece,130,,"USDA, weight only",435.0,566,,Meat pie,Empanada
+R011,yes,yes,new,Arroz caldo,Rice porridge with chicken,"arroz caldo, aroskaldo, lugaw, manok",,,,,63.0,,,Rice gruel w/ chicken,Arroz caldo
+R012,yes,yes,new,"Champorado, may gatas",Chocolate rice porridge with milk,"champorado, tsamporado",,,,,97.0,,,Rice gruel w/ choc & milk,"Champorado, may gatas"
+R013,yes,yes,new,Goto,Rice porridge with tripe,"goto, lugaw",,,,,53.0,,,Rice gruel w/ tripe,"Lugaw, may goto"
+R014,yes,yes,,"Spaghetti with meat balls, canned",Spaghetti in tomato sauce,"spaghetti, spag, pasta",,,,,83.0,,,"Spaghetti, meat balls & tomato sce, cnd",
+R016,yes,yes,new,Buko pie,Young coconut pie,buko pie,,,,,266.0,,weigh 1 slice,Buko pie,
+R019,yes,yes,new,Halo-halo,Mixed fruits and beans with ice,"halo halo, halo-halo, haluhalo",,,,,82.0,,,"Halu-halo, w/ ice",
+R021,yes,yes,,Pizza,Pizza pie,pizza,1 medium slice,86,,"USDA, weight only",271.0,233,,Pizza pie,
+R027,yes,yes,new,"Calderetang baka, canned",Beef caldereta,"caldereta, kaldereta",,,,,284.0,,"canned, not home-cooked","Beef caldereta, cnd",
+R031,yes,yes,new,"Kare-kareng baka, canned",Beef kare-kare,"kare kare, kare-kare",,,,,64.0,,"canned, not home-cooked","Beef kare-kare, cnd",
+R050,yes,yes,new,"Adobong baboy, canned",Pork adobo,"adobo, adobong baboy, pork adobo",,,,,277.0,,"canned, not home-cooked","Pork adobo, cnd",
+R052,yes,yes,new,"Afritadang baboy, canned",Pork afritada,"afritada, apritada",,,,,123.0,,"canned, not home-cooked","Pork afritada, cnd","Apritadang baboy, de lata"
+R053,yes,yes,new,"Dinuguang baboy, canned",Pork blood stew,dinuguan,,,,,155.0,,"canned, not home-cooked","Pork blood stew, cnd","Dinuguan baboy, de lata"
+R077,yes,yes,new,Ginisang munggo na may hipon,Mung bean soup with shrimp,"munggo, monggo, ginisang munggo",,,,,50.0,,,"Soup, mungbean w/ shrimp, ckd",
+R093,yes,yes,,Carbonara,Pasta in creamy sauce,"carbonara, pasta",,,,,148.0,,,"Carbonara, prep, w/ MLP",
+R099,yes,yes,new,Chopsuey,Mixed vegetables with yacon,"chopsuey, chop suey, gulay",,,,,70.0,,FNRI recipe has yacon in it,"Chopsuey, prep, w/ yacon",Yacon chopsuey
+R102,yes,yes,new,"Itlog, scrambled",Scrambled egg,"itlog, egg, scrambled egg, binating itlog",,,,,207.0,,"FNRI recipe has ""MLP"" (unclear) in it","Scrambled egg, prep, w/ MLP",
+R108,yes,yes,new,"Siomai, baboy",Pork dumpling,"siomai, shumai, dumpling, baboy",1 piece,25,4 pieces = 100 g,"USDA, weight only",298.0,74,weigh 1 piece if possible,"Pork ball, wrapped",Pork wonton/Pork siomai
+A035,yes,,,Biscocho,"Bread, toasted, with margarine-sugar topping",,,,,,412.0,,,"Bread, toasted, w/ margarine-sugar topping",Biscocho
+A046,yes,,,"Ensaymada, may munggo","Bread, sweet roll with mung bean filling",,,,,,307.0,,,"Bread, sweet roll w/ mung bean filling","Ensaymada, may munggo"
+A066,yes,,,"Chips, cheese flavor",,,,,,,489.0,,,"Chips, cheese flvr",
+A067,yes,,,"Chips, corn, barbecue flavor",,,,,,,535.0,,,"Chips, corn, bbq flvr",
+A068,yes,,,"Chips, corn, nacho cheese flavor",,,,,,,528.0,,,"Chips, corn, nacho cheese flvr",
+A069,yes,,,"Chips, corn, natural flavor",,,,,,,527.0,,,"Chips, corn, natural flvr",
+A070,yes,,,"Chips, corn-potato based, cheese flavor",,,,,,,540.0,,,"Chips, corn-potato based, cheese flvr",
+A071,yes,,,"Chips, corn, taco & barbecue flavor",,,,,,,527.0,,,"Chips, corn, taco & bbq flvr",
+A072,yes,,,"Chips, corn, taco flavor",,,,,,,515.0,,,"Chips, corn, taco flvr",
+A076,yes,,,"Chips, prawn crackers, flavored",,,,,,,543.0,,,"Chips, prawn crackers, flvrd",
+A080,yes,,,"Chips, sticks, onion flavor",,,,,,,514.0,,,"Chips, sticks, onion flvr",
+A081,yes,,,"Chips, tortilla, barbecue flavor",,,,,,,489.0,,,"Chips, tortilla, bbq flvr",
+A082,yes,,,"Chips, tortilla, nacho cheese flavor",,,,,,,496.0,,,"Chips, tortilla, nacho cheese flvr",
+A099,yes,,,"Biskwit, may palaman na tsokolate","Cookies, sandwich type, chocolate-filled",,,,,,515.0,,,"Cookies, sandwich type, choc-filled","Biskwit, may palaman na tsokolate"
+A101,yes,,,"Cookies, vanilla wafer, chocolate-coated",,,,,,,510.0,,,"Cookies, vanilla wafer, choc-coated",
+A105,yes,,,"Maja blanca, may niyog","Corn pudding, with grated coconut topping",,,,,,187.0,,,"Corn pudding, w/ grtd coconut topping","Maja blanca, may niyog"
+A107,yes,,,"Maja, mais, may niyog","Corn pudding, maja, yellow with grated coconut topping",,,,,,151.0,,,"Corn pudding, maja, yellow w/ grtd coconut topping","Maja, mais, may niyog"
+A109,yes,,,"Mais butil, de lata","Corn, whole kernel, canned",,,,,,70.0,,,"Corn, whole kernel, cnd","Mais butil, de lata"
+A112,yes,,,"Cracker, graham, honey-flavor",,,,,,,423.0,,,"Cracker, graham, honey-flvr",
+A117,yes,,,"Curls, barbecue flavor",,,,,,,455.0,,,"Curls, bbq flvr",
+A119,yes,,,"Curls, cheese flavor",,,,,,,447.0,,,"Curls, cheese flvr",
+A121,yes,,,"Curls, prawn flavor",,,,,,,483.0,,,"Curls, prawn flvr",
+A122,yes,,,"Curls, shrimp flavor",,,,,,,419.0,,,"Curls, shrimp flvr",
+A142,yes,,,"Mami, instant, may pampalasa","Noodles, wheat, instant, with flavor",,,,,,433.0,,,"Noodles, wheat, inst, w/ flvr","Mami, inst, may pampalasa"
+A143,yes,,,"Mami, instant, may pampalasa, fortified","Noodles, wheat, instant, with flavor, fortified",,,,,,465.0,,,"Noodles, wheat, inst, w/ flvr, fortified","Mami, inst, may pampalasa,fortified"
+A155,yes,,,"Popcorn and peanuts, sweetened",,,,,,,447.0,,,"Popcorn and peanuts, sweetn",
+A157,yes,,,"Popcorn, sweetened",,,,,,,443.0,,,"Popcorn, sweetn",
+A158,yes,,,"Pretzel, chocolate-coated",,,,,,,475.0,,,"Pretzel, choc-coated",
+A159,yes,,,"Pretzel, sweetened",,,,,,,442.0,,,"Pretzel, sweetn",
+A163,yes,,,"Puffs, barbecue flavor",,,,,,,445.0,,,"Puffs, bbq flvr",
+A164,yes,,,"Puffs, cheese flavor",,,,,,,503.0,,,"Puffs, cheese flvr",
+A165,yes,,,"Puffs, chicken flavor",,,,,,,449.0,,,"Puffs, chicken flvr",
+A169,yes,,,"Biko/Sinukmani, may niyog","Rice cake (glutinous), biko, with grated coconut topping",,,,,,246.0,,,"Rice cake (glutinous), biko, w/ grtd coconut topping","Biko/Sinukmani, may niyog"
+A170,yes,,,"Biko, may pirurutong","Rice cake (glutinous), biko, with purple rice",,,,,,227.0,,,"Rice cake (glutinous), biko, w/ purple rice","Biko, may pirurutong"
+A172,yes,,,"Tikoy, may mani","Rice cake (glutinous), Chinese, tikoy, with peanut",,,,,,247.0,,,"Rice cake (glutinous), Chinese, tikoy, w/ peanut","Tikoy, may mani"
+A174,yes,,,"Bibingkang galapong, may keso at niyog","Rice cake, bibingka, with cheese & coconut topping",,,,,,223.0,,,"Rice cake, bibingka, w/ cheese & coconut topping","Bibingkang galapong, may keso at  niyog"
+A178,yes,,,"Puto puti, may niyog","Rice cake, puto, white, with grated coconut topping",,,,,,209.0,,,"Rice cake, puto, white, w/ grtd coconut topping","Puto puti, may niyog"
+A180,yes,,,"Cuchinta/Kutsinta, may niyog","Rice cake, cuchinta, with grated coconut topping",,,,,,165.0,,,"Rice cake, cuchinta, w/ grtd coconut topping","Cuchinta/Kutsinta, may niyog"
+A182,yes,,,Tamales,,,,,,,101.0,,,"Rice flour prep, tamales",Tamales
+A184,yes,,,"Butse/Buchi, munggo","Glutinous rice, butse, with mung bean filling",,,,,,329.0,,,"Rice prep (glutinous), butse, w/ mung bean filling","Butse/Buchi, munggo"
+A185,yes,,,"Butse/Buchi, kamote","Glutinous rice, butse, with sweet potato filling",,,,,,310.0,,,"Rice prep (glutinous), butse, w/ sweet potato filling","Butse/Buchi, kamote"
+A186,yes,,,"Kalamay, may latik","Glutinous rice, kalamay, with coconut curd topping",,,,,,208.0,,,"Rice prep (glutinous), kalamay, w/ coconut curd topping","Kalamay, may latik"
+A187,yes,,,"Kalamay, ube","Glutinous rice, kalamay, with yam",,,,,,178.0,,,"Rice prep (glutinous), kalamay, w/ yam","Kalamay, ube"
+A188,yes,,,Palitaw,"Glutinous rice, palitaw",,,,,,206.0,,,"Rice prep (glutinous), palitaw",Palitaw
+A193,yes,,,"Suman maruwekos, may niyog","Glutinous rice, suman, with grated coconut topping",,,,,,211.0,,,"Rice prep (glutinous), suman, w/ grtd coconut topping","Suman maruwekos, may niyog"
+A194,yes,,,Tupig,"Glutinous rice, tupig",,,,,,300.0,,,"Rice prep (glutinous), tupig",Tupig
+A195,yes,,,Espasol,,,,,,,312.0,,,"Rice prep, espasol",Espasol
+A196,yes,,,"Am, malabnaw","Rice water, cooked, thin",,,,,,17.0,,,"Rice water, ckd, thin","Am, malabnaw"
+A198,yes,,,Puto seko,"Rice bread, toasted, puto seko",,,,,,388.0,,,"Rice-bread prep, toasted, puto seko",Puto seko
+A199,yes,,,"Puto seko, may niyog","Rice bread, toasted, puto seko, with grated coconut",,,,,,402.0,,,"Rice-bread prep, toasted, puto seko, w/ grtd coconut","Puto seko, may niyog"
+B030,yes,,,"Kamoteng kahoy, linupak","Cassava, mashed, with sugar & margarine",,,,,,183.0,,,"Cassava, mashed, w/ sugar & marg","Kamoteng kahoy, linupak"
+B041,yes,,,"Ubi, maja, may niyog","Yam, purple, pudding, with grated coconut topping",,,,,,191.0,,,"Yam, purple, pudding,w/ grtd coconut topping","Ubi, maja, may niyog"
+C034,yes,,,"Mani, may balat",Peanut with shell,,,,,,401.0,,,Peanut w/ shell,"Mani, may balat"
+C035,yes,,,"Mani, may balat, nilaga","Peanut with shell, boiled",,,,,,315.0,,,"Peanut w/ shell, boiled","Mani, may balat, nilaga"
+C037,yes,,,"Mani, walang balok",Peanut without skin,,,,,,617.0,,,Peanut w/o skin,"Mani, walang balok"
+C038,yes,,,"Mani, walang balok, binusa","Peanut without skin, roasted",,,,,,629.0,,,"Peanut w/o skin, roasted","Mani, walang balok, binusa"
+C051,yes,,,"Garbansos, de lata","Chickpea, canned",,,,,,132.0,,,"Chickpea, cnd","Garbansos, de lata"
+C052,yes,,,"Coconut chip, toasted, sweetened",,,,,,,580.0,,,"Coconut chip, toasted, sweetn",
+C055,yes,,,"Gisantes, de lata","Green pea, in brine, canned",,,,,,118.0,,,"Green pea, in brine, cnd","Gisantes, de lata"
+C059,yes,,,"Peanut butter, chocolate flavor",,,,,,,631.0,,,"Peanut butter, choc flvr",
+C068,yes,,,"Utaw, dilaw, de lata","Soybean seed, yellow, canned, drained",,,,,,138.0,,,"Soybean seed, yellow, cnd, drnd","Utaw, dilaw, de lata"
+D007,yes,,,"Spanish joint-fir leaves, boiled","Bago leaves, boiled",,,,,,42.0,,,"Bago lvs, boiled","Spanish joint-fir lvs, boiled"
+D021,yes,,,"Ampalaya dahon, nilaga","Bitter melon/gourd leaves, boiled",,,,,,50.0,,,"Bitter melon/gourd lvs, boiled","Ampalaya dahon, nilaga"
+D028,yes,,,"Upo dahon, nilaga","Bottle gourd leaves, boiled",,,,,,22.0,,,"Bottle gourd lvs, boiled","Upo dahon, nilaga"
+D042,yes,,,"Kasuy talbos, nilaga","Cashew, young leaves, boiled",,,,,,57.0,,,"Cashew, young lvs, boiled","Kasuy talbos, nilaga"
+D044,yes,,,"Kamoteng kahoy/Balinghoy dahon, nilaga","Cassava leaves, boiled",,,,,,43.0,,,"Cassava lvs, boiled","Kamoteng kahoy/Balinghoy dahon, nilaga"
+D047,yes,,,Baguio celery dahon at tangkay,Celery leaves & petioles,,,,,,25.0,,,Celery lvs & petioles,Baguio celery dahon at tangkay
+D048,yes,,,Kinchay dahon at tangkay/Leaf celery,"Celery, Chinese, leaves & petioles",,,,,,37.0,,,"Celery, Chinese, lvs & petioles",Kinchay dahon at tangkay/Leaf celery
+D049,yes,,,"Kinchay dahon at tangkay, nilaga/Leaf celery, boiled","Celery, Chinese, leaves & petioles, boiled",,,,,,27.0,,,"Celery, Chinese, lvs & petioles, boiled","Kinchay dahon at tangkay, nilaga/Leaf celery, boiled"
+D053,yes,,,"Sayote dahon, nilaga/Vegetable pear leaves, boiled","Chayote leaves, boiled",,,,,,21.0,,,"Chayote lvs, boiled","Sayote dahon, nilaga/Vegetable pear lvs, boiled"
+D060,yes,,,Cilantro/Wansoy dahon,Coriander leaves,,,,,,37.0,,,Coriander lvs,Cilantro/Wansoy dahon
+D062,yes,,,"Paayap dahon, nilaga","Cowpea leaves, boiled",,,,,,30.0,,,"Cowpea lvs, boiled","Paayap dahon, nilaga"
+D072,yes,,,"Baino dahon, nilaga","East Indian lotus leaves, boiled",,,,,,28.0,,,"East Indian lotus lvs, boiled","Baino dahon, nilaga"
+D075,yes,,,Eskarola dahon,Endive leaves,,,,,,29.0,,,Endive lvs,Eskarola dahon
+D080,yes,,,"Alagaw dahon, nilaga","Fragrant premna leaves, boiled",,,,,,53.0,,,"Fragrant premna lvs, boiled","Alagaw dahon, nilaga"
+D086,yes,,,"Bawang dahon, nilaga","Garlic leaves, boiled",,,,,,45.0,,,"Garlic lvs, boiled","Bawang dahon, nilaga"
+D087,yes,,,Bawang dahon at ulo,Garlic leaves & bulb,,,,,,79.0,,,Garlic lvs & bulb,Bawang dahon at ulo
+D093,yes,,,"Alokon dahon, nilaga","Himbaba-o leaves, boiled",,,,,,49.0,,,"Himbaba-o lvs, boiled","Alokon dahon, nilaga"
+D097,yes,,,"Malunggay dahon, unano, nilaga","Horseradish tree leaves, dwarf, boiled",,,,,,48.0,,,"Horseradish tree lvs, dwarf, boiled","Malunggay dahon, unano, nilaga"
+D099,yes,,,"Malunggay dahon, Hapon, nilaga","Horseradish tree leaves, Japanese, boiled",,,,,,42.0,,,"Horseradish tree lvs, Japanese, boiled","Malunggay dahon, Hapon, nilaga"
+D108,yes,,,"Saluyot/Pasaw dahon, nilaga","Jute leaves, boiled",,,,,,44.0,,,"Jute lvs, boiled","Saluyot/Pasaw dahon, nilaga"
+D112,yes,,,"Sunset muskmallow leaves, boiled","Lagikway leaves, boiled",,,,,,30.0,,,"Lagikway lvs, boiled","Sunset muskmallow lvs, boiled"
+D114,yes,,,"Kutsay dahon, nilaga/Chinese chives leaves, boiled","Chinese leek leaves, boiled",,,,,,19.0,,,"Chinese leek lvs, boiled","Kutsay dahon, nilaga/Chinese chives lvs, boiled"
+D117,yes,,,"Koles maluko talbos, nilaga","Lettuce tree, young leaves, boiled",,,,,,26.0,,,"Lettuce tree, young lvs, boiled","Koles maluko talbos, nilaga"
+D122,yes,,,"Alugbati dahon, nilaga","Malabar nightshade leaves, boiled",,,,,,21.0,,,"Malabar nightshade lvs, boiled","Alugbati dahon, nilaga"
+D125,yes,,,"Mangga talbos, nilaga","Mango, young leaves, boiled",,,,,,50.0,,,"Mango, young lvs, boiled","Mangga talbos, nilaga"
+D135,yes,,,"Mustasa dahon, nilaga","Mustard leaves, boiled",,,,,,21.0,,,"Mustard lvs, boiled","Mustasa dahon, nilaga"
+D138,yes,,,"Ispinaka dahon, nilaga","New Zealand spinach leaves, boiled",,,,,,28.0,,,"New Zealand spinach lvs, boiled","Ispinaka dahon, nilaga"
+D145,yes,,,"Sibuyas, Tagalog, dahon","Onion, garden shallot leaves",,,,,,37.0,,,"Onion, garden shallot lvs","Sibuyas, Tagalog, dahon"
+D146,yes,,,"Sibuyas, Tagalog, dahon, nilaga","Onion, garden shallot leaves, boiled",,,,,,27.0,,,"Onion, garden shallot lvs, boiled","Sibuyas, Tagalog, dahon, nilaga"
+D150,yes,,,"Fiddlehead fern leaves, boiled","Pako fern leaves, boiled",,,,,,33.0,,,"Pako fern lvs, boiled","Fiddlehead fern lvs, boiled"
+D152,yes,,,"Philippine fig, young leaves, boiled/Lubi-lubi talbos, nilaga","Palm-like fig, young leaves, boiled",,,,,,19.0,,,"Palm-like fig, young lvs, boiled","Philippine fig, young lvs, boiled/Lubi-lubi talbos, nilaga"
+D156,yes,,,"Papaya, young leaves, boiled",,,,,,,67.0,,,"Papaya, young lvs, boiled",
+D159,yes,,,Parsley leaves,,,,,,,58.0,,,Parsley lvs,
+D166,yes,,,"Sili, labuyo, dahon, nilaga","Pepper, chili leaves, boiled",,,,,,52.0,,,"Pepper, chili lvs, boiled","Sili, labuyo, dahon, nilaga"
+D174,yes,,,"Talinum dahon, nilaga/Ceylon spinach leaves, boiled","Philippine spinach leaves, boiled",,,,,,23.0,,,"Philippine spinach lvs, boiled","Talinum dahon, nilaga/Ceylon spinach lvs, boiled"
+D181,yes,,,"Olasiman dahon, nilaga","Purslane leaves, boiled",,,,,,26.0,,,"Purslane lvs, boiled","Olasiman dahon, nilaga"
+D190,yes,,,Dampalit dahon,Sea purslane leaves,,,,,,25.0,,,Sea purslane lvs,Dampalit dahon
+D191,yes,,,"Dampalit dahon, nilaga","Sea purslane leaves, boiled",,,,,,36.0,,,"Sea purslane lvs, boiled","Dampalit dahon, nilaga"
+D202,yes,,,"Katuray dahon, nilaga","Sesbania leaves, boiled",,,,,,51.0,,,"Sesbania lvs, boiled","Katuray dahon, nilaga"
+D204,yes,,,"Kulitis dahon, nilaga","Slender/Spineless amaranth leaves, boiled",,,,,,34.0,,,"Slender/Spineless amaranth lvs, boiled","Kulitis dahon, nilaga"
+D216,yes,,,"Siniguelas talbos, nilaga","Spanish plum, young leaves, boiled",,,,,,39.0,,,"Spanish plum, young lvs, boiled","Siniguelas talbos, nilaga"
+D218,yes,,,"Uray dahon, nilaga","Spiny pigweed/Thorny amaranth leaves, boiled",,,,,,37.0,,,"Spiny pigweed/Thorny amaranth lvs, boiled","Uray dahon, nilaga"
+D222,yes,,,"Patola dahon, nilaga","Sponge gourd leaves, boiled",,,,,,14.0,,,"Sponge gourd lvs, boiled","Patola dahon, nilaga"
+D228,yes,,,"Kalabasa dahon, nilaga","Squash leaves, boiled",,,,,,27.0,,,"Squash lvs, boiled","Kalabasa dahon, nilaga"
+D231,yes,,,"Sitaw talbos, nilaga","String/Yard long bean leaves, boiled",,,,,,27.0,,,"String/Yard long bean lvs, boiled","Sitaw talbos, nilaga"
+D245,yes,,,"Kamote dahon, nilaga","Sweet potato leaves, boiled",,,,,,29.0,,,"Sweet potato lvs, boiled","Kamote dahon, nilaga"
+D247,yes,,,"Kamote dahon, murado, nilaga","Sweet potato leaves, purple, boiled",,,,,,24.0,,,"Sweet potato lvs, purple, boiled","Kamote dahon, murado, nilaga"
+D250,yes,,,"Sampalok dahon, nilaga","Tamarind leaves, boiled",,,,,,54.0,,,"Tamarind lvs, boiled","Sampalok dahon, nilaga"
+D252,yes,,,"Tamling dahon, nilaga","Ivy gourd leaves, boiled",,,,,,49.0,,,"Ivy gourd lvs, boiled","Tamling dahon, nilaga"
+D254,yes,,,"Gabi dahon, nilaga","Taro leaves, boiled",,,,,,48.0,,,"Taro lvs, boiled","Gabi dahon, nilaga"
+D274,yes,,,"Asparagus, canned",,,,,,,30.0,,,"Asparagus, cnd",
+D275,yes,,,"Labong, de lata","Bamboo shoot, canned",,,,,,18.0,,,"Bamboo shoot, cnd","Labong, de lata"
+D278,yes,,,"Pipino, inasnan, de lata","Cucumber, salted, canned",,,,,,37.0,,,"Cucumber, salted, cnd","Pipino, inasnan, de lata"
+D279,yes,,,"Kabuti, de lata","Mushroom, canned",,,,,,23.0,,,"Mushroom, cnd","Kabuti, de lata"
+D281,yes,,,"Mustasa dahon, buro","Mustard leaves, pickled",,,,,,16.0,,,"Mustard lvs, pickled","Mustasa dahon, buro"
+D282,yes,,,"Mustasa dahon, inasnan","Mustard leaves, salted",,,,,,28.0,,,"Mustard lvs, salted","Mustasa dahon, inasnan"
+D290,yes,,,"Pimiento, canned",,,,,,,20.0,,,"Pimiento, cnd",
+D292,yes,,,"Labanos, inasnan, de lata","Radish, salted, canned",,,,,,46.0,,,"Radish, salted, cnd","Labanos, inasnan, de lata"
+E097,yes,,,"Banana chips, sweetened",,,,,,,568.0,,,"Banana chips, sweetn",
+E098,yes,,,"Banana cracker, sweetened",,,,,,,509.0,,,"Banana cracker, sweetn",
+E100,yes,,,"Linupak, saging saba","Banana, saba, mashed, with sugar & margarine",,,,,,204.0,,,"Banana, saba, mashed, w/ sugar & marg","Linupak, saging saba"
+E104,yes,,,"Cherry, in syrup, drained",,,,,,,106.0,,,"Cherry, in syrup, drnd",
+E107,yes,,,"Fruit cocktail, tropical, in syrup, canned",,,,,,,103.0,,,"Fruit cocktail, tropical, in syrup, cnd",
+E110,yes,,,"Milokoton, hiniwa, may arnibal, nakalata","Peach, in heavy syrup, canned",,,,,,73.0,,,"Peach, in heavy syrup, cnd","Milokoton, hiniwa, may arnibal, nakalata"
+E113,yes,,,"Pineapple, crushed, canned",,,,,,,87.0,,,"Pineapple, crushed, cnd",
+E114,yes,,,"Pineapple, slice, canned",,,,,,,119.0,,,"Pineapple, slice, cnd",
+F002,yes,,,"Baka dugo, barbecue (""rambo"")","Beef blood, barbecue",,,,,,93.0,,,"Beef blood, bbq","Baka dugo, bbq/""rambo"""
+F004,yes,,,"Baka utak, nilaga","Beef brain, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,155.0,140,,"Beef brain, boiled","Baka utak, nilaga"
+F007,yes,,,"Baka paypay, laman, nilaga","Beef chuck, lean, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,109.0,98,,"Beef chuck, lean, boiled","Baka paypay, laman, nilaga"
+F024,yes,,,"Baka librilyo, nilaga","Beef omasum, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,93.0,84,,"Beef omasum, boiled","Baka librilyo, nilaga"
+F028,yes,,,"Baka mansanilya, nilaga","Beef reticulum, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,167.0,150,,"Beef reticulum, boiled","Baka mansanilya, nilaga"
+F031,yes,,,"Baka pierna corta at pierna larga, nilaga","Beef round, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,106.0,95,,"Beef round, boiled","Baka pierna corta at pierna larga, nilaga"
+F032,yes,,,"Baka pierna corta at pierna larga, inihaw","Beef round, broiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,132.0,119,,"Beef round, broiled","Baka pierna corta at pierna larga, inihaw"
+F033,yes,,,"Baka pierna corta at pierna larga, prito","Beef round, fried",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,140.0,126,,"Beef round, fried","Baka pierna corta at pierna larga, prito"
+F043,yes,,,"Baka lapay, nilaga","Beef spleen, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,85.0,76,,"Beef spleen, boiled","Baka lapay, nilaga"
+F048,yes,,,"Baka dila, nilaga","Beef tongue, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,227.0,204,,"Beef tongue, boiled","Baka dila, nilaga"
+F050,yes,,,"Baka goto, nilaga","Beef tripe, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,94.0,85,,"Beef tripe, boiled","Baka goto, nilaga"
+F060,yes,,,"Kalabaw laman, nilaga","Carabeef lean meat, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,100.0,90,,"Carabeef lean meat, boiled","Kalabaw laman, nilaga"
+F072,yes,,,"Kalabaw laman, may taba, nilaga","Carabeef with fat, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,147.0,132,,"Carabeef w/ fat, boiled","Kalabaw laman, may taba, nilaga"
+F095,yes,,,"Manok paa, barbecue (""adidas"")","Chicken feet, barbecue",,,,,,229.0,,,"Chicken feet, bbq","Manok paa, bbq/""adidas"""
+F098,yes,,,"Manok ulo, barbecue (""helmet"")","Chicken head, barbecue",,,,,,220.0,,,"Chicken head, bbq","Manok ulo, bbq/""helmet"""
+F154,yes,,,"Baboy paypay, nilaga","Pork Boston butt, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,346.0,311,,"Pork Boston butt, boiled","Baboy paypay, nilaga"
+F155,yes,,,"Baboy paypay, inihaw","Pork Boston butt, broiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,203.0,183,,"Pork Boston butt, broiled","Baboy paypay, inihaw"
+F156,yes,,,"Baboy paypay, prito","Pork Boston butt, fried",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,239.0,215,,"Pork Boston butt, fried","Baboy paypay, prito"
+F158,yes,,,"Baboy paypay, laman, nilaga","Pork Boston butt, lean, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,212.0,191,,"Pork Boston butt, lean, boiled","Baboy paypay, laman, nilaga"
+F164,yes,,,"Baboy tenga, barbecue","Pork ear, barbecue",,,,,,350.0,,,"Pork ear, bbq","Baboy tenga, bbq/"
+F172,yes,,,"Baboy bato, nilaga","Pork kidney, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,106.0,95,,"Pork kidney, boiled","Baboy bato, nilaga"
+F176,yes,,,"Baboy atay, inihaw","Pork liver, broiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,180.0,162,,"Pork liver, broiled","Baboy atay, inihaw"
+F184,yes,,,"Baboy lapay, nilaga","Pork spleen, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,94.0,85,,"Pork spleen, boiled","Baboy lapay, nilaga"
+F214,yes,,,"Beef chunk, canned",,,,,,,252.0,,,"Beef chunk, cnd",
+F229,yes,,,"Ham, chopped, canned",,,,,,,220.0,,,"Ham, chopped, cnd",
+F233,yes,,,"Liver pate, canned",,,,,,,232.0,,,"Liver pate, cnd",
+F247,yes,,,"Potted meat spread, with cereal, canned",,,,,,,186.0,,,"Potted meat spread, w/ cereal, cnd",
+F264,yes,,,Betamax,"Chicken blood, barbecue",,,,,,91.0,,,"Chicken blood, bbq",Betamax
+F268,yes,,,"Baboy likod, laman, litson","Pork back, seasoned, roasted, skin and visible fat removed",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,177.0,159,,"Pork back, seasoned, roasted, skin and visible fat removed","Baboy likod, laman, litson"
+F270,yes,,,"Baboy liempo, litson, walang balat at taba","Pork belly, seasoned, roasted, skin and visible fat removed",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,299.0,269,,"Pork belly, seasoned, roasted, skin and visible fat removed","Baboy liempo, litson, walang balat at taba"
+G020,yes,,,"Tulya, nilaga","Clam, freshwater, tulya, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,105.0,94,,"Clam, freshwater, tulya, boiled","Tulya, nilaga"
+G022,yes,,,"Halaan, nilaga","Clam, halaan, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,74.0,67,,"Clam, halaan, boiled","Halaan, nilaga"
+G024,yes,,,"Imbao, nilaga","Clam, imbao, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,47.0,42,,"Clam, imbao, boiled","Imbao, nilaga"
+G041,yes,,,"Alimango laman, nilaga","Crab, mud/mangrove, without fat, boiled",,1 serving (3 matchboxes),90,1 matchbox = 30 g,Team number,88.0,79,,"Crab, mud/mangrove, w/o fat, boiled","Alimango laman, nilaga"
+G157,yes,,,"Alimango laman, de lata","Crab, mud/mangrove, meat, canned",,,,,,102.0,,,"Crab, mud/mangrove, meat, cnd","Alimango laman, de lata"
+G174,yes,,,"Bakutut, sa tomato sauce, de lata","Mackerel scad, in tomato sauce, canned",,,,,,147.0,,,"Mackerel scad, in tomato sce, cnd","Bakutut, sa tomato sce, de lata"
+G179,yes,,,"Alumahan, sa tomato sauce","Mackerel, Indian, in tomato sauce",,,,,,105.0,,,"Mackerel, Indian, in tomato sce","Alumahan, sa tomato sce"
+G181,yes,,,"Bangus, salmon style, de lata","Milkfish, in natural oil, canned",,,,,,108.0,,,"Milkfish, in natural oil, cnd","Bangus, salmon style, de lata"
+G182,yes,,,"Bangus, Spanish style, de lata","Milkfish, in spiced oil, canned",,,,,,295.0,,,"Milkfish, in spiced oil, cnd","Bangus, Spanish style, de lata"
+G193,yes,,,"Salmon, sa mantika, de lata","Runner, rainbow, in oil, canned",,,,,,192.0,,,"Runner, rainbow, in oil, cnd","Salmon, sa mantika, de lata"
+G204,yes,,,"Sardinas, tinapa, de lata","Sardines, smoked, canned",,,,,,157.0,,,"Sardines, smoked, cnd","Sardinas, tinapa, de lata"
+G223,yes,,,"Tuna adobo, canned",,,,,,,140.0,,,"Tuna adobo, cnd",
+G224,yes,,,"Tuna fillet, in soya oil, canned",,,,,,,309.0,,,"Tuna fillet, in soya oil, cnd",
+G225,yes,,,"Tuna fillet, in vegetable oil, canned",,,,,,,258.0,,,"Tuna fillet, in veg oil, cnd",
+G228,yes,,,"Tuna mechado, canned",,,,,,,121.0,,,"Tuna mechado, cnd",
+G229,yes,,,"Tuna sardines, in oil, canned",,,,,,,183.0,,,"Tuna sardines, in oil, cnd",
+G230,yes,,,"Tuna spread, canned",,,,,,,331.0,,,"Tuna spread, cnd",
+J009,yes,,,"Sorbetes, lasang strawberry","Ice cream, strawberry flavor",,,,,,183.0,,,"Ice cream, strawberry flvr","Sorbetes, lasang strawberry"
+J011,yes,,,"Milk drink, reconstituted, strawberry, long-life",,,1 cup,240,,Team number,66.0,158,,"Milk drink, recon, strawberry, UHT",
+J012,yes,,,"Gatas, buttermilk","Milk, buttermilk",,1 cup,240,,Team number,43.0,103,,"Milk, buttermilk","Gatas, buttermilk"
+J013,yes,,,"Gatas, kalabaw","Milk, carabao",,1 cup,240,,Team number,124.0,298,,"Milk, carabao","Gatas, kalabaw"
+J017,yes,,,"Gatas, kambing","Milk, goat",,1 cup,240,,Team number,73.0,175,,"Milk, goat","Gatas, kambing"
+J019,yes,,,"Gatas, pulbos, filled, instant","Milk, powder, filled, instant",,,,,,508.0,,,"Milk, pwdr, filled, inst","Gatas, pulbos, filled, inst"
+J021,yes,,,"Gatas, pulbos, infant formula","Milk, powder, infant formula",,,,,,389.0,,,"Milk, pwdr, infant formula","Gatas, pulbos, infant  formula"
+J022,yes,,,"Gatas, pulbos, non-fat, instant","Milk, powder, non-fat, instant",,,,,,361.0,,,"Milk, pwdr, non-fat, inst","Gatas, pulbos, non-fat, inst"
+J023,yes,,,"Gatas, pulbos, skim","Milk, powder, skim",,,,,,362.0,,,"Milk, pwdr, skim","Gatas, pulbos, skim"
+J025,yes,,,"Gatas, kondensada, filled","Milk, sweetened, condensed, filled",,,,,,334.0,,,"Milk, sweetn, cond, filled","Gatas, kondensada, filled"
+M006,yes,,,"Candy, milk chocolate",,,,,,,518.0,,,"Candy, milk choc",
+M010,yes,,,"Gulaman, may lasang prutas","Carageenan gel, assorted fruit-flavor",,,,,,121.0,,,"Carageenan gel, assorted fruit-flvr","Gulaman, may lasang prutas"
+M015,yes,,,Bukayo,"Coconut meat, grated, sweetened",,,,,,399.0,,,"Coconut meat, grated, sweetn",Bukayo
+M024,yes,,,"Jam, jackfruit & pineapple, canned",,,,,,,198.0,,,"Jam, jackfruit & pineapple, cnd",
+M025,yes,,,"Jam, mango, canned",,,,,,,287.0,,,"Jam, mango, cnd",
+M034,yes,,,"Milk chocolate bar, orange crunch",,,,,,,535.0,,,"Milk choc bar, orange crunch",
+M035,yes,,,"Nata de coco, sweetened",,,,,,,146.0,,,"Nata de coco, sweetn",
+M036,yes,,,"Nata de piña, sweetened",,,,,,,181.0,,,"Nata de piña, sweetn",
+M038,yes,,,Peanut brittle with sesame seed,,,,,,,522.0,,,Peanut brittle w/ sesame seed,
+M039,yes,,,"Mani, binalot sa tsokolate gatas","Peanut, milk chocolate-coated",,,,,,506.0,,,"Peanut, milk choc-coated","Mani, binalot sa tsokolate gatas"
+M041,yes,,,"Popsicle, chocolate flavor",,,,,,,83.0,,,"Popsicle, choc flvr",
+M045,yes,,,"Asukal, pulbos/Confectioner's sugar","Sugar, powder",,,,,,400.0,,,"Sugar, pwdr","Asukal, pulbos/Confectioner's sugar"
+N015,yes,,,"Tanglad dahon, nilaga","Lemon grass leaves, boiled",,,,,,57.0,,,"Lemon grass lvs, boiled","Tanglad dahon, nilaga"
+P001,yes,,,Serbesa,"Beer, lager type",,1 cup,240,,Team number,16.0,38,alcohol itself may not be counted in the kcal; dietitian to check,"Beer, lager type",Serbesa
+P002,yes,,,Tuba,"Palm sap, fermented",,1 cup,240,,Team number,35.0,84,alcohol itself may not be counted in the kcal; dietitian to check,"Palm sap, fermented",Tuba
+P003,yes,,,Rum,,,1 cup,240,,Team number,1.0,2,alcohol itself may not be counted in the kcal; dietitian to check,Rum,
+P004,yes,,,Basi,"Sugarcane, fermented",,1 cup,240,,Team number,21.0,50,alcohol itself may not be counted in the kcal; dietitian to check,"Sugarcane, fermented",Basi
+P005,yes,,,"Alak, Tsina","Wine, Chinese",,1 cup,240,,Team number,30.0,72,alcohol itself may not be counted in the kcal; dietitian to check,"Wine, Chinese","Alak, Tsina"
+Q002,yes,,,Chocolate-flavored drink,,,1 cup,240,,Team number,80.0,192,,"Choc-flvr drink, prep",
+Q003,yes,,,"Chocolate-flavored drink, powder",,,,,,,394.0,,,"Choc-flvr drink, pwdr",
+Q005,yes,,,"Chocolate-flavored energy drink, granules, fortified",,,,,,,406.0,,,"Choc-flvr energy drnk, granules, fortified",
+Q006,yes,,,"Chocolate-flavored energy drink, powder, fortified",,,,,,,432.0,,,"Choc-flvr energy drnk, pwdr, fortified",
+Q007,yes,,,"Chocolate-flavored food milk, powder",,,,,,,398.0,,,"Choc-flvr food milk, pwdr",
+Q008,yes,,,"Kakaw, pulbos, imported","Cocoa, powder, imported",,,,,,474.0,,,"Cocoa, pwdr, imported","Kakaw, pulbos, imported"
+Q009,yes,,,"Kakaw, pulbos, lokal","Cocoa, powder, local",,,,,,465.0,,,"Cocoa, pwdr, local","Kakaw, pulbos, lokal"
+Q014,yes,,,"Coffee, soybean, with seed coat",,,,,,,442.0,,,"Coffee, soybean, w/ seed coat",
+Q015,yes,,,"Coffee, soybean, without seed coat",,,,,,,492.0,,,"Coffee, soybean, w/o seed coat",
+Q016,yes,,,Calamansi juice drink concentrate,,,,,,,239.0,,,"Fruit jce drnk conc, calamansi",
+Q017,yes,,,Grape juice drink concentrate,,,,,,,257.0,,,"Fruit jce drnk conc, grape",
+Q018,yes,,,Grapefruit juice drink concentrate,,,,,,,230.0,,,"Fruit jce drnk conc, grapefruit",
+Q019,yes,,,Guyabano juice drink concentrate,,,,,,,109.0,,,"Fruit jce drnk conc, guyabano",
+Q020,yes,,,Mango juice drink concentrate,,,,,,,75.0,,,"Fruit jce drnk conc, mango",
+Q021,yes,,,Orange juice drink concentrate,,,,,,,244.0,,,"Fruit jce drnk conc, orange",
+Q022,yes,,,Apple juice drink,,,1 cup,240,,Team number,50.0,120,,"Fruit jce drnk, apple, ttb",
+Q023,yes,,,Citrus cooler juice drink,,,1 cup,240,,Team number,47.0,113,,"Fruit jce drnk, citrus cooler, ttb",
+Q025,yes,,,"Grape juice drink, tetra pack",,,1 cup,240,,Team number,45.0,108,,"Fruit jce drnk, grape, ttpk",
+Q026,yes,,,"Guava juice drink, tetra pack",,,1 cup,240,,Team number,46.0,110,,"Fruit jce drnk, guava, ttpk",
+Q027,yes,,,"Guyabano juice drink, bottled",,,1 cup,240,,Team number,75.0,180,,"Fruit jce drnk, guyabano, btl",
+Q028,yes,,,"Mango juice drink, bottled",,,1 cup,240,,Team number,57.0,137,,"Fruit jce drnk, mango, btl",
+Q029,yes,,,"Mango juice drink, foil pack",,,1 cup,240,,Team number,49.0,118,,"Fruit jce drnk, mango, polyfoil",
+Q030,yes,,,Mango juice drink,,,1 cup,240,,Team number,49.0,118,,"Fruit jce drnk, mango, ttb",
+Q031,yes,,,Orange & pineapple juice drink,,,1 cup,240,,Team number,47.0,113,,"Fruit jce drnk, orange & pineapple, ttb",
+Q033,yes,,,"Orange juice drink, foil pack",,,1 cup,240,,Team number,49.0,118,,"Fruit jce drnk, orange, polyfoil",
+Q034,yes,,,Orange juice drink,,,1 cup,240,,Team number,46.0,110,,"Fruit jce drnk, orange, ttb",
+Q035,yes,,,Pineapple & lychee juice drink,,,1 cup,240,,Team number,51.0,122,,"Fruit jce drnk, pineapple & lychee, ttb",
+Q036,yes,,,"Pineapple & orange juice drink, canned",,,1 cup,240,,Team number,48.0,115,,"Fruit jce drnk, pineapple & orange, cnd",
+Q037,yes,,,Pineapple juice drink,,,1 cup,240,,Team number,46.0,110,,"Fruit jce drnk, pineapple, ttb",
+Q038,yes,,,"Strawberry juice drink, foil pack",,,1 cup,240,,Team number,50.0,120,,"Fruit jce drnk, strawberry, polyfoil",
+Q039,yes,,,Sugarcane juice drink,,,1 cup,240,,Team number,51.0,122,,"Fruit jce drnk, sugarcane, ttb",
+Q040,yes,,,Orange-flavored drink concentrate,,,,,,,237.0,,,"Fruit-flvr drnk conc, orange",
+Q041,yes,,,Strawberry-flavored drink concentrate,,,,,,,272.0,,,"Fruit-flvr drnk conc, strawberry",
+Q042,yes,,,"Orange-flavored drink, powder",,,,,,,407.0,,,"Fruit-flvr drnk, pwdr, orange",
+Q043,yes,,,"Apple juice, canned",,,1 cup,240,,Team number,65.0,156,,"Juice, apple, cnd",
+Q047,yes,,,"Pineapple & grapefruit juice, canned",,,1 cup,240,,Team number,63.0,151,,"Juice, pineapple & grapefruit, cnd",
+Q049,yes,,,"Katas, tubo",Sugarcane juice,,1 cup,240,,Team number,50.0,120,,"Juice, sugarcane","Katas, tubo"
+Q050,yes,,,"Tomato juice, canned",,,1 cup,240,,Team number,25.0,60,,"Juice, tomato, cnd",
+Q055,yes,,,"Soy drink, powder, plain",,,,,,,449.0,,,"Soy drink, pwdr, plain",
+Q056,yes,,,"Soy drink, powder, corn flavor",,,,,,,448.0,,,"Soy drnk, pwdr, corn flvr",
+Q057,yes,,,"Soy drink, powder, pandan flavor",,,,,,,414.0,,,"Soy drnk, pwdr, pandan flvr",
+Q058,yes,,,"Soybean milk drink, chocolate-flavored",,,1 cup,240,,Team number,76.0,182,,"Soybean milk drink, choc-flvr",
+Q059,yes,,,Soybean milk drink,,,1 cup,240,,Team number,51.0,122,,Soybean milk drnk,
+Q060,yes,,,"Tsaa dahon, tuyo","Tea leaves, dried",,,,,,357.0,,,"Tea lvs, dried","Tsaa dahon, tuyo"
+R006,yes,,,Ginataang munggo,Glutinous rice with mung bean & cocomilk,,,,,,130.0,,,Glutinous rice w/ mung bean & cocomilk,Ginataang munggo
+R007,yes,,,Hamburger sandwich with coleslaw,,,,,,,246.0,,,Hamburger sandwich w/ coleslaw,
+R015,yes,,,"Spaghetti, Vienna sausage & tomato sauce, canned",,,,,,,86.0,,,"Spaghetti, Vienna sausage & tomato sce, cnd",
+R018,yes,,,"Halu-halo, canned",,,,,,,242.0,,,"Halu-halo, cnd",
+R022,yes,,,"Bangus may tawsi, de lata","Milk fish, with black beans, canned",,,,,,243.0,,,"Milk fish, w/ black beans, cnd","Bangus may tawsi, de lata"
+R026,yes,,,"Beef & tomato spread, canned",,,,,,,193.0,,,"Beef & tomato spread, cnd",
+R028,yes,,,"Beef callos, canned",,,,,,,144.0,,,"Beef callos, cnd",
+R029,yes,,,"Beef curry, canned",,,,,,,165.0,,,"Beef curry, cnd",
+R030,yes,,,"Beef hamburger with tomato sauce, canned",,,,,,,145.0,,,"Beef hamburger w/ tomato sce, cnd",
+R032,yes,,,"Beef roll, mechado, canned",,,,,,,140.0,,,"Beef roll, mechado, cnd",
+R033,yes,,,"Beef roll, morcon, canned",,,,,,,187.0,,,"Beef roll, morcon, cnd",
+R034,yes,,,"Beef steak, canned",,,,,,,161.0,,,"Beef steak, cnd",
+R035,yes,,,"Beef stew, canned",,,,,,,169.0,,,"Beef stew, cnd",
+R036,yes,,,"Beef with gravy, canned",,,,,,,101.0,,,"Beef w/ gravy, cnd",
+R037,yes,,,"Beef with mushroom sauce, canned",,,,,,,103.0,,,"Beef w/ mushroom sce, cnd",
+R038,yes,,,"Beef with chickpeas, canned",,,,,,,95.0,,,"Beef w/chickpeas, cnd",
+R039,yes,,,"Beef, chili con carne, canned",,,,,,,94.0,,,"Beef, chili con carne, cnd",
+R040,yes,,,"Chicken stew, canned",,,,,,,72.0,,,"Chicken stew, cnd",
+R041,yes,,,"Corned beef hash, canned",,,,,,,104.0,,,"Corned beef hash, cnd",
+R042,yes,,,"Pato tim, de lata","Duck meat, pato tim, canned",,,,,,134.0,,,"Duck meat, pato tim, cnd","Pato tim, de lata"
+R045,yes,,,"Meat ball & quail egg, sweet and sour sauce, canned",,,,,,,207.0,,,"Meat ball & quail egg, sw & sr sce, cnd",
+R047,yes,,,"Pork & chicken adobo, canned",,,,,,,189.0,,,"Pork & chicken adobo, cnd",
+R051,yes,,,"Pork adobo, with egg, canned",,,,,,,261.0,,,"Pork adobo, w/ egg, cnd",
+R054,yes,,,"Pork humba, canned",,,,,,,127.0,,,"Pork humba, cnd",
+R055,yes,,,"Pork leg with mushroom sauce, canned",,,,,,,271.0,,,"Pork leg w/ mushroom sce, cnd",
+R056,yes,,,"Pork leg, mushroom & chestnut, canned",,,,,,,228.0,,,"Pork leg, mushroom & chestnut, cnd",
+R057,yes,,,"Pork leg, pinaksiw, canned",,,,,,,188.0,,,"Pork leg, pinaksiw, cnd",
+R058,yes,,,"Pork pastel, canned",,,,,,,147.0,,,"Pork pastel, cnd",
+R059,yes,,,"Baboy may tawsi, de lata","Pork with black beans, canned",,,,,,215.0,,,"Pork w/ black beans, cnd","Baboy may tawsi, de lata"
+R060,yes,,,"Lechon paksiw, de lata","Pork, roasted, pinaksiw, canned",,,,,,214.0,,,"Pork, roasted, pinaksiw, cnd","Lechon paksiw, de lata"
+R061,yes,,,"Roast beef hash, canned",,,,,,,201.0,,,"Roast beef hash, cnd",
+R065,yes,,,"Chicken noodle broth, instant",,,,,,,61.0,,,"Chicken noodle broth, inst",
+R066,yes,,,"Soup, beans with bacon, condensed, canned",,,,,,,50.0,,,"Soup, beans w/ bacon, cond, cnd",
+R067,yes,,,"Soup, beef & vegetable, canned",,,,,,,60.0,,,"Soup, beef & veg, cnd",
+R068,yes,,,"Soup, bird's nest (nido), condensed, canned",,,,,,,45.0,,,"Soup, bird's nest (nido), cond, cnd",
+R069,yes,,,"Soup, chicken & asparagus, canned",,,,,,,20.0,,,"Soup, chicken & asparagus, cnd",
+R070,yes,,,"Soup, chicken & vegetable, canned",,,,,,,33.0,,,"Soup, chicken & veg, cnd",
+R071,yes,,,"Soup, chicken & vegetable, condensed, canned",,,,,,,60.0,,,"Soup, chicken & veg, cond, cnd",
+R072,yes,,,"Soup, chicken noodle, canned",,,,,,,49.0,,,"Soup, chicken noodle, cnd",
+R073,yes,,,"Soup, corn potage, condensed, canned",,,,,,,92.0,,,"Soup, corn potage, cond, cnd",
+R074,yes,,,"Soup, cream of asparagus, condensed, canned",,,,,,,79.0,,,"Soup, cream of asparagus, cond, cnd",
+R075,yes,,,"Soup, cream of chicken, condensed, canned",,,,,,,62.0,,,"Soup, cream of chicken, cond, cnd",
+R076,yes,,,"Soup, cream of mushroom, canned",,,,,,,102.0,,,"Soup, cream of mushroom, cnd",
+R078,yes,,,"Soup, noodles & beef, condensed, canned",,,,,,,55.0,,,"Soup, noodles & beef, cond, cnd",
+R079,yes,,,"Soup, pansit molo, condensed, canned",,,,,,,54.0,,,"Soup, pansit molo, cond, cnd",
+R081,yes,,,"Soup, sotanghon, condensed",,,,,,,27.0,,,"Soup, sotanghon, cond",
+R082,yes,,,"Soup, turkey noodle, canned",,,,,,,42.0,,,"Soup, turkey noodle, cnd",
+R083,yes,,,"Soup, vegetable alphabet, canned",,,,,,,69.0,,,"Soup, veg alphabet, cnd",
+R084,yes,,,"Soup, vegetable, condensed, canned",,,,,,,25.0,,,"Soup, veg, cond, cnd",
+R085,yes,,,"Soup, vermicelli & chicken, condensed, canned",,,,,,,38.0,,,"Soup, vermicelli & chicken, cond, cnd",
+R086,yes,,,"Pork & beans, canned",,,,,,,105.0,,,"Pork & beans, cnd",
+R088,yes,,,Hotcake,,,,,,,242.0,,,"Hotcake, prep, w/ MLP",
+R089,yes,,,Polvoron,,,,,,,497.0,,,"Polvoron, prep, w/ MLP",
+R090,yes,,,Jello almond,Gelatin drink,,,,,,63.0,,,"Gelatin drink, w/ MLP",Jello almond w/ MLP
+R091,yes,,,Frozen refreshment,Ice candy,,,,,,96.0,,,"Ice candy, prep, w/ MLP",Frozen refreshment w/ MLP
+R092,yes,,,Yacon cooler,Yacon shake,,,,,,77.0,,,"Yacon shake, prep",Yacon cooler
+R094,yes,,,Yacon salad twister,"Fruit salad, with yacon",,,,,,62.0,,,"Fruit salad, prep, w/ yacon",Yacon salad twister
+R095,yes,,,Yacon macaroni salad,"Macaroni salad, with yacon",,,,,,191.0,,,"Macaroni salad, prep, w/ yacon",Yacon macaroni salad
+R096,yes,,,"Yacon, waldorf salad","Waldorf salad, with yacon",,,,,,177.0,,,"Waldorf salad, prep, w/ yacon","Yacon, waldorf salad"
+R097,yes,,,Dulong omelet,Anchovy fry omelet,,,,,,186.0,,,"Anchovy fry omelet, prep, w/ MLP",Dulong omelet w/ MLP
+R098,yes,,,Maya-maya torta,Red snapper fritata,,,,,,260.0,,,"Red snapper fritata, prep, w/ MLP",Maya-maya torta w/ MLP
+R100,yes,,,Pancit molo,Wonton soup,,,,,,93.0,,,"Wonton soup, prep, w/ MLP","Pancit molo, w/ MLP"
+R101,yes,,,Siomai,Pork wonton,,,,,,217.0,,,"Pork wonton, prep, w/ MLP",Siomai w/ MLP
+R103,yes,,,Yacon lumpiang shanghai,"Shanghai pork roll, with yacon",,,,,,285.0,,,"Shanghai pork roll, prep, w/ yacon",Yacon lumpiang shanghai
+R104,yes,,,Yacon-rice medley,"Fried rice mix, with yacon",,,,,,140.0,,,"Fried rice mix, w/ yacon",Yacon-rice medley
+R105,yes,,,Yacon with quail eggs,"Vegetable stir-fry with quail eggs, with yacon",,,,,,105.0,,,"Vegetable stir-fry w/ quail eggs, prep, w/ yacon",Yacon w/ quail eggs
+R106,yes,,,Yacon-veggie summer vegetable soup,"Vegetable soup, with yacon",,,,,,34.0,,,"Vegetable soup, prep, w/ yacon",Yacon-veggie summer vegetable soup
+R107,yes,,,Yacon lumpiang sariwa,"Vegetable spring roll, fresh, with yacon",,,,,,147.0,,,"Vegetable spring roll, fresh, w/ yacon",Yacon lumpiang sariwa
+S001,yes,,,Beef with vegetable (baby food),,,,,,,48.0,,,"Beef w/ veg, str",
+S002,yes,,,"Beef, egg noodle, vegetable (baby food)",,,,,,,41.0,,,"Beef, egg noodle, veg, str",
+S003,yes,,,Carrot (baby food),,,,,,,23.0,,,"Carrot, str",
+S004,yes,,,"Cereals, applesauce & banana (baby food)",,,,,,,84.0,,,"Cereals, applesce & banana, str",
+S005,yes,,,Chicken noodle (baby food),,,,,,,50.0,,,"Chicken noodle, str",
+S006,yes,,,Chicken with vegetable (baby food),,,,,,,111.0,,,"Chicken w/ veg, str",
+S007,yes,,,"Chicken, asparagus (baby food)",,,,,,,39.0,,,"Chicken, asparagus, str",
+S008,yes,,,Cream chicken soup (baby food),,,,,,,48.0,,,"Cream chicken soup, str",
+S009,yes,,,"Custard pudding, chocolate (baby food)",,,,,,,87.0,,,"Custard pudding, choco, str",
+S010,yes,,,"Custard pudding, vanilla (baby food)",,,,,,,94.0,,,"Custard pudding, vanilla, str",
+S011,yes,,,Fruit with tapioca (baby food),,,,,,,91.0,,,"Fruit w/ tapioca, str",
+S013,yes,,,Mango & papaya (baby food),,,,,,,91.0,,,"Mango & papaya, str",
+S014,yes,,,Mango (baby food),,,,,,,87.0,,,"Mango, str",
+S015,yes,,,Mixed fruits (baby food),,,,,,,90.0,,,"Mixed fruits, str",
+S016,yes,,,Mixed vegetables (baby food),,,,,,,42.0,,,"Mixed veg, str",
+S017,yes,,,Peach (baby food),,,,,,,112.0,,,"Peach, str",
+S018,yes,,,Rice with chicken (baby food),,,,,,,46.0,,,"Rice w/ chicken, str",
+S019,yes,,,Squash (baby food),,,,,,,33.0,,,"Squash, str",
+S021,yes,,,"Vegetable, liver & bacon (baby food)",,,,,,,47.0,,,"Veg, liver & bacon, str",
+A013,no,,,"Bigas, malagkit, galapong","Rice, milled, glutinous, milled with water",,,,,,210.0,,,"Rice, milled, glutinous, milled w/ water","Bigas, malagkit, galapong"
+A202,no,,,"Arina trigo, all-purpose, enriched, pinaputi","Wheat flour, all-purpose, enriched, bleached",,,,,,377.0,,,"Wheat flour, all-purpose, enr, bleached","Arina trigo, all-purpose, enr, pinaputi"
+A203,no,,,"Arina trigo, cake, enriched, pinaputi","Wheat flour, cake flour, enriched, bleached",,,,,,370.0,,,"Wheat flour, cake flour, enr, bleached","Arina trigo, cake, enr, pinaputi"
+A204,no,,,"Instant noodles, chicken flavor, raw",,,,,,,429.0,,,"Instant noodles, chicken flvr, raw",
+D001,no,,,Amti dahon,American black nightshade leaves,,,,,,56.0,,,American black nightshade lvs,Amti dahon
+D002,no,,,Four leaves clover/Kaya-kayapuan,Apat-apat fern leaves,,,,,,131.0,,,Apat-apat fern lvs,Four leaves clover/Kaya-kayapuan
+D003,no,,,Ricefield waternymph,Aragan leaves,,,,,,29.0,,,Aragan lvs,Ricefield waternymph
+D004,no,,,Asistasia/Philippine violet,Asystasia leaves & stems,,,,,,61.0,,,Asystasia lvs & stems,Asistasia/Philippine violet
+D005,no,,,Three-lobed morning glory,Aurora leaves & stems,,,,,,108.0,,,Aurora lvs & stems,Three-lobed morning glory
+D006,no,,,Spanish joint-fir leaves,Bago leaves,,,,,,91.0,,,Bago lvs,Spanish joint-fir lvs
+D020,no,,,Ampalaya dahon,Bitter melon/gourd leaves,,,,,,34.0,,,Bitter melon/gourd lvs,Ampalaya dahon
+D024,no,,,Siksik parang dahon at tangkay/Slender false buttonweed,Borreria leaves & stems,,,,,,68.0,,,Borreria lvs & stems,Siksik parang dahon at tangkay/Slender false buttonweed
+D027,no,,,Upo dahon,Bottle gourd leaves,,,,,,43.0,,,Bottle gourd lvs,Upo dahon
+D033,no,,,Busi-busi leaves,,,,,,,54.0,,,Busi-busi lvs,
+D041,no,,,Kasuy talbos,"Cashew, young leaves",,,,,,113.0,,,"Cashew, young lvs",Kasuy talbos
+D043,no,,,Kamoteng kahoy/Balinghoy dahon,Cassava leaves,,,,,,83.0,,,Cassava lvs,Kamoteng kahoy/Balinghoy dahon
+D052,no,,,Sayote dahon/Vegetable pear leaves,Chayote leaves,,,,,,44.0,,,Chayote lvs,Sayote dahon/Vegetable pear lvs
+D059,no,,,Anonang dahon,Fragrant manjack leaves,,,,,,61.0,,,Fragrant manjack lvs,Anonang dahon
+D061,no,,,Paayap dahon,Cowpea leaves,,,,,,49.0,,,Cowpea lvs,Paayap dahon
+D066,no,,,Tangó dahon/Garland chrysanthemum leaves,Crown daisy leaves,,,,,,23.0,,,Crown daisy lvs,Tangó dahon/Garland chrysanthemum lvs
+D067,no,,,"Calico plant leaves, green","Kutcharitas leaves, green",,,,,,54.0,,,"Kutcharitas lvs, green","Calico plant lvs, green"
+D068,no,,,"Calico plant leaves, red","Kutcharitas leaves, red",,,,,,84.0,,,"Kutcharitas lvs, red","Calico plant lvs, red"
+D071,no,,,Baino dahon,East Indian lotus leaves,,,,,,46.0,,,East Indian lotus lvs,Baino dahon
+D077,no,,,Tukod langit dahon/Kamraj leaves,"Flowering fern, leaves",,,,,,68.0,,,"Flowering fern, lvs",Tukod langit dahon/Kamraj lvs
+D078,no,,,Katanda dahon,Foetid cassia leaves,,,,,,88.0,,,Foetid cassia lvs,Katanda dahon
+D079,no,,,Alagaw dahon,Fragrant premna leaves,,,,,,100.0,,,Fragrant premna lvs,Alagaw dahon
+D085,no,,,Bawang dahon,Garlic leaves,,,,,,50.0,,,Garlic lvs,Bawang dahon
+D088,no,,,Sarsalida/Papait dahon,Glynus leaves,,,,,,39.0,,,Glynus lvs,Sarsalida/Papait dahon
+D089,no,,,Bayabas dahon,Guava leaves,,,,,,131.0,,,Guava lvs,Bayabas dahon
+D092,no,,,Alokon dahon,Himbaba-o leaves,,,,,,86.0,,,Himbaba-o lvs,Alokon dahon
+D094,no,,,Malunggay dahon/Drumstick tree leaves,Horseradish tree leaves,,,,,,108.0,,,Horseradish tree lvs,Malunggay dahon/Drumstick tree lvs
+D096,no,,,"Malunggay dahon, unano","Horseradish tree leaves, dwarf",,,,,,89.0,,,"Horseradish tree lvs, dwarf","Malunggay dahon, unano"
+D098,no,,,"Malunggay dahon, Hapon","Horseradish tree leaves, Japanese",,,,,,60.0,,,"Horseradish tree lvs, Japanese","Malunggay dahon, Hapon"
+D107,no,,,Saluyot/Pasaw dahon,Jute leaves,,,,,,71.0,,,Jute lvs,Saluyot/Pasaw dahon
+D111,no,,,Sunset muskmallow leaves,Lagikway leaves,,,,,,54.0,,,Lagikway lvs,Sunset muskmallow lvs
+D113,no,,,Kutsay dahon/Chinese chives leaves,Chinese leek leaves,,,,,,34.0,,,Chinese leek lvs,Kutsay dahon/Chinese chives lvs
+D116,no,,,Koles maluko talbos,"Lettuce tree, young leaves",,,,,,43.0,,,"Lettuce tree, young lvs",Koles maluko talbos
+D120,no,,,"Limang sugat, young leaves",,,,,,,56.0,,,"Limang sugat, young lvs",
+D121,no,,,Alugbati dahon/Spinach vine leaves,Malabar nightshade leaves,,,,,,33.0,,,Malabar nightshade lvs,Alugbati dahon/Spinach vine lvs
+D124,no,,,Mangga talbos,"Mango, young leaves",,,,,,90.0,,,"Mango, young lvs",Mangga talbos
+D126,no,,,Kales dahon at tangkay,Marrow-stem kale leaves and stems,,,,,,34.0,,,Marrow-stem kale lvs and stems,Kales dahon at tangkay
+D129,no,,,Malakamote dahon,Morning glory leaves,,,,,,57.0,,,Morning glory lvs,Malakamote dahon
+D134,no,,,Mustasa dahon,Mustard leaves,,,,,,24.0,,,Mustard lvs,Mustasa dahon
+D137,no,,,Ispinaka dahon,New Zealand spinach leaves,,,,,,33.0,,,New Zealand spinach lvs,Ispinaka dahon
+D149,no,,,Fiddlehead fern leaves/Vegetable fern leaves,Pako fern leaves,,,,,,31.0,,,Pako fern lvs,Fiddlehead fern lvs/Vegetable fern lvs
+D151,no,,,"Philippine fig, young leaves/Lubi-lubi talbos","Palm-like fig, young leaves",,,,,,50.0,,,"Palm-like fig, young lvs","Philippine fig, young lvs/Lubi-lubi talbos"
+D155,no,,,"Papaya, young leaves",,,,,,,106.0,,,"Papaya, young lvs",
+D160,no,,,Petsay dahon,Pechay leaves,,,,,,22.0,,,Pechay lvs,Petsay dahon
+D165,no,,,"Sili, labuyo, dahon","Pepper, chili leaves",,,,,,60.0,,,"Pepper, chili lvs","Sili, labuyo, dahon"
+D173,no,,,Talinum dahon/Ceylon spinach leaves,Philippine spinach leaves,,,,,,29.0,,,Philippine spinach lvs,Talinum dahon/Ceylon spinach lvs
+D178,no,,,Alibangbang/Alambangbang dahon,Malabar bauhinia leaves,,,,,,60.0,,,Malabar bauhinia lvs,Alibangbang/Alambangbang dahon
+D179,no,,,Lupo-lupo/Hangod,"Prickly chaff-flower, leaves",,,,,,59.0,,,"Prickly chaff-flower, lvs",Lupo-lupo/Hangod
+D180,no,,,Olasiman dahon,Purslane leaves,,,,,,31.0,,,Purslane lvs,Olasiman dahon
+D182,no,,,Bunga-bunga dahon/Dwarf copperleaf leaves,Racaba leaves,,,,,,58.0,,,Racaba lvs,Bunga-bunga dahon/Dwarf copperleaf lvs
+D187,no,,,Roselle leaves,,,,,,,63.0,,,Roselle lvs,
+D188,no,,,"Sabitan, leaves",,,,,,,70.0,,,"Sabitan, lvs",
+D201,no,,,Katuray dahon,Sesbania leaves,,,,,,76.0,,,Sesbania lvs,Katuray dahon
+D203,no,,,Kulitis dahon,Slender/Spineless amaranth leaves,,,,,,59.0,,,Slender/Spineless amaranth lvs,Kulitis dahon
+D215,no,,,Siniguelas talbos,"Spanish plum, young leaves",,,,,,66.0,,,"Spanish plum, young lvs",Siniguelas talbos
+D217,no,,,Uray dahon,Spiny pigweed/Thorny amaranth leaves,,,,,,63.0,,,Spiny pigweed/Thorny amaranth lvs,Uray dahon
+D221,no,,,Patola dahon,Sponge gourd leaves,,,,,,37.0,,,Sponge gourd lvs,Patola dahon
+D227,no,,,Kalabasa dahon,Squash leaves,,,,,,38.0,,,Squash lvs,Kalabasa dahon
+D230,no,,,Sitaw talbos,String/Yard long bean leaves,,,,,,44.0,,,String/Yard long bean lvs,Sitaw talbos
+D241,no,,,Lupo dahon,Swamp amaranth leaves,,,,,,52.0,,,Swamp amaranth lvs,Lupo dahon
+D242,no,,,Kangkong dahon/Water spinach leaves,Swamp cabbage leaves,,,,,,39.0,,,Swamp cabbage lvs,Kangkong dahon/Water spinach lvs
+D244,no,,,Kamote dahon,Sweet potato leaves,,,,,,49.0,,,Sweet potato lvs,Kamote dahon
+D246,no,,,"Kamote dahon, murado","Sweet potato leaves, purple",,,,,,69.0,,,"Sweet potato lvs, purple","Kamote dahon, murado"
+D249,no,,,Sampalok dahon,Tamarind leaves,,,,,,80.0,,,Tamarind lvs,Sampalok dahon
+D251,no,,,Tamling dahon,Ivy gourd leaves,,,,,,49.0,,,Ivy gourd lvs,Tamling dahon
+D253,no,,,Gabi dahon,Taro leaves,,,,,,73.0,,,Taro lvs,Gabi dahon
+D293,no,,,"Gabi dahon, tuyo","Taro leaves, dried",,,,,,388.0,,,"Taro lvs, dried","Gabi dahon, tuyo"
+D301,no,,,"Common hog plum leaves, mature","Libas, mature leaves",,,,,,90.0,,,"Libas, mature lvs","Common hog plum lvs, mature"
+D302,no,,,"Common hog plum leaves, young","Libas, young leaves",,,,,,84.0,,,"Libas, young lvs","Common hog plum lvs, young"
+F071,no,,,"Kalabaw laman, may taba",Carabeef with fat,,,,,,119.0,,,Carabeef w/ fat,"Kalabaw laman, may taba"
+G006,no,,,"Dilis, walang ulo","Anchovy, long-jawed, without head",,,,,,129.0,,,"Anchovy, long-jawed, w/o head","Dilis, walang ulo"
+G037,no,,,Alimasag laman,"Crab, blue swimming, without fat",,,,,,93.0,,,"Crab, blue swimming, w/o fat",Alimasag laman
+G040,no,,,Alimango laman,"Crab, mud/mangrove, without fat",,,,,,103.0,,,"Crab, mud/mangrove, w/o fat",Alimango laman
+N014,no,,,Tanglad dahon,Lemon grass leaves,,,,,,111.0,,,Lemon grass lvs,Tanglad dahon
+R023,no,,,"Lumpia, alimango, hindi luto","Spring roll, crab, uncooked",,,,,,207.0,,,"Spring roll, crab, unckd","Lumpia, alimango, hindi luto"
+R024,no,,,"Lumpia, isda, hindi luto","Spring roll, fish, uncooked",,,,,,185.0,,,"Spring roll, fish, unckd","Lumpia, isda, hindi luto"
+R025,no,,,"Lumpia, hipon, hindi luto","Spring roll, shrimp, uncooked",,,,,,200.0,,,"Spring roll, shrimp, unckd","Lumpia, hipon, hindi luto"
+R062,no,,,"Lumpia, baka, hindi luto","Spring roll, beef, uncooked",,,,,,202.0,,,"Spring roll, beef, unckd","Lumpia, baka, hindi luto"
+R063,no,,,"Lumpia, manok, hindi luto","Spring roll, chicken, uncooked",,,,,,224.0,,,"Spring roll, chicken, unckd","Lumpia, manok, hindi luto"
+R064,no,,,"Lumpia, Shanghai, hindi luto","Spring roll, Shanghai, uncooked",,,,,,266.0,,,"Spring roll, Shanghai, unckd","Lumpia, Shanghai, hindi luto"

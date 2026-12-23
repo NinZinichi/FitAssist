@@ -968,6 +968,20 @@ void main() {
       expect(find.text('Eggs'), findsOneWidget);
     });
 
+    testWidgets('No meals in the app: "No meals yet." on the card and the '
+        'page', (tester) async {
+      await _open(tester, setUp: (r) => r.dishes.clear());
+      expect(_text(tester, const Key('recommended-empty')), 'No meals yet.');
+      await tapKey(tester, const Key('browse-recommendations'));
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('dishes-empty')),
+          matching: find.text('No meals yet.'),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('Card shows only 3 meals; "+" there logs one too', (
       tester,
     ) async {
