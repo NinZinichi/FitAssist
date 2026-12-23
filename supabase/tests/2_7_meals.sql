@@ -51,26 +51,27 @@ begin
 
   select count(*), min(name) filter (where rn = 1), min(rn) filter (where fct_id = 'A020') into n, first_name, m
   from (select s.name, s.fct_id, row_number() over () as rn from public.search_foods('rice') s) x;
-  insert into test_results(test, pass, note) values ('Search "rice": at most 30, "Rice, ..." first, plain boiled rice A020 in the list',
-    n between 1 and 30 and first_name ilike 'rice,%' and m is not null,
+  insert into test_results(test, pass, note) values ('Search "rice": at most 30, plain boiled rice A020 first',
+    n between 1 and 30 and m = 1,
     n || ' results, first: ' || coalesce(first_name, '-') || ', A020 at ' || coalesce(m::text, 'not listed'));
 
   select count(*), min(fct_id) into n, msg from public.search_foods('rice   boiled  well') s;
   insert into test_results(test, pass, note) values ('Search with several words: every word must match ("rice boiled well" = A020)',
     n = 1 and msg = 'A020', n || ' results, ' || coalesce(msg, '-'));
 
-  -- Every name starting with the text comes before any that does not.
+  -- Common foods first (t9_everyday_foods.sql); among the others, every name starting with the text
+  -- comes before any that does not.
   select count(*) into n from (
     select s.name, s.alt_name, row_number() over () as rn,
            (s.name ilike 'chicken%' or coalesce(s.alt_name, '') ilike 'chicken%') as starts
-    from public.search_foods('chicken') s) a
+    from public.search_foods('chicken') s join public.foods f on f.id = s.id and not f.is_common) a
   where not a.starts and exists (
     select 1 from (
       select s2.name, row_number() over () as rn,
              (s2.name ilike 'chicken%' or coalesce(s2.alt_name, '') ilike 'chicken%') as starts
-      from public.search_foods('chicken') s2) b
+      from public.search_foods('chicken') s2 join public.foods f on f.id = s2.id and not f.is_common) b
     where b.starts and b.rn > a.rn);
-  insert into test_results(test, pass, note) values ('Search: names that start with the text come first', n = 0, n || ' out of order');
+  insert into test_results(test, pass, note) values ('Search: after the common foods, names that start with the text come first', n = 0, n || ' out of order');
 
   select count(*) into n from public.search_foods('a');
   select count(*) into m from public.search_foods('  ');
@@ -80,9 +81,9 @@ begin
   insert into test_results(test, pass, note) values ('Search: % is a plain letter, not "match anything"', n < 30, n || ' results');
 
   execute 'reset role';
-  select f.alt_name into alt from public.foods f where f.alt_name is not null and f.show_to_users order by f.fct_id limit 1;
+  select f.alt_name, f.fct_id into alt, msg from public.foods f where f.alt_name is not null and f.show_to_users order by f.fct_id limit 1;
   execute 'set local role authenticated';
-  select count(*) into n from public.search_foods(alt) s where s.alt_name = alt;
+  select count(*) into n from public.search_foods(alt) s where s.fct_id = msg;
   insert into test_results(test, pass, note) values ('Search finds a food by its Filipino name', n >= 1, alt || ': ' || n);
 
   select * into t from public.search_foods('well-milled, boiled') s where s.fct_id = 'A020';

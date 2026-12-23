@@ -50,6 +50,11 @@ class _FoodPageState extends ConsumerState<FoodPage> {
   final _sodium = TextEditingController();
   final _portion = TextEditingController();
   final _portionName = TextEditingController();
+  final _sizes = TextEditingController();
+  final _big = TextEditingController();
+  final _small = TextEditingController();
+  final _words = TextEditingController();
+  bool _common = false;
   bool _shown = true;
   String? _group;
   FoodAllergens _tags = FoodAllergens.none;
@@ -72,12 +77,14 @@ class _FoodPageState extends ConsumerState<FoodPage> {
   List<TextEditingController> get _boxes => [
     _name, _alt, _edible, _kcal, _protein, //
     _carbs, _fat, _fiber, _sugars, _sodium, _portion, _portionName,
+    _sizes, _big, _small, _words,
   ];
 
   String get _state => [
     for (final b in _boxes) b.text.trim(),
     _group,
     _shown,
+    _common,
     for (final a in Allergens.all) AllergenTag.of(_tags, a.value).name,
   ].join('\n');
 
@@ -139,6 +146,11 @@ class _FoodPageState extends ConsumerState<FoodPage> {
     _sodium.text = FoodRules.text(v.sodium);
     _portion.text = FoodRules.text(v.portionGrams);
     _portionName.text = v.portionName ?? '';
+    _sizes.text = FoodRules.sizesText(v.morePortions);
+    _big.text = v.everydayName ?? '';
+    _small.text = v.everydayNameEn ?? '';
+    _words.text = v.searchWords ?? '';
+    _common = v.common;
     _shown = v.showToUsers;
     _tags = v.allergens;
     _opened = _state;
@@ -180,6 +192,17 @@ class _FoodPageState extends ConsumerState<FoodPage> {
         : null;
   }
 
+  String? get _sizesError => FoodRules.sizes(_sizes.text) == null
+      ? 'Write it like this: 1 matchbox = 30; 1 big piece = 90'
+      : null;
+  String? get _bigError =>
+      _big.text.trim().isEmpty && _small.text.trim().isNotEmpty
+      ? 'Enter the big name too'
+      : FoodRules.name(_big.text, required: false);
+  String? get _smallError => FoodRules.name(_small.text, required: false);
+  String? get _wordsError =>
+      _words.text.trim().length > 300 ? 'Use at most 300 letters' : null;
+
   String? get _sodiumError => FoodRules.amount(_sodium.text, max: 100000);
 
   static String? _grams(TextEditingController c, {bool required = false}) =>
@@ -208,10 +231,19 @@ class _FoodPageState extends ConsumerState<FoodPage> {
     _sodiumError,
     _portionError,
     _portionNameError,
+    _sizesError,
+    _bigError,
+    _smallError,
+    _wordsError,
     _totalError,
   ].every((e) => e == null);
 
   // ---------- save and delete ----------
+
+  static String? _textOf(TextEditingController c) {
+    final t = c.text.trim();
+    return t.isEmpty ? null : t;
+  }
 
   FoodInput _input() {
     final alt = _alt.text.trim();
@@ -232,6 +264,11 @@ class _FoodPageState extends ConsumerState<FoodPage> {
       portionGrams: FoodRules.number(_portion.text),
       portionName: portionName.isEmpty ? null : portionName,
       showToUsers: _shown,
+      everydayName: _textOf(_big),
+      everydayNameEn: _textOf(_small),
+      searchWords: _textOf(_words),
+      common: _common,
+      morePortions: FoodRules.sizes(_sizes.text)!,
     );
   }
 
@@ -396,11 +433,12 @@ class _FoodPageState extends ConsumerState<FoodPage> {
           Padding(padding: const EdgeInsets.only(bottom: 14), child: c),
       ],
     );
-    final left = [_foodCard(), _appCard(), if (!_isNew) _usesCard()];
+    final left = [_foodCard(), _usersCard(), if (!_isNew) _usesCard()];
     if (!twoColumns) {
       return [
         column([
           ...left.take(2),
+          _portionsCard(),
           _valuesCard(),
           _allergensCard(),
           ...left.skip(2),
@@ -413,7 +451,9 @@ class _FoodPageState extends ConsumerState<FoodPage> {
         children: [
           Expanded(child: column([...left.take(2), _allergensCard()])),
           const SizedBox(width: 14),
-          Expanded(child: column([_valuesCard(), ...left.skip(2)])),
+          Expanded(
+            child: column([_valuesCard(), _portionsCard(), ...left.skip(2)]),
+          ),
         ],
       ),
     ];
@@ -539,20 +579,95 @@ class _FoodPageState extends ConsumerState<FoodPage> {
     ]);
   }
 
-  /// Our own settings, not FNRI's: the usual portion and who sees the food.
-  Widget _appCard() {
+  /// Our own settings, not FNRI's: how users find the food and see it.
+  Widget _usersCard() => FormCard('What users see', [
+    const Text(
+      'The app shows these names instead of the ones above. Food already '
+      'logged keeps its old name.',
+      style: adminMuted,
+    ),
+    LabeledField(
+      label: 'Big Name, e.g. Kanin',
+      optional: true,
+      controller: _big,
+      fieldKey: const Key('food-big-name'),
+      error: _bigError,
+      onChanged: _edited,
+    ),
+    LabeledField(
+      label: 'Small Name, e.g. White rice, cooked',
+      optional: true,
+      controller: _small,
+      fieldKey: const Key('food-small-name'),
+      error: _smallError,
+      onChanged: _edited,
+    ),
+    LabeledField(
+      label: 'Search Words, with commas between',
+      optional: true,
+      controller: _words,
+      fieldKey: const Key('food-words'),
+      hint: 'kanin, sinaing, white rice',
+      error: _wordsError,
+      onChanged: _edited,
+    ),
+    const Text(
+      'Search words only help people find the food. Users never see them.',
+      style: adminMuted,
+    ),
+    _switch('Common food', 'food-common', _common, (v) => _common = v),
+    const Text('Common foods come first in the search.', style: adminMuted),
+    _switch('Show to users', 'food-shown', _shown, (v) => _shown = v),
+    Text(
+      _shown
+          ? 'Users can find it when they log food.'
+          : 'Users cannot find it when they log food. You can still use it '
+                'in dishes, and users can still pick it as a food to avoid.',
+      style: adminMuted,
+    ),
+  ]);
+
+  Widget _switch(
+    String label,
+    String key,
+    bool value,
+    ValueChanged<bool> set,
+  ) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+      ),
+      Semantics(
+        label: label,
+        child: Switch(
+          key: Key(key),
+          value: value,
+          onChanged: (v) {
+            set(v);
+            _edited();
+          },
+        ),
+      ),
+    ],
+  );
+
+  /// Also our own: the sizes users tap, and what a dish starts with.
+  Widget _portionsCard() {
     final grams = _portionError == null
         ? FoodRules.number(_portion.text)
         : null;
     final kcal = FoodRules.number(_kcal.text);
-    return FormCard('In FitAssist', [
+    return FormCard('Portions', [
       Text(
         _hasCups
             ? 'Users log this food in cups. These grams are also filled in '
                   'when you add it to a dish.'
-            : 'The usual portion is filled in when you add this food to a '
-                  'dish. You can still change it there. Dishes already made '
-                  'stay the same.',
+            : 'Users start with the usual portion when they log this food. '
+                  'It is also filled in when you add the food to a dish. '
+                  'Dishes already made stay the same.',
         style: adminMuted,
       ),
       _number(
@@ -579,34 +694,16 @@ class _FoodPageState extends ConsumerState<FoodPage> {
           key: const Key('portion-kcal'),
           style: adminMuted,
         ),
-      Row(
-        children: [
-          const Expanded(
-            child: Text(
-              'Show to users',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-            ),
-          ),
-          Semantics(
-            label: 'Show to users',
-            child: Switch(
-              key: const Key('food-shown'),
-              value: _shown,
-              onChanged: (v) {
-                _shown = v;
-                _edited();
-              },
-            ),
-          ),
-        ],
-      ),
-      Text(
-        _shown
-            ? 'Users can find it when they log food.'
-            : 'Users cannot find it when they log food. You can still use it '
-                  'in dishes, and users can still pick it as a food to avoid.',
-        style: adminMuted,
-      ),
+      if (!_hasCups)
+        LabeledField(
+          label: 'Other Sizes, in grams',
+          optional: true,
+          controller: _sizes,
+          fieldKey: const Key('food-sizes'),
+          hint: '1 matchbox = 30; 1 big piece = 90',
+          error: _sizesError,
+          onChanged: _edited,
+        ),
     ]);
   }
 

@@ -23,6 +23,21 @@ abstract final class NutritionRules {
   static const maxServings = 10.0;
   static const quickServings = [0.5, 1.0, 1.5, 2.0];
 
+  /// "½", "1", "1½".
+  static String halvesText(double n) => servingsText(n).split(' ').first;
+
+  /// "2 pieces", "½ cup"; a note in brackets is left out.
+  static String portionText(double count, String name) {
+    final unit = RegExp(r'^1 ([a-z]+)( \(.*\))?$').firstMatch(name)?.group(1);
+    if (unit == null) return '${halvesText(count)} × $name';
+    final plural = RegExp(r'(x|s|ch|sh)$').hasMatch(unit) ? 'es' : 's';
+    return '${halvesText(count)} $unit${count > 1 ? plural : ''}';
+  }
+
+  /// Grams of a tapped size, to one decimal like the grams box.
+  static double portionGrams(double count, double grams) =>
+      (count * grams * 10).round() / 10;
+
   /// "1 serving", "1½ servings", "½ serving".
   static String servingsText(double servings) {
     final whole = servings.floor();

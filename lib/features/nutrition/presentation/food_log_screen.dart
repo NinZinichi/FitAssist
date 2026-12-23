@@ -59,6 +59,11 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
 
   /// Servings of a dish (step 2.7l).
   late double _servings;
+
+  /// The size tapped ("1 piece") and how many; null = typing grams. Only
+  /// for a new log: it is saved in grams.
+  Portion? _portion;
+  double _portionCount = 1;
   late DateTime _date;
 
   /// Meal and time eaten (step 2.7e); an old log may have no meal.
@@ -80,12 +85,19 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
   // A new log uses the food or dish; an edit uses the log's saved copies.
   Food? get _food => widget.food;
   Dish? get _dish => widget.dish;
-  String get _name => _food?.name ?? _dish?.name ?? widget.log!.foodName;
-  String? get _altName => _food != null
-      ? _food!.altName
+
+  /// Filipino name big, English name small under it.
+  String get _name =>
+      _food?.displayName ?? _dish?.displayName ?? widget.log!.displayName;
+  String? get _smallName => _food != null
+      ? _food!.smallName
       : _dish != null
-      ? _dish!.altName
-      : widget.log!.foodAltName;
+      ? (_dish!.altName == null ? null : _dish!.name)
+      : (widget.log!.foodAltName == null ? null : widget.log!.foodName);
+
+  /// Sizes to tap (rice keeps its own cups).
+  List<Portion> get _portions =>
+      _cupGrams == null ? _food?.portions ?? const [] : const [];
   Nutrients get _per100 => _food?.per100 ?? _dish?.per100 ?? widget.log!.per100;
   double? get _cupGrams =>
       _isDish ? null : (_food != null ? _food!.cupGrams : widget.log!.cupGrams);
@@ -125,8 +137,9 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
     _minute = log?.eatenMinute ?? _controller.nowMinute;
     _useCups = _cupGrams != null && (log == null || log.cups != null);
     _cups = log?.cups ?? 1;
-    // A new grams log starts at 100 g, the amount the FNRI values are
-    // given for, so the preview first shows the table's own numbers.
+    _portion = _portions.firstOrNull;
+    // A food without a usual portion starts at 100 g, the amount the FNRI
+    // values are given for.
     _grams = TextEditingController(
       text: log == null
           ? (_useCups ? '' : '100')
@@ -149,6 +162,10 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
   double? get _previewGrams {
     if (_isDish) return _servings * _servingGrams;
     if (_useCups) return NutritionRules.cupsToGrams(_cups, _cupGrams!);
+    final portion = _portion;
+    if (portion != null) {
+      return NutritionRules.portionGrams(_portionCount, portion.grams);
+    }
     final log = widget.log;
     if (log != null && log.cups == null && !_amountTouched) return log.grams;
     return NutritionRules.parseGrams(_grams.text);
@@ -196,6 +213,8 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
       // Servings only: the database works out the grams.
     } else if (_useCups) {
       cups = _cups;
+    } else if (_portion != null) {
+      grams = _previewGrams;
     } else {
       final log = widget.log;
       if (log != null && log.cups == null && !_amountTouched) {
@@ -331,10 +350,10 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
           key: const Key('log-food-name'),
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
-        if (_altName != null) ...[
+        if (_smallName != null) ...[
           const SizedBox(height: 2),
           Text(
-            _altName!,
+            _smallName!,
             style: const TextStyle(
               color: AppColors.textMuted,
               fontStyle: FontStyle.italic,
@@ -367,7 +386,7 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
         if (_isDish)
           _ServingPanel(per100: _per100, servingGrams: _servingGrams)
         else
-          _Per100Panel(per100: _per100, cupGrams: _cupGrams),
+          _Per100Panel(per100: _per100, cupGrams: _cupGrams, food: _food),
         const SizedBox(height: 18),
         const Text(
           'Meal',
@@ -423,11 +442,35 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
           ),
           const SizedBox(height: 14),
         ],
+        if (_portions.isNotEmpty) ...[
+          _PortionPills(
+            portions: _portions,
+            selected: _portion,
+            onPick: (p) => setState(() {
+              final before = _previewGrams;
+              if (p == null && _portion != null && before != null) {
+                _grams.text = _gramsField(before);
+              }
+              if (p != _portion) _portionCount = 1;
+              _portion = p;
+              _gramsError = null;
+            }),
+          ),
+          const SizedBox(height: 14),
+        ],
         if (_isDish)
           _ServingsPicker(
-            servings: _servings,
-            servingGrams: _servingGrams,
+            count: _servings,
+            grams: _servings * _servingGrams,
             onChanged: (v) => setState(() => _servings = v),
+          )
+        else if (_portion != null)
+          _ServingsPicker(
+            title: 'How many?',
+            text: NutritionRules.portionText(_portionCount, _portion!.name),
+            count: _portionCount,
+            grams: _previewGrams!,
+            onChanged: (v) => setState(() => _portionCount = v),
           )
         else if (_useCups)
           _CupsPicker(
@@ -482,9 +525,12 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
 }
 
 class _Per100Panel extends StatelessWidget {
-  const _Per100Panel({required this.per100, required this.cupGrams});
+  const _Per100Panel({required this.per100, required this.cupGrams, this.food});
   final Nutrients per100;
   final double? cupGrams;
+
+  /// A new log's food: shows its FNRI name and ID as the source.
+  final Food? food;
 
   @override
   Widget build(BuildContext context) {
@@ -513,6 +559,12 @@ class _Per100Panel extends StatelessWidget {
             Text(
               '1 cup = ${NutritionRules.gramsText(cupGrams!)}',
               style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            ),
+          if (food?.fctId != null)
+            Text(
+              'Source: FNRI ${food!.fctId}, ${food!.fnriName ?? food!.name}',
+              key: const Key('fnri-source'),
+              style: const TextStyle(color: AppColors.textFaint, fontSize: 12),
             ),
         ],
       ),
@@ -561,16 +613,64 @@ class _ServingPanel extends StatelessWidget {
   }
 }
 
-/// Servings eaten: − and + in halves (0.5 to 10), with quick picks.
-class _ServingsPicker extends StatelessWidget {
-  const _ServingsPicker({
-    required this.servings,
-    required this.servingGrams,
-    required this.onChanged,
+/// The sizes of a food ("1 piece (60 g)") and "Type grams".
+class _PortionPills extends StatelessWidget {
+  const _PortionPills({
+    required this.portions,
+    required this.selected,
+    required this.onPick,
   });
 
-  final double servings;
-  final double servingGrams;
+  final List<Portion> portions;
+
+  /// Null = typing grams.
+  final Portion? selected;
+  final ValueChanged<Portion?> onPick;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, p) in portions.indexed) ...[
+        PillChoice(
+          key: Key('portion-$i'),
+          label: '${p.name} (${NutritionRules.gramsText(p.grams)})',
+          height: 42,
+          selected: selected == p,
+          onTap: () => onPick(p),
+        ),
+        const SizedBox(height: 8),
+      ],
+      PillChoice(
+        key: const Key('portion-grams'),
+        label: 'Type my own grams',
+        height: 42,
+        selected: selected == null,
+        onTap: () => onPick(null),
+      ),
+    ],
+  );
+}
+
+/// How many servings or pieces: − and + in halves (0.5 to 10), with quick
+/// picks.
+class _ServingsPicker extends StatelessWidget {
+  const _ServingsPicker({
+    required this.count,
+    required this.grams,
+    required this.onChanged,
+    this.title = 'Servings eaten',
+    this.text,
+  });
+
+  final double count;
+
+  /// What [count] weighs.
+  final double grams;
+  final String title;
+
+  /// The big text; null = "1½ servings".
+  final String? text;
   final ValueChanged<double> onChanged;
 
   @override
@@ -579,9 +679,9 @@ class _ServingsPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Servings eaten',
-          style: TextStyle(
+        Text(
+          title,
+          style: const TextStyle(
             color: AppColors.accent,
             fontSize: 12,
             fontWeight: FontWeight.w800,
@@ -593,23 +693,24 @@ class _ServingsPicker extends StatelessWidget {
             _RoundButton(
               key: const Key('servings-minus'),
               icon: Icons.remove,
-              onTap: servings - step >= NutritionRules.minServings
-                  ? () => onChanged(servings - step)
+              onTap: count - step >= NutritionRules.minServings
+                  ? () => onChanged(count - step)
                   : null,
             ),
             Expanded(
               child: Column(
                 children: [
                   Text(
-                    NutritionRules.servingsText(servings),
+                    text ?? NutritionRules.servingsText(count),
                     key: const Key('servings-value'),
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   Text(
-                    NutritionRules.gramsText(servings * servingGrams),
+                    NutritionRules.gramsText(grams),
                     style: const TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 12.5,
@@ -621,8 +722,11 @@ class _ServingsPicker extends StatelessWidget {
             _RoundButton(
               key: const Key('servings-plus'),
               icon: Icons.add,
-              onTap: servings + step <= NutritionRules.maxServings
-                  ? () => onChanged(servings + step)
+              // Also never above the most grams one log can hold.
+              onTap:
+                  count + step <= NutritionRules.maxServings &&
+                      grams / count * (count + step) <= NutritionRules.maxGrams
+                  ? () => onChanged(count + step)
                   : null,
             ),
           ],
@@ -636,10 +740,10 @@ class _ServingsPicker extends StatelessWidget {
               Expanded(
                 child: PillChoice(
                   key: Key('servings-quick-$q'),
-                  label: NutritionRules.servingsText(q).split(' ').first,
+                  label: NutritionRules.halvesText(q),
                   height: 38,
                   fontSize: 13,
-                  selected: servings == q,
+                  selected: count == q,
                   onTap: () => onChanged(q),
                 ),
               ),

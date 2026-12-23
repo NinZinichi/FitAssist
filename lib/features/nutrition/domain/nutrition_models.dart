@@ -1,5 +1,25 @@
 import '../../profile/domain/user_profile.dart';
 
+/// A size of a food users can tap: "1 piece" = 60 g.
+class Portion {
+  const Portion(this.name, this.grams);
+  final String name;
+  final double grams;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Portion && other.name == name && other.grams == grams;
+
+  @override
+  int get hashCode => Object.hash(name, grams);
+
+  /// Rows of foods.more_portions: [{"name": "1 matchbox", "grams": 30}].
+  static List<Portion> listFrom(Object? json) => [
+    for (final p in (json as List?) ?? const [])
+      Portion((p as Map)['name'] as String, (p['grams'] as num).toDouble()),
+  ];
+}
+
 /// One food from the FNRI table (values per 100 g of the part you eat).
 /// Fiber, sugars and sodium can be empty (a "-" in the FNRI files): they
 /// stay null, never 0 (SPEC section 5).
@@ -18,6 +38,10 @@ class Food {
     this.sugarsG,
     this.sodiumMg,
     this.cupGrams,
+    this.portionGrams,
+    this.portionName,
+    this.morePortions = const [],
+    this.fnriName,
     this.allergens = FoodAllergens.none,
   });
 
@@ -45,6 +69,31 @@ class Food {
   final FoodAllergens allergens;
 
   bool get usesCups => cupGrams != null;
+
+  /// The usual portion, e.g. 60 g = "1 piece"; empty = none known.
+  final double? portionGrams;
+  final String? portionName;
+
+  /// Other sizes, e.g. 1 matchbox = 30 g.
+  final List<Portion> morePortions;
+
+  /// FNRI's own name, when users see an everyday name instead.
+  final String? fnriName;
+
+  /// The big name: Filipino when the food has one (Allen, 2026-12-22).
+  String get displayName => altName ?? name;
+
+  /// The small name under it.
+  String? get smallName => altName == null ? null : name;
+
+  /// The sizes to tap, the usual one first; empty = log it in grams.
+  List<Portion> get portions => [
+    if (cupGrams != null)
+      Portion('1 cup', cupGrams!)
+    else if (portionGrams != null)
+      Portion(portionName ?? '1 portion', portionGrams!),
+    ...morePortions,
+  ];
 
   Nutrients get per100 => Nutrients(
     kcal: kcal,

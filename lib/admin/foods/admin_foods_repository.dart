@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/nutrition/domain/nutrition_models.dart'
-    show FoodAllergens;
+    show FoodAllergens, Portion;
 import '../../features/onboarding/domain/onboarding_options.dart' show Choice;
 
 /// The 17 FNRI food groups, same list as the database table food_groups.
@@ -58,6 +58,11 @@ class FoodInput {
     this.portionGrams,
     this.portionName,
     this.showToUsers = true,
+    this.everydayName,
+    this.everydayNameEn,
+    this.searchWords,
+    this.common = false,
+    this.morePortions = const [],
   });
 
   final String name;
@@ -89,6 +94,21 @@ class FoodInput {
 
   /// Off = not in the users' food search. Dishes can still use it.
   final bool showToUsers;
+
+  /// The big name users see ("Kanin"); null = the names above.
+  final String? everydayName;
+
+  /// The small name under it ("White rice, cooked").
+  final String? everydayNameEn;
+
+  /// What people type, separated by commas; never shown to users.
+  final String? searchWords;
+
+  /// Common foods come first in the users' search.
+  final bool common;
+
+  /// Other sizes to tap besides the usual portion.
+  final List<Portion> morePortions;
 }
 
 /// A food in the list and on its page.
@@ -156,6 +176,7 @@ class FoodsQuery {
     this.allergen,
     this.source,
     this.shown,
+    this.common,
     this.pageSize = 10,
     this.page = 0,
   });
@@ -174,6 +195,9 @@ class FoodsQuery {
 
   /// True = only foods shown to users, false = only hidden ones.
   final bool? shown;
+
+  /// True = only common foods, false = only the others.
+  final bool? common;
   final int pageSize;
 
   /// 0 = the first page.
@@ -184,7 +208,8 @@ class FoodsQuery {
       group != null ||
       allergen != null ||
       source != null ||
-      shown != null;
+      shown != null ||
+      common != null;
 
   /// The same list on another page.
   FoodsQuery onPage(int page) => FoodsQuery(
@@ -193,6 +218,7 @@ class FoodsQuery {
     allergen: allergen,
     source: source,
     shown: shown,
+    common: common,
     pageSize: pageSize,
     page: page,
   );
@@ -205,12 +231,14 @@ class FoodsQuery {
     ValueGetter<String?>? allergen,
     ValueGetter<String?>? source,
     ValueGetter<bool?>? shown,
+    ValueGetter<bool?>? common,
   }) => FoodsQuery(
     search: search ?? this.search,
     group: group == null ? this.group : group(),
     allergen: allergen == null ? this.allergen : allergen(),
     source: source == null ? this.source : source(),
     shown: shown == null ? this.shown : shown(),
+    common: common == null ? this.common : common(),
     pageSize: pageSize ?? this.pageSize,
   );
 }

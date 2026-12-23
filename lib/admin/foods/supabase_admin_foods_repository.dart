@@ -1,14 +1,14 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/nutrition/domain/nutrition_models.dart'
-    show FoodAllergens;
+    show FoodAllergens, Portion;
 import '../shell/admin_calls.dart';
 import 'admin_foods_repository.dart';
 
 /// The real server calls: database functions that answer only admins
 /// (migrations 20261222090000_admin_foods.sql,
 /// 20261222100000_food_added_by.sql and
-/// 20261229090000_portions_search_visibility.sql).
+/// 20261230100000_everyday_foods.sql).
 class SupabaseAdminFoodsRepository implements AdminFoodsRepository {
   SupabaseAdminFoodsRepository(this._client);
 
@@ -52,6 +52,11 @@ class SupabaseAdminFoodsRepository implements AdminFoodsRepository {
       portionGrams: _opt(r['portion_grams']),
       portionName: r['portion_name'] as String?,
       showToUsers: r['show_to_users'] != false,
+      everydayName: r['everyday_name'] as String?,
+      everydayNameEn: r['everyday_name_en'] as String?,
+      searchWords: r['search_words'] as String?,
+      common: r['is_common'] == true,
+      morePortions: Portion.listFrom(r['more_portions']),
     ),
   );
 
@@ -63,6 +68,7 @@ class SupabaseAdminFoodsRepository implements AdminFoodsRepository {
       'p_allergen': q.allergen,
       'p_source': q.source,
       'p_shown': q.shown,
+      'p_common': q.common,
       'p_limit': q.pageSize,
       'p_offset': q.page * q.pageSize,
     });
@@ -110,6 +116,13 @@ class SupabaseAdminFoodsRepository implements AdminFoodsRepository {
           'portion_grams': f.portionGrams,
           'portion_name': f.portionName,
           'show_to_users': f.showToUsers,
+          'everyday_name': f.everydayName,
+          'everyday_name_en': f.everydayNameEn,
+          'search_words': f.searchWords,
+          'is_common': f.common,
+          'more_portions': [
+            for (final p in f.morePortions) {'name': p.name, 'grams': p.grams},
+          ],
         },
         'p_contains': f.allergens.contains,
         'p_may_contain': f.allergens.mayContain,

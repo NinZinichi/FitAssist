@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import '../../features/nutrition/domain/nutrition_models.dart' show Portion;
+
 /// Checks for the food form. All values are per 100 g. The database refuses
 /// the same impossible values.
 abstract final class FoodRules {
@@ -37,6 +39,25 @@ abstract final class FoodRules {
     if (aboveZero && n == 0) return 'Must be above 0';
     return n > max ? 'At most ${text(max)}' : null;
   }
+
+  /// Other sizes as typed: "1 matchbox = 30; 1 big = 90". Null when it is
+  /// not written like that.
+  static List<Portion>? sizes(String value) {
+    final out = <Portion>[];
+    for (final part in value.split(';')) {
+      if (part.trim().isEmpty) continue;
+      final m = RegExp(r'^([^=]+)=\s*([\d.]+)\s*g?$').firstMatch(part.trim());
+      final name = m?.group(1)!.trim() ?? '';
+      final grams = m == null ? null : number(m.group(2)!);
+      if (name.isEmpty || name.length > 40 || grams == null) return null;
+      if (grams <= 0 || grams > 1000) return null;
+      out.add(Portion(name, grams));
+    }
+    return out.length > 6 ? null : out;
+  }
+
+  static String sizesText(List<Portion> sizes) =>
+      sizes.map((p) => '${p.name} = ${text(p.grams)}').join('; ');
 
   /// Protein + carbs + fat cannot weigh more than the food itself. 5 g of
   /// room for rounding (the highest FNRI food is 102.1 g).

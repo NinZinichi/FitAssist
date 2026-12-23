@@ -22,6 +22,11 @@ String allergenText(FoodAllergens a) {
   ].join('\n');
 }
 
+/// The everyday name with the FNRI name under it, else the food's two names.
+Widget _names(FoodInput v) => v.everydayName == null
+    ? AdminNames(v.name, v.altName)
+    : AdminNames(v.everydayName!, v.name);
+
 /// The list in a wide window. Click a line to open the food.
 class FoodTable extends StatelessWidget {
   const FoodTable({super.key, required this.rows, required this.onOpen});
@@ -47,7 +52,7 @@ class FoodTable extends StatelessWidget {
           key: Key('food-${f.id}'),
           onTap: () => onOpen(f),
           cells: [
-            AdminNames(f.values.name, f.values.altName),
+            _names(f.values),
             AdminTable.cell(labelOf(FoodGroups.all, f.values.group), lines: 2),
             AdminTable.cell(FoodRules.text(f.values.kcal)),
             AdminTable.cell('${FoodRules.text(f.values.protein)} g'),
@@ -61,7 +66,8 @@ class FoodTable extends StatelessWidget {
   );
 }
 
-/// The FNRI ID (and "edited"), or the admin who added it; and "Hidden".
+/// The FNRI ID (and "edited"), or the admin who added it; "Common" and
+/// "Hidden".
 class _Source extends StatelessWidget {
   const _Source(this.f);
   final AdminFood f;
@@ -74,6 +80,7 @@ class _Source extends StatelessWidget {
         FoodSource.edited => '${f.fctId}, edited',
         FoodSource.added => f.addedByText,
       },
+      if (f.values.common) 'Common',
       if (!f.values.showToUsers) 'Hidden from users',
     ].join('\n'),
     style: f.source == FoodSource.fnri ? const TextStyle(fontSize: 13) : _muted,
@@ -96,7 +103,7 @@ class FoodCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AdminNames(v.name, v.altName),
+          _names(v),
           const SizedBox(height: 4),
           Text(labelOf(FoodGroups.all, v.group), style: _muted),
           Text(

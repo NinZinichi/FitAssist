@@ -65,6 +65,22 @@ abstract final class TestFoods {
     ),
   );
 
+  /// Has a usual portion and another size (not in [all]).
+  static const egg = Food(
+    id: 5,
+    fctId: 'TEST1',
+    name: 'TEST Boiled egg',
+    altName: 'TEST Itlog, nilaga',
+    fnriName: 'TEST Egg, chicken, ckd',
+    kcal: 150,
+    proteinG: 12,
+    fatG: 10,
+    carbsG: 1,
+    portionGrams: 60,
+    portionName: '1 piece',
+    morePortions: [Portion('1 slice', 13.3)],
+  );
+
   static const all = [rice, chicken, banana];
 }
 

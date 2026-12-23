@@ -275,6 +275,10 @@ class SupabaseNutritionRepository implements NutritionRepository {
     sugarsG: _opt(r['sugars_g']),
     sodiumMg: _opt(r['sodium_mg']),
     cupGrams: _opt(r['cup_grams']),
+    portionGrams: _opt(r['portion_grams']),
+    portionName: r['portion_name'] as String?,
+    morePortions: Portion.listFrom(r['more_portions']),
+    fnriName: r['fnri_name'] as String?,
     allergens: FoodAllergens(
       contains: _codes(r['contains_allergens']),
       mayContain: _codes(r['may_contain_allergens']),

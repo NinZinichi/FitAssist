@@ -271,8 +271,8 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
   }
 }
 
-/// One search result: name, Filipino name, "129 kcal / 100 g" (and
-/// "206 kcal / cup" for rice A020).
+/// One search result: Filipino name, English name, and the calories of the
+/// usual portion ("206 kcal / 1 cup (160 g)"), else of 100 g.
 class FoodResultTile extends StatelessWidget {
   const FoodResultTile({
     super.key,
@@ -288,9 +288,7 @@ class FoodResultTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final perCup = food.cupGrams == null
-        ? null
-        : food.kcal * food.cupGrams! / 100;
+    final usual = food.portions.firstOrNull;
     return InfoCard(
       key: Key('food-${food.id}'),
       onTap: onTap,
@@ -302,16 +300,16 @@ class FoodResultTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  food.name,
+                  food.displayName,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                if (food.altName != null) ...[
+                if (food.smallName != null) ...[
                   const SizedBox(height: 2),
                   Text(
-                    food.altName!,
+                    food.smallName!,
                     style: const TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 12.5,
@@ -321,8 +319,11 @@ class FoodResultTile extends StatelessWidget {
                 ],
                 const SizedBox(height: 4),
                 Text(
-                  '${whole(food.kcal)} kcal / 100 g'
-                  '${perCup == null ? '' : ' · ${whole(perCup)} kcal / cup'}',
+                  usual == null
+                      ? '${whole(food.kcal)} kcal / 100 g'
+                      : '${whole(food.kcal * usual.grams / 100)} kcal / '
+                            '${usual.name} '
+                            '(${NutritionRules.gramsText(usual.grams)})',
                   style: const TextStyle(
                     color: AppColors.accent,
                     fontSize: 12,

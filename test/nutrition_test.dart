@@ -138,6 +138,12 @@ void main() {
       expect(NutritionRules.amountText(155.04, 1), '1 cup (155 g)');
       expect(NutritionRules.amountText(193.8, 1.25), '1¼ cups (193.8 g)');
       expect(NutritionRules.amountText(1500, null), '1,500 g');
+      expect(NutritionRules.portionText(0.5, '1 cup'), '½ cup');
+      expect(NutritionRules.portionText(2, '1 matchbox'), '2 matchboxes');
+      expect(
+        NutritionRules.portionText(1.5, '1 serving (3 matchboxes)'),
+        '1½ servings',
+      );
     });
 
     test('Dates: no future, nothing before the sign-up day', () {
@@ -277,7 +283,7 @@ void main() {
 
       await _search(tester, 'chicken');
       await tapText(tester, 'TEST Chicken, fried');
-      expect(_text(tester, const Key('log-food-name')), 'TEST Chicken, fried');
+      expect(_text(tester, const Key('log-food-name')), 'TEST Pritong manok');
       expect(find.byKey(const Key('weigh-hint')), findsOneWidget);
       expect(find.byKey(const Key('unit-cups')), findsNothing); // grams only
       expect(_text(tester, const Key('log-date-text')), 'Today, Dec 16');
@@ -342,7 +348,14 @@ void main() {
       final (repo, _) = await _open(tester);
       await tapKey(tester, const Key('add-food'));
       await _search(tester, 'rice');
-      expect(find.text('129 kcal / 100 g · 206 kcal / cup'), findsOneWidget);
+      expect(find.text('206 kcal / 1 cup (160 g)'), findsOneWidget);
+      // The Filipino name is the big one, above the English name.
+      expect(
+        tester.getTopLeft(find.text('TEST Kanin')).dy,
+        lessThan(
+          tester.getTopLeft(find.text('TEST Rice, well-milled, boiled')).dy,
+        ),
+      );
       await tapText(tester, 'TEST Rice, well-milled, boiled');
       expect(_text(tester, const Key('cups-value')), '1 cup');
       expect(_text(tester, const Key('preview-kcal')), '206 kcal');
@@ -362,6 +375,60 @@ void main() {
       expect(find.text('TEST Kanin'), findsOneWidget);
       expect(find.text('1½ cups (240 g)'), findsNothing);
       expect(find.text('310 kcal'), findsWidgets);
+    });
+
+    testWidgets('Portions: 2 pieces, another size, then own grams', (
+      tester,
+    ) async {
+      final (repo, _) = await _open(
+        tester,
+        setUp: (r) => r.foods.add(TestFoods.egg),
+      );
+      Future<void> openEgg() async {
+        await tapKey(tester, const Key('add-food'));
+        await _search(tester, 'itlog');
+        expect(find.text('90 kcal / 1 piece (60 g)'), findsOneWidget);
+        await tapText(tester, 'TEST Itlog, nilaga');
+      }
+
+      await openEgg();
+      expect(
+        _text(tester, const Key('fnri-source')),
+        'Source: FNRI TEST1, TEST Egg, chicken, ckd',
+      );
+      // Starts at 1 piece.
+      expect(_text(tester, const Key('servings-value')), '1 piece');
+      expect(_text(tester, const Key('preview-kcal')), '90 kcal');
+      await tapKey(tester, const Key('servings-quick-2.0'));
+      expect(_text(tester, const Key('servings-value')), '2 pieces');
+      expect(_text(tester, const Key('preview-kcal')), '180 kcal');
+      await tapKey(tester, const Key('save-food-log'));
+      expect(repo.logs.single.grams, 120);
+      expect(repo.logs.single.cups, isNull);
+
+      await openEgg();
+      bool picked(String key) =>
+          tester.widget<PillChoice>(find.byKey(Key(key))).selected;
+      expect(picked('portion-0'), isTrue);
+      await tapKey(tester, const Key('portion-1'));
+      expect((picked('portion-0'), picked('portion-1')), (false, true));
+      expect(picked('portion-grams'), isFalse);
+      await tapKey(tester, const Key('servings-quick-1.5'));
+      expect(_text(tester, const Key('preview-kcal')), '30 kcal');
+      // Grams start from the size picked: 1.5 × 13.3 = 20 g (one decimal).
+      await tapKey(tester, const Key('portion-grams'));
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('grams')))
+            .controller!
+            .text,
+        '20',
+      );
+      await type(tester, 'grams', '50');
+      await tester.pumpAndSettle();
+      expect(_text(tester, const Key('preview-kcal')), '75 kcal');
+      await tapKey(tester, const Key('save-food-log'));
+      expect(repo.logs.last.grams, 50);
     });
 
     testWidgets('Dishes in the search: also too big ones and allergies', (
@@ -1086,7 +1153,7 @@ void main() {
       await tapKey(tester, const Key('browse-recommendations'));
       await tapKey(tester, const Key('log-dish-1'));
       expect(find.text('Log Meal'), findsOneWidget);
-      expect(_text(tester, const Key('log-food-name')), 'TEST Chicken soup');
+      expect(_text(tester, const Key('log-food-name')), 'TEST Tinola');
       expect(_text(tester, const Key('per-serving')), '160 kcal / serving');
       expect(_text(tester, const Key('servings-value')), '1 serving');
       expect(find.byKey(const Key('grams')), findsNothing); // servings only

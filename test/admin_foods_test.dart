@@ -285,6 +285,35 @@ void main() {
       expect(find.textContaining('Hidden from users'), findsOneWidget);
     });
 
+    testWidgets('What users see: names, search words, common, sizes', (
+      tester,
+    ) async {
+      final b = await onFoods(tester);
+      await tapKey(tester, 'food-3');
+      await type(tester, 'food-small-name', 'TEST Daily');
+      expect(find.text('Enter the big name too'), findsOneWidget);
+      await type(tester, 'food-big-name', 'TEST Araw');
+      await type(tester, 'food-words', 'araw, daily');
+      await type(tester, 'food-sizes', '1 big, 90');
+      expect(find.textContaining('Write it like this'), findsOneWidget);
+      await tapKey(tester, 'save-food');
+      expect(b.foods.actions, 0);
+      await type(tester, 'food-sizes', '1 matchbox = 30; 1 big = 90 g');
+      await tapKey(tester, 'food-common');
+      await tapKey(tester, 'save-food');
+      final s = b.foods.saved!;
+      expect((s.everydayName, s.everydayNameEn), ('TEST Araw', 'TEST Daily'));
+      expect((s.searchWords, s.common), ('araw, daily', true));
+      expect(
+        [for (final p in s.morePortions) (p.name, p.grams)],
+        [('1 matchbox', 30), ('1 big', 90)],
+      );
+      // The list: the everyday name, with the food's own name under it.
+      expect(find.text('TEST Araw'), findsOneWidget);
+      expect(find.text('TEST own food'), findsOneWidget);
+      expect(find.textContaining('Common'), findsWidgets);
+    });
+
     testWidgets('Leaving with changes asks first, also from the menu', (
       tester,
     ) async {
@@ -485,6 +514,13 @@ void main() {
           'portion_grams': 90,
           'portion_name': '3 matchboxes',
           'show_to_users': false,
+          'everyday_name': 'Balang',
+          'everyday_name_en': 'Locust',
+          'search_words': 'balang, tipaklong',
+          'is_common': true,
+          'more_portions': [
+            {'name': '1 matchbox', 'grams': 30},
+          ],
           'fnri_edited': false,
           'updated_at': '2026-12-21T01:02:03.123456+00:00',
           'contains_allergens': ['seafood'],
@@ -497,6 +533,7 @@ void main() {
           search: 'bal',
           group: 'T',
           shown: false,
+          common: true,
           pageSize: 25,
           page: 1,
         ),
@@ -509,12 +546,18 @@ void main() {
       expect(f.values.portionGrams, 90);
       expect(f.values.portionName, '3 matchboxes');
       expect(f.values.showToUsers, isFalse);
+      expect(f.values.everydayName, 'Balang');
+      expect(f.values.everydayNameEn, 'Locust');
+      expect(f.values.searchWords, 'balang, tipaklong');
+      expect(f.values.common, isTrue);
+      expect(f.values.morePortions.single.grams, 30);
       expect(f.version, '2026-12-21T01:02:03.123456+00:00');
       final (name, params) = sent.single;
       expect(name, 'admin_list_foods');
       expect(params['p_group'], 'T');
       expect(params['p_offset'], 25);
       expect(params['p_shown'], isFalse);
+      expect(params['p_common'], isTrue);
     });
 
     test('Who added a food; a deleted admin has no name', () async {

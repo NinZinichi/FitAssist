@@ -201,6 +201,18 @@ class _FoodsPageState extends ConsumerState<FoodsPage> {
       onChanged: (v) =>
           _go(_query.change(shown: () => v == null ? null : v == 'shown')),
     ),
+    AdminFilter(
+      key: const Key('filter-common'),
+      name: 'Common',
+      value: switch (q.common) {
+        true => 'common',
+        false => 'other',
+        null => null,
+      },
+      choices: const [('common', 'Common foods'), ('other', 'Not common')],
+      onChanged: (v) =>
+          _go(_query.change(common: () => v == null ? null : v == 'common')),
+    ),
   ];
 
   List<Widget> _results(FoodsQuery q, bool table) {

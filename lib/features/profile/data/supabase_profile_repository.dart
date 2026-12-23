@@ -60,7 +60,7 @@ class SupabaseProfileRepository implements ProfileRepository {
         .order('id', ascending: true);
     final avoided = await client
         .from('user_avoided_foods')
-        .select('user_allergy_id, foods(id, name, alt_name)')
+        .select('user_allergy_id, foods(id, shown_name, shown_alt_name)')
         .eq('user_id', uid);
 
     final foodsByAllergy = <int, List<FoodChoice>>{};
@@ -72,8 +72,8 @@ class SupabaseProfileRepository implements ProfileRepository {
           .add(
             FoodChoice(
               id: (f['id'] as num).toInt(),
-              name: f['name'] as String,
-              altName: f['alt_name'] as String?,
+              name: f['shown_name'] as String,
+              altName: f['shown_alt_name'] as String?,
             ),
           );
     }

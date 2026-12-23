@@ -102,6 +102,7 @@ class FakeAdminFoods implements AdminFoodsRepository {
         (q.group == null || v.group == q.group) &&
         (q.source == null || f.source.name == q.source) &&
         (q.shown == null || v.showToUsers == q.shown) &&
+        (q.common == null || v.common == q.common) &&
         (q.allergen == null ||
             (q.allergen == FoodsQuery.noTags && a.isEmpty) ||
             a.contains.contains(q.allergen) ||
