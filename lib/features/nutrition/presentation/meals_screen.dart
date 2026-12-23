@@ -315,8 +315,7 @@ class _RecommendedCardState extends State<_RecommendedCard> {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
                     dishes!.isEmpty
-                        ? 'No meals to recommend with your allergies and '
-                              'foods to avoid.'
+                        ? 'No meals yet.'
                         : 'No meal fits the calories you have left today.',
                     key: const Key('recommended-empty'),
                     style: const TextStyle(

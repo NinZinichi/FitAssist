@@ -121,8 +121,7 @@ class _RecommendedMealsScreenState
                       key: const Key('dishes-empty'),
                       child: Text(
                         dishes!.isEmpty
-                            ? 'No meals to recommend with your allergies and '
-                                  'foods to avoid.'
+                            ? 'No meals yet.'
                             : 'No meal fits the calories you have left '
                                   'today.',
                         style: const TextStyle(color: AppColors.textMuted),

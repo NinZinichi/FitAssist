@@ -1,18 +1,18 @@
-# Draft: foods to hide from the users' food search
+# Foods hidden from the users' food search
 
-**Status: draft for the team to check. Nothing is hidden yet.** Made 2026-12-23 from the FNRI food list.
+**Status: hidden since 2026-12-23 (Allen: "hide any raw foods"). 518 of 1,542 foods are hidden, 1024 are shown.**
+The team can still check this list. To bring a food back: Web Admin, Foods, open the food, "Show to users".
 
 A hidden food only leaves the users' search. The admin can still use it in dishes, users can still pick it
-as a food to avoid, and food already logged does not change. Any food can be switched back in the Web Admin
-(Foods, open the food, "Show to users").
+as a food to avoid, and food already logged does not change.
 
-**How it was made**
-- A raw or dry food is here only when the list also has a **cooked version** for users to log.
-- Foods often eaten raw stay shown: tomato, carrot, cabbage, onion, radish, saba, peanuts and others.
-- Dried fish stays shown.
-- A raw food with **no** cooked version stays shown, or users who ate it would find nothing.
+**Still shown on purpose:** fruit, vegetables also eaten raw (tomato, cabbage, carrot, onion, radish, unripe papaya,
+sprouts, fresh mushroom, seaweed), peanuts, dried and smoked fish, canned food, balut, century egg, oils, pork fat
+and coconut milk.
 
-**What to do:** cross out what should stay shown, and answer the questions in part 3.
+**Please look at these first:** they have no cooked version in the FNRI list, so users now find nothing for them, or
+only a dried one: egg white (H002), chicken breast, thigh and wing (F093, F107, F109; "white meat" F111 and F112
+stay), pork chop (F162), tilapia (G145), galunggong (G105), oyster (G089), brown rice (A014).
 
 ## 1. Raw or dry foods with a cooked version (154)
 
@@ -236,27 +236,389 @@ as a food to avoid, and food already logged does not change. Any food can be swi
 | T008 | Rice washing | Hugas-bigas |
 | T009 | Yeast, baker's, active, dry | Lebadura, baker's, tuyo |
 
-## 3. Questions for the team (13 foods, shown unless you decide otherwise)
+## 3. Added on 2026-12-23: raw foods without a cooked version (343)
 
-**Oil, fat and coconut milk.** Nobody eats them alone, but someone who cooks at home may want to log the oil.
+### Rice, corn, noodles (16)
 
-**Raw rice, noodles and pasta without their own cooked version.** Hiding them stops people logging raw weight by
-mistake, but they would have to pick a similar cooked food.
+| FNRI ID | Hidden | Filipino name |
+|---|---|---|
+| A001 | Corn grits, white | Mais, durog, puti |
+| A002 | Corn grits, yellow | Mais, durog, dilaw |
+| A003 | Corn on cob, white | Mais sa busal, puti |
+| A006 | Cornmeal, white | Mais, giniling, puti |
+| A007 | Cornmeal, yellow | Mais, giniling, dilaw |
+| A008 | Job's tears grain | Adlay/Tigbe butil |
+| A009 | Millet, glutinous |  |
+| A012 | Rice, milled, glutinous | Bigas, malagkit |
+| A013 | Rice, milled, glutinous, milled w/ water | Bigas, malagkit, galapong |
+| A014 | Rice, undermilled | Brown rice/Pinawa |
+| A017 | Rice, undermilled, red | Bigas, mapula |
+| A022 | Rice-corn mixture (1:1) | Bigas-mais pinaghalo (1:1) |
+| A136 | Noodles, rice, fideos | Fideos |
+| A140 | Noodles, wheat, canton, dry | Canton |
+| A141 | Noodles, wheat, mami, fresh | Mami, sariwa |
+| A152 | Pasta, macaroni |  |
 
-| FNRI ID | Food | Filipino name | Hide? |
-|---|---|---|---|
-| K003 | Fat, pork | Mantika, baboy | |
-| K008 | Oil, coconut | Langis, niyog | |
-| K009 | Oil, corn | Langis, mais | |
-| K010 | Oil, fish | Aseyte/aceite, isda | |
-| K002 | Coconut milk | Niyog, gata | |
-| A012 | Rice, milled, glutinous | Bigas, malagkit | |
-| A013 | Rice, milled, glutinous, milled w/ water | Bigas, malagkit, galapong | |
-| A014 | Rice, undermilled | Brown rice/Pinawa | |
-| A017 | Rice, undermilled, red | Bigas, mapula | |
-| A136 | Noodles, rice, fideos | Fideos | |
-| A140 | Noodles, wheat, canton, dry | Canton | |
-| A141 | Noodles, wheat, mami, fresh | Mami, sariwa | |
-| A152 | Pasta, macaroni |  | |
+### Root crops (8)
 
-**Total to hide if you approve parts 1 and 2: 175 of 1,542 foods.**
+| FNRI ID | Hidden | Filipino name |
+|---|---|---|
+| B003 | Cassava, yellow | Kamoteng kahoy/Balinghoy, dilaw |
+| B006 | Palauan | Galiang/Swamp taro |
+| B017 | White spot arum | Pongapong |
+| B018 | Yam, Luzon | Pakit/Kamangeg |
+| B019 | Yam, nami | Nami/Asiatic bitter yam |
+| B024 | Yautia | Gabing Cebu |
+| B039 | Yam, nami, dried | Nami, tuyo |
+| B043 | Sweet potato, orange |  |
+
+### Dried beans and seeds (9)
+
+| FNRI ID | Hidden | Filipino name |
+|---|---|---|
+| C010 | Cowpea seed, dried | Paayap buto, tuyo |
+| C011 | Davao wonder bean seed, dried | Mecan pea buto, tuyo |
+| C016 | Java olive seed, dried | Kalumpang buto, tuyo |
+| C017 | Kaatoan bangkal  seed, dried |  |
+| C024 | Lima bean seed, dried | Patani buto, tuyo |
+| C033 | Negro coffee seed, dried | Balatong aso buto, tuyo/Coffee senna seed, dried |
+| C042 | Rice bean seed, dried | Tapilan buto, tuyo |
+| C049 | String/Yard long bean seed, dried | Sitaw buto, tuyo |
+| C050 | Velvet bean seed, dried |  |
+
+### Vegetables that are always cooked (49)
+
+| FNRI ID | Hidden | Filipino name |
+|---|---|---|
+| D001 | American black nightshade lvs | Amti dahon |
+| D002 | Apat-apat fern lvs | Four leaves clover/Kaya-kayapuan |
+| D003 | Aragan lvs | Ricefield waternymph |
+| D004 | Asystasia lvs & stems | Asistasia/Philippine violet |
+| D005 | Aurora lvs & stems | Three-lobed morning glory |
+| D012 | Banana stem | Ubod ng saging/Banana pith |
+| D023 | Blue pea pod | Pukinggan bunga/Asian pigeonwings pod |
+| D024 | Borreria lvs & stems | Siksik parang dahon at tangkay/Slender false buttonweed |
+| D029 | Breadfruit fruit | Rimas bunga |
+| D030 | Breadnut fruit | Kamansi bunga |
+| D031 | Breadnut seed | Kamansi buto |
+| D032 | Bulak-bulakan pod |  |
+| D033 | Busi-busi lvs |  |
+| D059 | Fragrant manjack lvs | Anonang dahon |
+| D065 | Cowpea seed, fresh | Paayap buto, sariwa |
+| D066 | Crown daisy lvs | Tangó dahon/Garland chrysanthemum lvs |
+| D067 | Kutcharitas lvs, green | Calico plant lvs, green |
+| D068 | Kutcharitas lvs, red | Calico plant lvs, red |
+| D077 | Flowering fern, lvs | Tukod langit dahon/Kamraj lvs |
+| D078 | Foetid cassia lvs | Katanda dahon |
+| D081 | Galo fruit, whole |  |
+| D088 | Glynus lvs | Sarsalida/Papait dahon |
+| D089 | Guava lvs | Bayabas dahon |
+| D104 | Jackfruit fruit, unripe | Langka bunga, hilaw |
+| D120 | Limang sugat, young lvs |  |
+| D123 | Malibaddu | Lubeg |
+| D126 | Marrow-stem kale lvs and stems | Kales dahon at tangkay |
+| D127 | Mexican lilac flower | Kakawati bulaklak |
+| D129 | Morning glory lvs | Malakamote dahon |
+| D130 | Mung bean seed, fresh | Munggo buto, sariwa |
+| D178 | Malabar bauhinia lvs | Alibangbang/Alambangbang dahon |
+| D179 | Prickly chaff-flower, lvs | Lupo-lupo/Hangod |
+| D182 | Racaba lvs | Bunga-bunga dahon/Dwarf copperleaf lvs |
+| D185 | Radish, pod | Labanos/Rabanos, bunga |
+| D187 | Roselle lvs |  |
+| D188 | Sabitan, lvs |  |
+| D205 | Snake gourd fruit | Pakupis bunga |
+| D210 | Snap bean seed, black & brown, fresh | Abitsuwelas/Baguio beans buto, kulay kape, sariwa |
+| D229 | Squash, summer fruit | Kalabasa bunga, puti |
+| D241 | Swamp amaranth lvs | Lupo dahon |
+| D248 | Tamarind flower | Sampalok bulaklak |
+| D261 | Yam bean, pod | Singkamas bunga |
+| D277 | Black wood ear mushroom, dried | Tengang daga, tuyo |
+| D280 | Mushroom, dried | Kabuti, tuyo |
+| D294 | Bagbagkong flower, raw | Sabidukong/Latok |
+| D296 | Bitter melon/gourd, wild, fruit, raw | Ampalayang ligaw |
+| D299 | Ivy gourd, immature fruit, raw | Tamling bunga |
+| D301 | Libas, mature lvs | Common hog plum lvs, mature |
+| D302 | Libas, young lvs | Common hog plum lvs, young |
+
+### Meat (136)
+
+| FNRI ID | Hidden | Filipino name |
+|---|---|---|
+| F005 | Beef brisket | Baka punta y pecho |
+| F006 | Beef chuck | Baka paypay |
+| F008 | Beef club steak | Baka tagiliran, unahan |
+| F009 | Beef flank | Baka camto |
+| F010 | Beef head | Baka ulo |
+| F011 | Beef heart | Baka puso |
+| F012 | Beef intestine, large | Baka bitukang malaki |
+| F013 | Beef intestine, small | Baka bitukang maliit |
+| F014 | Beef kidney | Baka bato |
+| F021 | Beef lung | Baka baga |
+| F022 | Beef mammary | Baka sinuso |
+| F025 | Beef plate | Baka tadyang |
+| F026 | Beef porterhouse steak | Baka tagiliran, gitna |
+| F029 | Beef rib roast | Baka kadera |
+| F034 | Beef rump | Baka tapadera |
+| F037 | Beef short rib | Baka tadyang |
+| F044 | Beef stomach | Baka sikmura |
+| F045 | Beef tail | Baka buntot |
+| F046 | Beef tenderloin | Baka solomilyo |
+| F051 | Beef uterus | Baka bahay guya |
+| F052 | Carabeef blood | Kalabaw dugo |
+| F053 | Carabeef brain | Kalabaw utak |
+| F054 | Carabeef chuck | Kalabaw paypay |
+| F055 | Carabeef heart | Kalabaw puso |
+| F056 | Carabeef intestine, large | Kalabaw bitukang malaki |
+| F057 | Carabeef intestine, small | Kalabaw bitukang maliit |
+| F058 | Carabeef kidney | Kalabaw bato |
+| F061 | Carabeef liver | Kalabaw atay |
+| F062 | Carabeef lung | Kalabaw baga |
+| F063 | Carabeef omasum | Kalabaw librilyo |
+| F064 | Carabeef reticulum | Kalabaw mansanilya |
+| F065 | Carabeef round | Kalabaw hita |
+| F066 | Carabeef round steak | Kalabaw pierna corta at pierna larga |
+| F067 | Carabeef rump | Kalabaw tapadera |
+| F068 | Carabeef shank | Kalabaw kenchi |
+| F069 | Carabeef spleen | Kalabaw lapay |
+| F070 | Carabeef stomach | Kalabaw sikmura |
+| F075 | Chevon back | Kambing likod |
+| F076 | Chevon breast | Kambing dibdib |
+| F077 | Chevon flank | Kambing tiyan |
+| F078 | Chevon heart | Kambing puso |
+| F079 | Chevon intestine, small | Kambing bitukang maliit |
+| F080 | Chevon kidney | Kambing bato |
+| F081 | Chevon leg | Kambing hita at binti |
+| F082 | Chevon liver | Kambing atay |
+| F083 | Chevon loin | Kambing lomo |
+| F084 | Chevon lung | Kambing baga |
+| F085 | Chevon neck | Kambing leeg |
+| F086 | Chevon rib | Kambing tadyang |
+| F087 | Chevon shank | Kambing biyas |
+| F088 | Chevon shoulder | Kambing balikat |
+| F089 | Chevon stomach | Kambing sikmura |
+| F091 | Chicken back | Manok likod |
+| F093 | Chicken breast | Manok pitso |
+| F096 | Chicken gizzard | Manok balun-balunan |
+| F099 | Chicken heart | Manok puso |
+| F102 | Chicken leg/drumstick | Manok binti |
+| F103 | Chicken liver | Manok atay |
+| F104 | Chicken neck | Manok leeg |
+| F105 | Chicken pullet, breast | Manok dumalaga, pitso |
+| F106 | Chicken pullet, thigh | Manok dumalaga, hita |
+| F107 | Chicken thigh | Manok hita |
+| F108 | Chicken thigh & leg | Manok hita at binti |
+| F109 | Chicken wing | Manok pakpak |
+| F110 | Chicken white meat | Manok laman |
+| F113 | Chicken, whole | Manok buo |
+| F116 | Duck back | Pato likod |
+| F117 | Duck blood | Pato dugo |
+| F118 | Duck breast | Pato pitso |
+| F119 | Duck gizzard | Pato balun-balunan |
+| F120 | Duck liver | Pato atay |
+| F121 | Duck thigh | Pato hita |
+| F122 | Duck wing | Pato pakpak |
+| F123 | Duck, wild, breast | Baliwis pitso |
+| F124 | Duck, wild, thigh | Baliwis hita |
+| F125 | Frog meat | Palaka laman |
+| F126 | Goose breast | Gansa dibdib |
+| F127 | Goose thigh | Gansa hita |
+| F128 | Lamb flank | Tupa tiyan |
+| F129 | Lamb foreshank | Tupa biyas, harapan |
+| F130 | Lamb hind shank | Tupa biyas, likod |
+| F131 | Lamb liver | Tupa atay |
+| F132 | Lamb loin | Tupa lomo |
+| F133 | Lamb lung | Tupa baga |
+| F134 | Lamb neck | Tupa leeg |
+| F135 | Lamb riblet | Tupa tadyang |
+| F136 | Lamb roast/back | Tupa likod |
+| F137 | Lamb shoulder | Tupa balikat |
+| F139 | Moor hen breast | Ulok pitso |
+| F140 | Moor hen gizzard | Ulok balun-balunan |
+| F141 | Moor hen liver | Ulok atay |
+| F142 | Moor hen thigh | Ulok hita |
+| F143 | Pigeon breast | Kalapati pitso |
+| F144 | Pigeon thigh | Kalapati hita |
+| F145 | Pigeon, squab/young meat | Kalapati pitson |
+| F146 | Pork back fat | Baboy taba sa likod |
+| F152 | Pork blood | Baboy dugo |
+| F161 | Pork center loin | Baboy tagiliran, laman |
+| F162 | Pork chop | Baboy kostillas |
+| F165 | Pork ham | Baboy pigi/pigue |
+| F166 | Pork head | Baboy ulo |
+| F167 | Pork heart | Baboy puso |
+| F168 | Pork intestine, large | Baboy bitukang malaki |
+| F173 | Pork leg | Baboy pata |
+| F178 | Pork lung | Baboy baga |
+| F181 | Pork skin | Baboy balat |
+| F182 | Pork spare rib | Baboy tadyang |
+| F185 | Pork stomach | Baboy sikmura |
+| F186 | Pork tail | Baboy buntot |
+| F187 | Pork tenderloin | Baboy lomo |
+| F188 | Pork tongue | Baboy dila |
+| F189 | Pork uterus | Baboy bahay-guya |
+| F190 | Pork, suckling, belly | Baboy litsunin, liempo |
+| F191 | Pork, suckling, blood | Baboy litsunin, dugo |
+| F192 | Pork, suckling, brain | Baboy litsunin, utak |
+| F193 | Pork, suckling, heart | Baboy litsunin, puso |
+| F194 | Pork, suckling, intestine, large | Baboy litsunin, bitukang malaki |
+| F195 | Pork, suckling, intestine, small | Baboy litsunin, bitukang maliit |
+| F196 | Pork, suckling, kidney | Baboy litsunin, bato |
+| F197 | Pork, suckling, leg | Baboy litsunin, pata |
+| F198 | Pork, suckling, liver | Baboy litsunin, atay |
+| F199 | Pork, suckling, lung | Baboy litsunin, baga |
+| F200 | Pork, suckling, spare rib | Baboy litsunin, tadyang |
+| F201 | Pork, suckling, spleen | Baboy litsunin, lapay |
+| F202 | Pork, suckling, stomach | Baboy litsunin, sikmura |
+| F203 | Quail meat | Pugo laman |
+| F204 | Rabbit liver | Kuneho atay |
+| F205 | Rabbit thigh | Kuneho hita |
+| F206 | Rabbit white meat | Kuneho laman |
+| F207 | Snipe lean meat | Agatsona laman |
+| F208 | Turkey breast | Pabo pitso |
+| F209 | Turkey liver | Pabo atay |
+| F210 | Turkey thigh | Pabo hita |
+| F211 | Venison rib | Usa tadyang |
+| F212 | Venison thigh | Usa hita |
+| F272 | Beef franks, raw |  |
+
+### Fish and shellfish (113)
+
+| FNRI ID | Hidden | Filipino name |
+|---|---|---|
+| G001 | Abalone | Lapas/Kapinan |
+| G003 | Amber fish | Tonto |
+| G004 | Sinarapan | Tabios |
+| G005 | Anchovy, Indian (adult) | Tuakang |
+| G006 | Anchovy, long-jawed, w/o head | Dilis, walang ulo |
+| G007 | Anchovy, long-jawed, whole | Dilis, buo |
+| G008 | Barracuda, striped | Turcillo |
+| G009 | Butterfly fish, threadfin | Paru-paro |
+| G010 | Fusilier, goldband | Dalagang bukid |
+| G011 | Cardinal fish | Dangat |
+| G012 | Carp | Karpa |
+| G013 | Catfish, freshwater | Hito |
+| G014 | Catfish, saltwater | Kanduli |
+| G018 | Clam, bilakong | Bilakong |
+| G025 | Clam, kabibi | Kabibi |
+| G026 | Clam, kanturi | Kanturi |
+| G027 | Clam, lukan | Lukan |
+| G028 | Clam, rayed shell | Paros |
+| G029 | Clam, razor shell | Tikhan |
+| G030 | Clam, tongue | Balay |
+| G032 | Clam, tongue, tail | Balay, buntot |
+| G033 | Clam, venus | Bigatan |
+| G034 | Clam, wedge shell/bean | Alamis |
+| G035 | Climbing perch, common | Martiniko |
+| G036 | Crab, blue swimming, fat | Alimasag alige |
+| G039 | Crab, mud/mangrove, fat | Alimango alige |
+| G042 | Crab, shore | Talangka |
+| G043 | Crevalle, deep-bellied | Salay-salay aso |
+| G044 | Crevalle, even-bellied | Salay-salay |
+| G045 | Croaker, tigertooth | Abo |
+| G046 | Croaker, plain | Alakaak/Croaker, truncate-tail |
+| G047 | Croaker, smooth-scaled whiskered |  |
+| G048 | Drepane, speckled | Mayang |
+| G049 | Eel, silver pike | Pindanga |
+| G050 | Eel, swamp | Palos |
+| G051 | Fish roe | Isda, itlog |
+| G052 | Flatfish/Brill, rough-scaled | Dapa |
+| G053 | Flatfish/Brill, smooth-scaled | Dapang bilog |
+| G054 | Flatfish/Turbot, Indian | Kalangkaw |
+| G055 | Flathead, Indian | Sunog |
+| G056 | Flying fish | Bulador/Borador |
+| G057 | Garfish, common | Kambabalo/Hound needlefish |
+| G058 | Gizzard shad, short-finned | Kabasi/Chacunda gizzard shad |
+| G059 | Goatfish, ochrebanded | Saramulyete |
+| G060 | Goby, flat-headed | Biyang puti/Tank goby |
+| G061 | Goby, long-tailed | Talimusak |
+| G062 | Gouramy | Gurami/Goramy |
+| G063 | Grouper, whitespotted | Lapu-lapu |
+| G064 | Hair tail, largehead | Balila |
+| G065 | Halfbeak, long billed | Buguing |
+| G066 | Hard-tail | Oriles |
+| G067 | Herring, big-eyed | Tuabak/Dilat |
+| G068 | Herring, deep-bodied | Lapad/White sardinella |
+| G069 | Lizard fish, common | Kalaso |
+| G072 | Mackerel, Spanish | Tangigi |
+| G073 | Mackerel, Indian | Alumahan |
+| G077 | Mojarra, longfin | Hubad |
+| G078 | Mojarra, whipfin | Malakapas |
+| G079 | Moonfish, spotted | Chabita/Hiwas |
+| G080 | Moray | Malabanos |
+| G083 | Mullet, black-finned | Talilong/Otomebora mullet |
+| G084 | Mullet, large-scaled | Banak |
+| G087 | Bream, doublewhip threadfin | Bisugo |
+| G088 | Octopus | Pugita |
+| G089 | Oyster | Talaba |
+| G090 | Oyster, window pane, meat | Kapis, laman |
+| G091 | Parrot fish, daisy | Isdang loro |
+| G092 | Threadfish, Indian | Damis/Diamond trevally |
+| G093 | Silvergrunt, bluecheek | Bangok-ngok |
+| G094 | Pomfret, black | Pampano |
+| G095 | Bream, humpnose big-eye | Malaking mata |
+| G096 | Emperor, pink ear | Bitilla |
+| G097 | Seabream, goldsilk | Bakokong moro |
+| G098 | Red snapper/Malabar | Maya-maya |
+| G099 | Runner, rainbow | Salmon |
+| G100 | Sardine, bombon | Tawilis/Freshwater sardinella |
+| G101 | Sardine, fimbriated | Tabagak |
+| G102 | Sardine, fimbriated, fry | Silinyasi |
+| G103 | Sardine, Indian | Tamban/Sardine, Indian oil |
+| G104 | Scad, big-eye | Matang baka |
+| G105 | Scad, round | Galunggong |
+| G106 | Sea bass | Apahap |
+| G107 | Sea catfish, smooth-headed | Bunguan/Bongoan |
+| G108 | Sea cucumber | Balatan/Trepang |
+| G115 | Shrimp, freshwater | Ulang |
+| G116 | Shrimp, freshwater (small) | Hipon, tagunton |
+| G117 | Shrimp, giant tiger prawn | Sugpo |
+| G118 | Shrimp, giant tiger prawn, head | Sugpo, ulo |
+| G121 | Shrimp, sergestid | Alamang |
+| G122 | Siganid, javan | Samaral/Streaked spinefoot |
+| G123 | Silver-bar fish | Parang-parang/Dorab wolf-herring |
+| G125 | Slipmouth, black-finned | Dalangat |
+| G126 | Slipmouth, common | Sapsap |
+| G127 | Snail, black | Kuhol, itim |
+| G128 | Snail, freshwater | Susong pilipit |
+| G129 | Snail, golden | Kuhol, kulay ginto |
+| G130 | Spadefish | Kitang/Spotted scat |
+| G133 | Sting ray, blue-spotted | Dahonan/Dahunan |
+| G134 | Sting ray, honeycomb | Paging, bulik |
+| G135 | Surgeonfish, blue-lined | Labahita |
+| G136 | Swordfish | Malasugi |
+| G137 | Tarpon | Buwan-buwan |
+| G138 | Ten-pounder, Hawaiian | Bidbid/Hawaiian ladyfish |
+| G139 | Therapon, convex-lined | Bagaong |
+| G140 | Theraponid, silvery | Ayungin/Silver perch |
+| G141 | Terapon, largescaled | Babansi |
+| G142 | Threadfin fish | Mamale |
+| G143 | Threadfin, fourfinger | Mamale |
+| G144 | Threadfin, small-mouth | Mamaleng-bato |
+| G145 | Tilapia |  |
+| G146 | Tuna, frigate | Tulingan |
+| G147 | Tuna, yellow-fin | Tambakol |
+| G148 | Whiting, common | Asohos |
+
+### Eggs (6)
+
+| FNRI ID | Hidden | Filipino name |
+|---|---|---|
+| H001 | Egg, ant | Itlog, langgam |
+| H002 | Egg, chicken, white | Itlog, manok, puti |
+| H005 | Egg, chicken, yolk | Itlog, manok, pula |
+| H006 | Egg, duck, white | Itlog, pato, puti |
+| H007 | Egg, duck, whole | Itlog, pato, buo |
+| H008 | Egg, duck, yolk | Itlog, pato, pula |
+
+### Uncooked lumpia (6)
+
+| FNRI ID | Hidden | Filipino name |
+|---|---|---|
+| R023 | Spring roll, crab, unckd | Lumpia, alimango, hindi luto |
+| R024 | Spring roll, fish, unckd | Lumpia, isda, hindi luto |
+| R025 | Spring roll, shrimp, unckd | Lumpia, hipon, hindi luto |
+| R062 | Spring roll, beef, unckd | Lumpia, baka, hindi luto |
+| R063 | Spring roll, chicken, unckd | Lumpia, manok, hindi luto |
+| R064 | Spring roll, Shanghai, unckd | Lumpia, Shanghai, hindi luto |
+
+

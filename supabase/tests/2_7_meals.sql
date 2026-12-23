@@ -18,7 +18,7 @@ declare
   ua    uuid := gen_random_uuid();
   ub    uuid := gen_random_uuid();
   today date := public.ph_today();
-  a001  bigint;
+  a005  bigint;
   a020  bigint;
   nofib bigint;   -- a food with no fiber value
   tfood bigint;
@@ -32,7 +32,7 @@ declare
   first_name text;
   alt   text;
 begin
-  select id into a001 from public.foods where fct_id = 'A001';
+  select id into a005 from public.foods where fct_id = 'A005';
   select id into a020 from public.foods where fct_id = 'A020';
   select id into nofib from public.foods where fiber_g is null and fct_id is not null order by fct_id limit 1;
 
@@ -80,10 +80,7 @@ begin
   insert into test_results(test, pass, note) values ('Search: % is a plain letter, not "match anything"', n < 30, n || ' results');
 
   execute 'reset role';
-  select f.alt_name into alt from public.foods f where f.alt_name is not null and f.fct_id = 'A001';
-  if alt is null then
-    select f.alt_name into alt from public.foods f where f.alt_name is not null order by f.fct_id limit 1;
-  end if;
+  select f.alt_name into alt from public.foods f where f.alt_name is not null and f.show_to_users order by f.fct_id limit 1;
   execute 'set local role authenticated';
   select count(*) into n from public.search_foods(alt) s where s.alt_name = alt;
   insert into test_results(test, pass, note) values ('Search finds a food by its Filipino name', n >= 1, alt || ': ' || n);
@@ -100,16 +97,16 @@ begin
   -- ================= RECENT FOODS =================
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
-  insert into public.food_logs (meal, food_id, grams) values ('lunch', a001, 100);
+  insert into public.food_logs (meal, food_id, grams) values ('lunch', a005, 100);
   insert into public.food_logs (meal, food_id, cups) values ('lunch', a020, 1);
   execute 'reset role';
   -- created_at is not a column users may send; set the order by hand (as the owner).
   update public.food_logs set created_at = now() - interval '2 minutes' where user_id = ua and food_id = a020;
-  update public.food_logs set created_at = now() - interval '1 minute' where user_id = ua and food_id = a001;
+  update public.food_logs set created_at = now() - interval '1 minute' where user_id = ua and food_id = a005;
   execute 'set local role authenticated';
   select count(*), (array_agg(r.id))[1] into n, fl from public.recent_foods() r;
-  insert into test_results(test, pass, note) values ('Recent foods: each food once, newest first (A001, then A020)',
-    n = 2 and fl = a001, n || ' foods, first id ' || coalesce(fl::text, '-'));
+  insert into test_results(test, pass, note) values ('Recent foods: each food once, newest first (A005, then A020)',
+    n = 2 and fl = a005, n || ' foods, first id ' || coalesce(fl::text, '-'));
 
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   select count(*) into n from public.recent_foods();
@@ -120,7 +117,7 @@ begin
   -- ================= EDITS =================
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
-  select id into fl from public.food_logs where user_id = ua and food_id = a001;
+  select id into fl from public.food_logs where user_id = ua and food_id = a005;
   begin
     update public.food_logs set food_id = a020 where id = fl;
     ok := false; msg := 'was accepted';
@@ -130,7 +127,7 @@ begin
 
   update public.food_logs set grams = 250, logged_date = today - 1 where id = fl;
   select * into t from public.food_logs where id = fl;
-  insert into test_results(test, pass, note) values ('Amount and date can be edited (A001 250 g, yesterday)',
+  insert into test_results(test, pass, note) values ('Amount and date can be edited (A005 250 g, yesterday)',
     t.grams = 250 and t.logged_date = today - 1 and t.energy_kcal = t.kcal_per_100 * 2.5,
     t.grams || ' g on ' || t.logged_date || ', ' || round(t.energy_kcal, 1) || ' kcal');
 
@@ -141,10 +138,10 @@ begin
   end;
   insert into test_results(test, pass, note) values ('An edit cannot move a log to a future date', ok, msg);
 
-  insert into public.food_logs (meal, food_id, grams, logged_date) values ('lunch', a001, 100, today - 3) returning id into fl2;
+  insert into public.food_logs (meal, food_id, grams, logged_date) values ('lunch', a005, 100, today - 3) returning id into fl2;
   insert into test_results(test, pass, note) values ('A log on the sign-up day is accepted', fl2 is not null, 'ok');
   begin
-    insert into public.food_logs (meal, food_id, grams, logged_date) values ('lunch', a001, 100, today - 4);
+    insert into public.food_logs (meal, food_id, grams, logged_date) values ('lunch', a005, 100, today - 4);
     ok := false; msg := 'was accepted';
   exception when others then ok := sqlerrm = 'Cannot log food before the day you signed up'; msg := sqlerrm;
   end;

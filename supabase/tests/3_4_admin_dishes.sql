@@ -89,11 +89,18 @@ begin
   insert into test_results(test, pass, note) values ('A food used twice in a dish names the dish once', r.dishes = '{TESTing ulam}', r.dishes::text);
 
   -- ---------- the list ----------
+  -- 5 more of its own dishes, so the pages are full even when the app has none
+  for i in 1..5 loop
+    perform public.admin_save_dish(null, null, 'TEST page ' || i, null, jsonb_build_array(jsonb_build_object('food_id', tf, 'grams', 10)));
+  end loop;
   select count(*), max(total) into n, m from public.admin_list_dishes(p_limit => 5);
-  insert into test_results(test, pass, note) values ('A page of 5 and the full count', n = 5 and m = dishes_before + 1, n || ' of ' || m);
+  insert into test_results(test, pass, note) values ('A page of 5 and the full count', n = 5 and m = dishes_before + 6, n || ' of ' || m);
   select count(*) into n from (select id from public.admin_list_dishes(p_limit => 3)
     intersect select id from public.admin_list_dishes(p_limit => 3, p_offset => 3)) x;
   insert into test_results(test, pass, note) values ('The next page has other dishes', n = 0, n || ' on both pages');
+  for r in select x.id from public.admin_list_dishes(p_search => 'TEST page') x loop
+    perform public.admin_delete_dish(r.id);
+  end loop;
   select count(*) filter (where x.id = d1) into n from public.admin_list_dishes(p_search => 'steak  test') x;
   select count(*) filter (where x.id = d1) into m from public.admin_list_dishes(p_search => 'TESTING ulam') x;
   insert into test_results(test, pass, note) values ('Search by words in any order and by Filipino name', n = 1 and m = 1, n || ' / ' || m);

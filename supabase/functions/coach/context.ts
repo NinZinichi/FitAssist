@@ -244,6 +244,8 @@ export async function buildContext(db: SupabaseClient, userId: string, question:
         meals.map((m) =>
           `- ${m.label}: 1 serving = ${r0(m.grams)} g, ${r0(m.kcal)} kcal, protein ${r0(m.protein)} g, carbs ${r0(m.carbs)} g, fat ${r0(m.fat)} g`
         ).join("\n")
+      : dishes.length === 0
+      ? "RECOMMENDED MEALS THAT FIT: there are no meals in the app yet for this user. Say \"no meals yet\" plainly, not that the calories or allergies are the reason; do not suggest other dishes or single foods."
       : "RECOMMENDED MEALS THAT FIT: none fit the calories left today. Say so plainly; do not suggest other dishes or single foods.",
   );
   // Food ideas come from the recommended meals only (Allen, 2026-12-21): no single-food suggestions.

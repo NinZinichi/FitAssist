@@ -21,7 +21,9 @@ declare
   d0 record;  d record;  n int;  ok boolean;  msg text;  total bigint;
 begin
   select id into a001 from public.foods where fct_id = 'A001';
-  select id into arroz from public.dishes order by id limit 1;
+  -- its own dish: the app may have none (the starting dishes were cleared 2026-12-23)
+  insert into public.dishes (name) values ('TEST dashboard dish') returning id into arroz;
+  insert into public.dish_ingredients (dish_id, food_id, grams) values (arroz, a001, 100);
 
   insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at, email_confirmed_at)
   values
@@ -138,6 +140,7 @@ begin
 
   -- ================= CLEAN UP =================
   delete from auth.users where id in (ub, uc, adm);
+  delete from public.dishes where id = arroz;
   select (select count(*) from auth.users where email like 'test-%@fitassist.test') + (select count(*) from auth.sessions where id = s1) into n;
   insert into test_results(test, pass, note) values ('Pretend users cleaned up', n = 0, n || ' left');
 end;
