@@ -13,7 +13,7 @@ class Portion {
   @override
   int get hashCode => Object.hash(name, grams);
 
-  /// Rows of foods.more_portions: [{"name": "1 matchbox", "grams": 30}].
+  /// Rows of foods.more_portions: [{"name": "1 slice", "grams": 30}].
   static List<Portion> listFrom(Object? json) => [
     for (final p in (json as List?) ?? const [])
       Portion((p as Map)['name'] as String, (p['grams'] as num).toDouble()),
@@ -74,7 +74,7 @@ class Food {
   final double? portionGrams;
   final String? portionName;
 
-  /// Other sizes, e.g. 1 matchbox = 30 g.
+  /// Other sizes, e.g. 1 slice = 30 g.
   final List<Portion> morePortions;
 
   /// FNRI's own name, when users see an everyday name instead.

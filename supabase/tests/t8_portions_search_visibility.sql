@@ -15,7 +15,7 @@ do $$
 declare
   ua uuid := gen_random_uuid();  adm uuid := gen_random_uuid();
   base jsonb := '{"name":"TEST Zzq raw pork","alt_name":"TEST Zzq baboy","food_group":"F","energy_kcal":200,"protein_g":20,
-                  "fat_g":10,"carbs_g":0,"portion_grams":90,"portion_name":" 3 matchboxes ","show_to_users":true}';
+                  "fat_g":10,"carbs_g":0,"portion_grams":90,"portion_name":" 1 serving ","show_to_users":true}';
   tf bigint; dish bigint; n int; m int; ok boolean; r record; u record; bad jsonb; what text;
 begin
   insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at, email_confirmed_at)
@@ -33,11 +33,11 @@ begin
   tf := public.admin_save_food(null, null, base, '{eggs}', '{}');
   select * into r from public.admin_list_foods(p_id => tf);
   insert into test_results(test, pass, note) values ('Add: the usual portion and its name are saved; shown to users',
-    r.portion_grams = 90 and r.portion_name = '3 matchboxes' and r.show_to_users, r.portion_grams || ' g, ' || r.portion_name);
+    r.portion_grams = 90 and r.portion_name = '1 serving' and r.show_to_users, r.portion_grams || ' g, ' || r.portion_name);
   perform public.admin_save_food(tf, r.updated_at, base - 'portion_grams' - 'portion_name' - 'show_to_users', '{eggs}', '{}');
   select * into r from public.admin_list_foods(p_id => tf);
   insert into test_results(test, pass, note) values ('A page that does not send them leaves them as they are',
-    r.portion_grams = 90 and r.portion_name = '3 matchboxes' and r.show_to_users, r.portion_grams || ' g');
+    r.portion_grams = 90 and r.portion_name = '1 serving' and r.show_to_users, r.portion_grams || ' g');
   n := 0; what := '';
   foreach bad in array array['{"portion_grams":0}', '{"portion_grams":1001}', '{"portion_grams":null}', '{"portion_grams":"NaN"}']::jsonb[] loop
     begin

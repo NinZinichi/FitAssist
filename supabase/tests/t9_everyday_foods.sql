@@ -45,8 +45,7 @@ begin
   insert into test_results(test, pass, note) values ('Kanin: everyday names, the FNRI name beside it, 1 cup = 160 g',
     r.alt_name = 'Kanin' and r.name = 'White rice, cooked' and r.fnri_name = 'Rice, well-milled, boiled' and r.portion_grams = 160 and r.portion_name = '1 cup',
     concat_ws(' / ', r.alt_name, r.name, r.fnri_name, r.portion_grams));
-  select s.more_portions into r from public.search_foods('pritong bangus') s limit 1;
-  insert into test_results(test, pass, note) values ('Fried bangus also has 1 matchbox = 30 g', r.more_portions -> 0 ->> 'grams' = '30', r.more_portions::text);
+  insert into test_results(test, pass, note) select 'No matchbox anywhere in the foods (Allen, 2026-12-23)', count(*) = 0, count(*) || ' foods' from public.foods f where to_jsonb(f)::text ilike '%matchbox%';
 
   -- by the way of the FNRI name too
   select count(*) into n from public.search_foods('milkfish fried') s where s.fct_id = 'G076';

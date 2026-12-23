@@ -193,7 +193,7 @@ class _FoodPageState extends ConsumerState<FoodPage> {
   }
 
   String? get _sizesError => FoodRules.sizes(_sizes.text) == null
-      ? 'Write it like this: 1 matchbox = 30; 1 big piece = 90'
+      ? 'Write it like this: 1 small piece = 30; 1 big piece = 90'
       : null;
   String? get _bigError =>
       _big.text.trim().isEmpty && _small.text.trim().isNotEmpty
@@ -700,7 +700,7 @@ class _FoodPageState extends ConsumerState<FoodPage> {
           optional: true,
           controller: _sizes,
           fieldKey: const Key('food-sizes'),
-          hint: '1 matchbox = 30; 1 big piece = 90',
+          hint: '1 small piece = 30; 1 big piece = 90',
           error: _sizesError,
           onChanged: _edited,
         ),

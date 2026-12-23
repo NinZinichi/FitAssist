@@ -298,7 +298,7 @@ void main() {
       expect(find.textContaining('Write it like this'), findsOneWidget);
       await tapKey(tester, 'save-food');
       expect(b.foods.actions, 0);
-      await type(tester, 'food-sizes', '1 matchbox = 30; 1 big = 90 g');
+      await type(tester, 'food-sizes', '1 small = 30; 1 big = 90 g');
       await tapKey(tester, 'food-common');
       await tapKey(tester, 'save-food');
       final s = b.foods.saved!;
@@ -306,7 +306,7 @@ void main() {
       expect((s.searchWords, s.common), ('araw, daily', true));
       expect(
         [for (final p in s.morePortions) (p.name, p.grams)],
-        [('1 matchbox', 30), ('1 big', 90)],
+        [('1 small', 30), ('1 big', 90)],
       );
       // The list: the everyday name, with the food's own name under it.
       expect(find.text('TEST Araw'), findsOneWidget);
@@ -512,14 +512,14 @@ void main() {
           'sodium_mg': null,
           'cup_grams': null,
           'portion_grams': 90,
-          'portion_name': '3 matchboxes',
+          'portion_name': '1 serving',
           'show_to_users': false,
           'everyday_name': 'Balang',
           'everyday_name_en': 'Locust',
           'search_words': 'balang, tipaklong',
           'is_common': true,
           'more_portions': [
-            {'name': '1 matchbox', 'grams': 30},
+            {'name': '1 small', 'grams': 30},
           ],
           'fnri_edited': false,
           'updated_at': '2026-12-21T01:02:03.123456+00:00',
@@ -544,7 +544,7 @@ void main() {
       expect(f.values.protein, 13.7);
       expect(f.source, FoodSource.fnri);
       expect(f.values.portionGrams, 90);
-      expect(f.values.portionName, '3 matchboxes');
+      expect(f.values.portionName, '1 serving');
       expect(f.values.showToUsers, isFalse);
       expect(f.values.everydayName, 'Balang');
       expect(f.values.everydayNameEn, 'Locust');

@@ -40,7 +40,7 @@ abstract final class FoodRules {
     return n > max ? 'At most ${text(max)}' : null;
   }
 
-  /// Other sizes as typed: "1 matchbox = 30; 1 big = 90". Null when it is
+  /// Other sizes as typed: "1 small = 30; 1 big = 90". Null when it is
   /// not written like that.
   static List<Portion>? sizes(String value) {
     final out = <Portion>[];

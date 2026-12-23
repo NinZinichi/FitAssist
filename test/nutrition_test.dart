@@ -139,9 +139,9 @@ void main() {
       expect(NutritionRules.amountText(193.8, 1.25), '1¼ cups (193.8 g)');
       expect(NutritionRules.amountText(1500, null), '1,500 g');
       expect(NutritionRules.portionText(0.5, '1 cup'), '½ cup');
-      expect(NutritionRules.portionText(2, '1 matchbox'), '2 matchboxes');
+      expect(NutritionRules.portionText(2, '1 box'), '2 boxes');
       expect(
-        NutritionRules.portionText(1.5, '1 serving (3 matchboxes)'),
+        NutritionRules.portionText(1.5, '1 serving (large)'),
         '1½ servings',
       );
     });
