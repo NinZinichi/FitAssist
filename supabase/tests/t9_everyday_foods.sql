@@ -27,7 +27,7 @@ begin
   loop
     select array_agg(x.fct_id) into r from (select s.fct_id from public.search_foods(w.word) s limit 4) x;
     insert into test_results(test, pass, note) values ('"' || w.word || '" finds ' || w.want || ' at the top',
-      case when w.word = 'itlog' then w.want = any(r.array_agg) else r.array_agg[1] = w.want end, array_to_string(r.array_agg, ', '));
+      r.array_agg[1] = w.want, array_to_string(r.array_agg, ', '));
   end loop;
 
   select bool_and(c), count(*) into ok, n from (
