@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/back_pill.dart';
-import '../../../core/widgets/gradient_text.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../data/library_providers.dart';
 import '../data/workout_providers.dart';
@@ -67,7 +67,10 @@ class _LibraryListScreenState extends ConsumerState<LibraryListScreen> {
             ? const Icon(Icons.check, color: AppColors.accent)
             : n == null
             ? null
-            : Text('$n', style: const TextStyle(color: AppColors.textMuted)),
+            : Text(
+                '$n',
+                style: const TextStyle(color: AppColors.glowTextMuted),
+              ),
         onTap: () => Navigator.pop(context, value),
       );
 
@@ -79,7 +82,7 @@ class _LibraryListScreenState extends ConsumerState<LibraryListScreen> {
   @override
   Widget build(BuildContext context) {
     ref.watch(libraryPicturesProvider);
-    return Scaffold(
+    return GlowScaffold(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
@@ -91,7 +94,7 @@ class _LibraryListScreenState extends ConsumerState<LibraryListScreen> {
                 child: BackPill(onPressed: () => context.pop()),
               ),
               const SizedBox(height: 12),
-              GradientText(
+              Text(
                 widget.group.label,
                 style: const TextStyle(
                   fontSize: 28,
@@ -136,7 +139,7 @@ class _LibraryListScreenState extends ConsumerState<LibraryListScreen> {
             isDense: true,
             prefixIcon: const Icon(
               Icons.search,
-              color: AppColors.textMuted,
+              color: AppColors.glowTextMuted,
               size: 20,
             ),
             suffixIcon: _search.text.isEmpty
@@ -160,7 +163,7 @@ class _LibraryListScreenState extends ConsumerState<LibraryListScreen> {
                 exercisesText(found.length),
                 key: const Key('library-count'),
                 style: const TextStyle(
-                  color: AppColors.textMuted,
+                  color: AppColors.glowTextMuted,
                   fontSize: 12.5,
                 ),
               ),
@@ -186,7 +189,7 @@ class _LibraryListScreenState extends ConsumerState<LibraryListScreen> {
                     'No exercise found.',
                     key: Key('library-empty'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.textMuted),
+                    style: TextStyle(color: AppColors.glowTextMuted),
                   ),
                 )
               // A new search or filter is a new list, so it starts at the top.
@@ -268,7 +271,7 @@ class _Row extends StatelessWidget {
                   Text(
                     e.about,
                     style: const TextStyle(
-                      color: AppColors.textMuted,
+                      color: AppColors.glowTextMuted,
                       fontSize: 12.5,
                     ),
                   ),
@@ -317,7 +320,7 @@ class _ThumbnailState extends ConsumerState<_Thumbnail> {
 
   static const _icon = Icon(
     Icons.fitness_center,
-    color: AppColors.textFaint,
+    color: AppColors.glowTextFaint,
     size: 22,
   );
 

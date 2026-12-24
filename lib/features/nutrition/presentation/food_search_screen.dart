@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/back_pill.dart';
-import '../../../core/widgets/gradient_text.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../profile/data/profile_providers.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
@@ -118,7 +118,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
   Widget build(BuildContext context) {
     final typed = _query.text.trim().length >= NutritionRules.searchMinLetters;
     final list = typed ? _results : _recent;
-    return Scaffold(
+    return GlowScaffold(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
@@ -127,7 +127,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
             children: [
               Row(children: [BackPill(onPressed: () => context.pop())]),
               const SizedBox(height: 16),
-              const GradientText(
+              const Text(
                 'Log Food',
                 style: TextStyle(
                   fontSize: 26,
@@ -138,7 +138,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
               const SizedBox(height: 4),
               const Text(
                 'From the FNRI Philippine Food Composition Table.',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                style: TextStyle(color: AppColors.glowTextMuted, fontSize: 13),
               ),
               const SizedBox(height: 14),
               MealPills(
@@ -169,7 +169,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                   isDense: true,
                   prefixIcon: const Icon(
                     Icons.search,
-                    color: AppColors.textMuted,
+                    color: AppColors.glowTextMuted,
                     size: 20,
                   ),
                   suffixIcon: _query.text.isEmpty
@@ -242,7 +242,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
             header,
             key: const Key('search-header'),
             style: const TextStyle(
-              color: AppColors.textMuted,
+              color: AppColors.glowTextMuted,
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
             ),
@@ -311,7 +311,7 @@ class FoodResultTile extends StatelessWidget {
                   Text(
                     food.smallName!,
                     style: const TextStyle(
-                      color: AppColors.textMuted,
+                      color: AppColors.glowTextMuted,
                       fontSize: 12.5,
                       fontStyle: FontStyle.italic,
                     ),
@@ -340,7 +340,7 @@ class FoodResultTile extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: AppColors.textFaint),
+          const Icon(Icons.chevron_right, color: AppColors.glowTextFaint),
         ],
       ),
     );
@@ -385,7 +385,7 @@ class DishResultTile extends StatelessWidget {
                 Text(
                   dish.name,
                   style: const TextStyle(
-                    color: AppColors.textMuted,
+                    color: AppColors.glowTextMuted,
                     fontSize: 12.5,
                     fontStyle: FontStyle.italic,
                   ),
@@ -411,7 +411,7 @@ class DishResultTile extends StatelessWidget {
             ],
           ),
         ),
-        const Icon(Icons.chevron_right, color: AppColors.textFaint),
+        const Icon(Icons.chevron_right, color: AppColors.glowTextFaint),
       ],
     ),
   );

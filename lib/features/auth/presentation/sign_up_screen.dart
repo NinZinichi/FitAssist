@@ -197,7 +197,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           children: [
             const Text(
               'Already have an account?',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+              style: TextStyle(color: AppColors.glowTextMuted, fontSize: 13),
             ),
             TextButton(
               onPressed: _toLogIn,

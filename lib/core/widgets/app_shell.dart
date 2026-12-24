@@ -4,9 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/coach/data/coach_providers.dart';
 import '../theme/app_colors.dart';
+import 'sliding_pill.dart';
 
 /// The bottom tab bar (mockup): Home, Workout, Meals, Coach, Reports.
-/// The chosen tab is a white pill with a black icon. The phone's Back key
+/// The chosen tab is a white pill with a black icon; the pill slides there. The phone's Back key
 /// on another tab goes to Home first. The coach is told when its tab (or the
 /// app while on it) is left and when the user is back: after 5 minutes it
 /// starts a new chat (SPEC section 8).
@@ -83,18 +84,42 @@ class _AppShellState extends ConsumerState<AppShell>
             top: false,
             child: SizedBox(
               height: 68,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  for (var i = 0; i < tabs.length; i++)
-                    _TabButton(
-                      icon: shell.currentIndex == i ? tabs[i].$2 : tabs[i].$1,
-                      label: tabs[i].$3,
-                      selected: shell.currentIndex == i,
-                      onTap: () =>
-                          goTo(i, initialLocation: i == shell.currentIndex),
+              // Keeps the first and last tab away from the screen edges.
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: SlidingPill(
+                        index: shell.currentIndex,
+                        count: tabs.length,
+                        width: _TabButton.width,
+                        height: _TabButton.height,
+                      ),
                     ),
-                ],
+                    Positioned.fill(
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < tabs.length; i++)
+                            Expanded(
+                              child: Center(
+                                child: _TabButton(
+                                  icon: tabs[i].$1,
+                                  selectedIcon: tabs[i].$2,
+                                  label: tabs[i].$3,
+                                  selected: shell.currentIndex == i,
+                                  onTap: () => goTo(
+                                    i,
+                                    initialLocation: i == shell.currentIndex,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -107,18 +132,24 @@ class _AppShellState extends ConsumerState<AppShell>
 class _TabButton extends StatelessWidget {
   const _TabButton({
     required this.icon,
+    required this.selectedIcon,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
+  static const width = 66.0;
+  static const height = 44.0;
+
   final IconData icon;
+  final IconData selectedIcon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final duration = SlidingPill.durationOf(context);
     return Semantics(
       button: true,
       selected: selected,
@@ -127,22 +158,27 @@ class _TabButton extends StatelessWidget {
       child: Tooltip(
         message: label,
         child: Material(
-          color: selected ? AppColors.text : Colors.transparent,
+          color: Colors.transparent,
           shape: const StadiumBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
+            // No tap flash: it would show a second pill before the white one arrives.
+            splashFactory: NoSplash.splashFactory,
+            highlightColor: Colors.transparent,
             key: Key('tab-${label.toLowerCase()}'),
             onTap: onTap,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: EdgeInsets.symmetric(
-                horizontal: selected ? 22 : 12,
-                vertical: 11,
-              ),
-              child: Icon(
-                icon,
-                size: 22,
-                color: selected ? AppColors.background : AppColors.textMuted,
+            child: SizedBox(
+              width: width,
+              height: height,
+              // The icon changes while the pill arrives or leaves.
+              child: AnimatedSwitcher(
+                duration: duration,
+                child: Icon(
+                  selected ? selectedIcon : icon,
+                  key: ValueKey(selected),
+                  size: 22,
+                  color: selected ? AppColors.background : AppColors.textMuted,
+                ),
               ),
             ),
           ),

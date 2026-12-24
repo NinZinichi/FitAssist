@@ -17,7 +17,7 @@ Future<bool> confirmDialog(
       title: Text(title),
       content: Text(
         message,
-        style: const TextStyle(color: AppColors.textMuted, height: 1.4),
+        style: const TextStyle(color: AppColors.glowTextMuted, height: 1.4),
       ),
       actions: [
         TextButton(

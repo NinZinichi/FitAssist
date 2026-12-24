@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/card_outline.dart';
+import '../../../../core/widgets/glow_background.dart';
 
 /// Round profile picture: the photo, or the initials on the brand fill.
 class Avatar extends StatelessWidget {
@@ -49,7 +51,7 @@ class Avatar extends StatelessWidget {
   }
 }
 
-/// Card with no outline (mockup style), optionally tappable.
+/// Card, optionally tappable. A thin outline on the main tabs only.
 class InfoCard extends StatelessWidget {
   const InfoCard({
     super.key,
@@ -67,18 +69,21 @@ class InfoCard extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(22),
     );
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        gradient: AppColors.cardGradient,
-        shape: shape,
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        shape: shape,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
+    return CardOutline(
+      radius: 22,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          gradient: GlowBackground.cardGradientOf(context),
+          shape: shape,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          shape: shape,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(padding: padding, child: child),
+          ),
         ),
       ),
     );
@@ -123,7 +128,7 @@ class SettingsRow extends StatelessWidget {
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        color: AppColors.textMuted,
+                        color: AppColors.glowTextMuted,
                         fontSize: 12.5,
                       ),
                     ),
@@ -131,7 +136,7 @@ class SettingsRow extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppColors.textMuted),
+            const Icon(Icons.chevron_right, color: AppColors.glowTextMuted),
           ],
         ),
       ),

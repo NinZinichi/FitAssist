@@ -7,8 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/dumbbell_plates.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
-import '../../../core/widgets/gradient_text.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../onboarding/domain/body_math.dart';
@@ -155,12 +155,12 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
         final s = _controller.session;
         if (s == null && _saving) {
           // Saved; the Complete screen comes next.
-          return const Scaffold(
+          return const GlowScaffold(
             body: Center(child: CircularProgressIndicator()),
           );
         }
         if (s == null) {
-          return Scaffold(
+          return GlowScaffold(
             body: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(20),
@@ -211,7 +211,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop && s.completedAt == null) _askEnd();
           },
-          child: Scaffold(
+          child: GlowScaffold(
             body: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
@@ -232,7 +232,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
                             key: const Key('session-progress'),
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              color: AppColors.textMuted,
+                              color: AppColors.glowTextMuted,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                             ),
@@ -247,7 +247,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
                       child: LinearProgressIndicator(
                         value: doneCount / s.steps.length,
                         minHeight: 6,
-                        backgroundColor: AppColors.track,
+                        backgroundColor: AppColors.glowTrack,
                         color: AppColors.text,
                       ),
                     ),
@@ -284,7 +284,7 @@ class _Countdown extends StatelessWidget {
             value: total <= 0 ? 0 : (seconds / total).clamp(0.0, 1.0),
             strokeWidth: 10,
             strokeCap: StrokeCap.round,
-            backgroundColor: AppColors.track,
+            backgroundColor: AppColors.glowTrack,
             color: AppColors.accent,
           ),
           Center(
@@ -302,7 +302,7 @@ class _Countdown extends StatelessWidget {
                 if (caption != null)
                   Text(
                     caption!,
-                    style: const TextStyle(color: AppColors.textMuted),
+                    style: const TextStyle(color: AppColors.glowTextMuted),
                   ),
               ],
             ),
@@ -334,7 +334,7 @@ class _RestView extends StatelessWidget {
       key: const Key('rest-view'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const GradientText(
+        const Text(
           'Rest',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800),
@@ -376,7 +376,7 @@ class _RestView extends StatelessWidget {
             children: [
               const Text(
                 'Up next',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                style: TextStyle(color: AppColors.glowTextMuted, fontSize: 12),
               ),
               const SizedBox(height: 2),
               Row(
@@ -397,7 +397,7 @@ class _RestView extends StatelessWidget {
               Text(
                 'Set ${up.setNumber} of ${up.line.sets} • '
                 '${up.line.targetLabel}',
-                style: const TextStyle(color: AppColors.textMuted),
+                style: const TextStyle(color: AppColors.glowTextMuted),
               ),
             ],
           ),
@@ -467,7 +467,7 @@ class _SetView extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Flexible(
-                      child: GradientText(
+                      child: Text(
                         line.name,
                         key: const Key('exercise-name'),
                         textAlign: TextAlign.center,
@@ -486,7 +486,7 @@ class _SetView extends StatelessWidget {
                   'Target: ${line.targetLabel}',
                   key: const Key('target'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textMuted),
+                  style: const TextStyle(color: AppColors.glowTextMuted),
                 ),
                 if (line.changedNote != null)
                   Padding(
@@ -528,7 +528,7 @@ class _SetView extends StatelessWidget {
                       key: const Key('plates-line'),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        color: AppColors.textMuted,
+                        color: AppColors.glowTextMuted,
                         fontSize: 13,
                       ),
                     ),
@@ -537,7 +537,7 @@ class _SetView extends StatelessWidget {
                       'Tap − or + to change the weight any time.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppColors.textFaint,
+                        color: AppColors.glowTextFaint,
                         fontSize: 12,
                       ),
                     ),
@@ -548,7 +548,7 @@ class _SetView extends StatelessWidget {
                       'Tap a weight to change it any time.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppColors.textFaint,
+                        color: AppColors.glowTextFaint,
                         fontSize: 12,
                       ),
                     ),
@@ -583,7 +583,7 @@ class _SetView extends StatelessWidget {
             onPressed: () => controller.update((s) => s.previous()),
             child: const Text(
               '‹ Previous set',
-              style: TextStyle(color: AppColors.textMuted),
+              style: TextStyle(color: AppColors.glowTextMuted),
             ),
           ),
         const SizedBox(height: 6),
@@ -674,7 +674,7 @@ class _RepsControls extends StatelessWidget {
         ),
         Text(
           side == null ? 'reps' : 'reps each $side',
-          style: const TextStyle(color: AppColors.textMuted),
+          style: const TextStyle(color: AppColors.glowTextMuted),
         ),
       ],
     );
@@ -805,7 +805,7 @@ class _CompleteView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlowScaffold(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
@@ -820,7 +820,7 @@ class _CompleteView extends StatelessWidget {
                 color: AppColors.success,
               ),
               const SizedBox(height: 14),
-              const GradientText(
+              const Text(
                 'Workout Complete!',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800),
@@ -830,7 +830,7 @@ class _CompleteView extends StatelessWidget {
                 '${log.dayLabel}'
                 '${log.routineTitle == null ? '' : ' • ${log.routineTitle}'}',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.textMuted),
+                style: const TextStyle(color: AppColors.glowTextMuted),
               ),
               const SizedBox(height: 26),
               Text(
@@ -862,7 +862,10 @@ class _CompleteView extends StatelessWidget {
               const Text(
                 'Calories = MET × body weight × hours (at most 3 hours).',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textFaint, fontSize: 11.5),
+                style: TextStyle(
+                  color: AppColors.glowTextFaint,
+                  fontSize: 11.5,
+                ),
               ),
               const Spacer(),
               GradientButton(

@@ -113,7 +113,7 @@ class _LogInScreenState extends ConsumerState<LogInScreen> {
           children: [
             const Text(
               "Don't have an account?",
-              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+              style: TextStyle(color: AppColors.glowTextMuted, fontSize: 13),
             ),
             TextButton(
               onPressed: () => context.pushReplacement(AppRoutes.signUp),
@@ -133,7 +133,7 @@ class _LogInScreenState extends ConsumerState<LogInScreen> {
             child: const Text(
               'Forgot your password?',
               style: TextStyle(
-                color: AppColors.textMuted,
+                color: AppColors.glowTextMuted,
                 fontWeight: FontWeight.w600,
               ),
             ),

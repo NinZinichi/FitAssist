@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/glow_background.dart';
 import '../../domain/password_rules.dart';
 
 /// Strength bars and the password checklist (mockup 02),
@@ -32,11 +33,11 @@ class PasswordRulesCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Password Strength',
                   style: TextStyle(
-                    color: AppColors.textMuted,
+                    color: GlowBackground.mutedOf(context),
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
@@ -46,7 +47,9 @@ class PasswordRulesCard extends StatelessWidget {
                 check.strengthLabel,
                 key: const Key('strength-label'),
                 style: TextStyle(
-                  color: password.isEmpty ? AppColors.textMuted : barColor,
+                  color: password.isEmpty
+                      ? GlowBackground.mutedOf(context)
+                      : barColor,
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
                 ),
@@ -62,7 +65,9 @@ class PasswordRulesCard extends StatelessWidget {
                   child: Container(
                     height: 5,
                     decoration: BoxDecoration(
-                      color: i < strength ? barColor : AppColors.track,
+                      color: i < strength
+                          ? barColor
+                          : GlowBackground.trackOf(context),
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -71,10 +76,10 @@ class PasswordRulesCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Your password must contain:',
             style: TextStyle(
-              color: AppColors.textMuted,
+              color: GlowBackground.mutedOf(context),
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
@@ -106,14 +111,14 @@ class _Rule extends StatelessWidget {
           Icon(
             ok ? Icons.check_circle : Icons.circle_outlined,
             size: 14,
-            color: ok ? AppColors.success : AppColors.textFaint,
+            color: ok ? AppColors.success : GlowBackground.faintOf(context),
           ),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
               text,
               style: TextStyle(
-                color: ok ? AppColors.text : AppColors.textMuted,
+                color: ok ? AppColors.text : GlowBackground.mutedOf(context),
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),

@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/back_pill.dart';
-import '../../../core/widgets/gradient_text.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
@@ -20,7 +20,7 @@ class LibraryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Kept while the library is open, also under a list.
     ref.watch(libraryPicturesProvider);
-    return Scaffold(
+    return GlowScaffold(
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -30,7 +30,7 @@ class LibraryScreen extends ConsumerWidget {
               child: BackPill(onPressed: () => context.pop()),
             ),
             const SizedBox(height: 16),
-            const GradientText(
+            const Text(
               'Workout Library',
               style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800),
             ),
@@ -91,7 +91,7 @@ class _GroupCard extends StatelessWidget {
             Text(
               exercisesText(n),
               style: const TextStyle(
-                color: AppColors.textMuted,
+                color: AppColors.glowTextMuted,
                 fontSize: 12.5,
               ),
             ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import 'glow_background.dart';
 
 /// "← Back" pill from the mockup's top-left corner.
 class BackPill extends StatelessWidget {
@@ -12,8 +13,8 @@ class BackPill extends StatelessWidget {
   Widget build(BuildContext context) {
     const shape = StadiumBorder();
     return DecoratedBox(
-      decoration: const ShapeDecoration(
-        gradient: AppColors.cardGradient,
+      decoration: ShapeDecoration(
+        gradient: GlowBackground.cardGradientOf(context),
         shape: shape,
       ),
       child: Material(

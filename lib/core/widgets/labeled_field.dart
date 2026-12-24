@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import 'glow_background.dart';
 
 /// Mockup text field: a small mint label above a rounded box.
 /// Set [obscure] for passwords: an eye button shows or hides the text.
@@ -70,10 +71,10 @@ class _LabeledFieldState extends State<LabeledField> {
             text: widget.label,
             children: [
               if (widget.optional)
-                const TextSpan(
+                TextSpan(
                   text: ' (Optional)',
                   style: TextStyle(
-                    color: AppColors.textMuted,
+                    color: GlowBackground.mutedOf(context),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -119,7 +120,7 @@ class _LabeledFieldState extends State<LabeledField> {
                       _hidden
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined,
-                      color: AppColors.textMuted,
+                      color: GlowBackground.mutedOf(context),
                       size: 20,
                     ),
                     onPressed: () => setState(() => _hidden = !_hidden),

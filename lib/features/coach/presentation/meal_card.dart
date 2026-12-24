@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/card_outline.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../nutrition/data/nutrition_providers.dart';
@@ -54,88 +55,102 @@ class CoachMealCard extends ConsumerWidget {
     final nutrition = ref.watch(nutritionControllerProvider);
     final profile = ref.watch(profileControllerProvider);
     final logged = coach.isLogged(meal);
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 5),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1C1A26), // the coach's bubble
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            meal.name,
-            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: CardOutline(
+        radius: 18,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.glassCard, // the coach's bubble
+            borderRadius: BorderRadius.circular(18),
           ),
-          const SizedBox(height: 8),
-          for (final i in meal.items) _ItemRow(item: i),
-          const SizedBox(height: 6),
-          Text(
-            '${whole(meal.kcal)} kcal',
-            key: const Key('coach-meal-kcal'),
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-          ),
-          Text(
-            _macros(meal),
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
-          ),
-          if (!logged)
-            ListenableBuilder(
-              listenable: Listenable.merge([nutrition, profile]),
-              builder: (_, _) {
-                final t = profile.target;
-                if (t == null || !nutrition.loaded) {
-                  return const SizedBox.shrink();
-                }
-                final e = nutrition.todayTotal;
-                return Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    'After this meal: ${whole(e.kcal + meal.kcal)} / '
-                    '${whole(t.calories)} kcal · '
-                    'Protein ${whole(e.proteinG + meal.proteinG)} / '
-                    '${whole(t.proteinG)} g · '
-                    'Carbs ${whole(e.carbsG + meal.carbsG)} / '
-                    '${whole(t.carbsG)} g · '
-                    'Fat ${whole(e.fatG + meal.fatG)} / ${whole(t.fatG)} g',
-                    key: const Key('coach-meal-after'),
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12.5,
-                      height: 1.4,
-                    ),
-                  ),
-                );
-              },
-            ),
-          const SizedBox(height: 12),
-          if (logged)
-            const Text(
-              'Logged ✓',
-              key: Key('coach-meal-logged'),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontWeight: FontWeight.w800),
-            )
-          else
-            Material(
-              color: AppColors.buttonFill,
-              shape: const StadiumBorder(),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: const Key('coach-log-meal'),
-                onTap: () => _log(context),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    'Log This Meal',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                meal.name,
+                style: const TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-            ),
-        ],
+              const SizedBox(height: 8),
+              for (final i in meal.items) _ItemRow(item: i),
+              const SizedBox(height: 6),
+              Text(
+                '${whole(meal.kcal)} kcal',
+                key: const Key('coach-meal-kcal'),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                _macros(meal),
+                style: const TextStyle(
+                  color: AppColors.glowTextMuted,
+                  fontSize: 12.5,
+                ),
+              ),
+              if (!logged)
+                ListenableBuilder(
+                  listenable: Listenable.merge([nutrition, profile]),
+                  builder: (_, _) {
+                    final t = profile.target;
+                    if (t == null || !nutrition.loaded) {
+                      return const SizedBox.shrink();
+                    }
+                    final e = nutrition.todayTotal;
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        'After this meal: ${whole(e.kcal + meal.kcal)} / '
+                        '${whole(t.calories)} kcal · '
+                        'Protein ${whole(e.proteinG + meal.proteinG)} / '
+                        '${whole(t.proteinG)} g · '
+                        'Carbs ${whole(e.carbsG + meal.carbsG)} / '
+                        '${whole(t.carbsG)} g · '
+                        'Fat ${whole(e.fatG + meal.fatG)} / ${whole(t.fatG)} g',
+                        key: const Key('coach-meal-after'),
+                        style: const TextStyle(
+                          color: AppColors.glowTextMuted,
+                          fontSize: 12.5,
+                          height: 1.4,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              const SizedBox(height: 12),
+              if (logged)
+                const Text(
+                  'Logged ✓',
+                  key: Key('coach-meal-logged'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                )
+              else
+                Material(
+                  color: AppColors.buttonFill,
+                  shape: const StadiumBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    key: const Key('coach-log-meal'),
+                    onTap: () => _log(context),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        'Log This Meal',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -160,7 +175,7 @@ class _ItemRow extends StatelessWidget {
               Text(
                 _amount(item),
                 style: const TextStyle(
-                  color: AppColors.textMuted,
+                  color: AppColors.glowTextMuted,
                   fontSize: 12.5,
                 ),
               ),
@@ -171,7 +186,7 @@ class _ItemRow extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           '${whole(item.kcal)} kcal',
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+          style: const TextStyle(color: AppColors.glowTextMuted, fontSize: 13),
         ),
       ],
     ),

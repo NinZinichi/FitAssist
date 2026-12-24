@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/card_outline.dart';
+import '../../../../core/widgets/glow_background.dart';
 import '../../../profile/domain/profile_controller.dart';
 import '../../../profile/presentation/widgets/profile_widgets.dart';
 import '../../domain/nutrition_controller.dart';
@@ -66,11 +68,11 @@ class HomeMealsRow extends StatelessWidget {
                     ),
                   if (t == null && !profile.loading) ...[
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Daily target not worked out yet.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppColors.textFaint,
+                        color: GlowBackground.faintOf(context),
                         fontSize: 11,
                       ),
                     ),
@@ -138,47 +140,53 @@ class _Pill extends StatelessWidget {
     const shape = StadiumBorder();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: DecoratedBox(
-        decoration: const ShapeDecoration(
-          gradient: AppColors.cardGradient,
-          shape: shape,
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          shape: shape,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Row(
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: 18, color: AppColors.text),
-                    const SizedBox(width: 6),
+      child: CardOutline(
+        radius: 100,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            gradient: GlowBackground.cardGradientOf(context),
+            shape: shape,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            shape: shape,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 18, color: AppColors.text),
+                      const SizedBox(width: 6),
+                    ],
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    if (value != null)
+                      Text(
+                        value!,
+                        key: Key('macro-$label'),
+                        style: TextStyle(
+                          color: GlowBackground.mutedOf(context),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                   ],
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  if (value != null)
-                    Text(
-                      value!,
-                      key: Key('macro-$label'),
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                ],
+                ),
               ),
             ),
           ),
@@ -215,17 +223,20 @@ class WeeklyCaloriesCard extends StatelessWidget {
               Text(
                 'Avg ${whole(week.averageKcal)} kcal',
                 key: const Key('weekly-average'),
-                style: const TextStyle(
-                  color: AppColors.textMuted,
+                style: TextStyle(
+                  color: GlowBackground.mutedOf(context),
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ],
           ),
-          const Text(
+          Text(
             'This week (Sunday to Saturday)',
-            style: TextStyle(color: AppColors.textFaint, fontSize: 11.5),
+            style: TextStyle(
+              color: GlowBackground.faintOf(context),
+              fontSize: 11.5,
+            ),
           ),
           const SizedBox(height: 12),
           CaloriesBars(days: week.days, today: nutrition.today, height: 140),

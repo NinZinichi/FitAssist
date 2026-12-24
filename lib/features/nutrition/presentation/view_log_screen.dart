@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/back_pill.dart';
-import '../../../core/widgets/gradient_text.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
 import '../data/nutrition_providers.dart';
 import '../domain/nutrition_controller.dart';
@@ -55,7 +55,7 @@ class _ViewLogScreenState extends ConsumerState<ViewLogScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlowScaffold(
       body: SafeArea(
         child: ListenableBuilder(
           listenable: _controller,
@@ -71,7 +71,7 @@ class _ViewLogScreenState extends ConsumerState<ViewLogScreen>
                 Row(
                   children: [
                     const Expanded(
-                      child: GradientText(
+                      child: Text(
                         'Food Log',
                         style: TextStyle(
                           fontSize: 26,
@@ -166,7 +166,10 @@ class _DayList extends StatelessWidget {
         child: Text(
           'No ${_what(meal)} logged in this day.',
           key: const Key('log-day-empty'),
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+          style: const TextStyle(
+            color: AppColors.glowTextMuted,
+            fontSize: 12.5,
+          ),
         ),
       );
     }
@@ -206,7 +209,10 @@ class _DayList extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               _macros(day),
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+              style: const TextStyle(
+                color: AppColors.glowTextMuted,
+                fontSize: 12,
+              ),
             ),
           ],
         ],
@@ -266,7 +272,10 @@ class _DaysList extends StatelessWidget {
                       'kcal over ${data.loggedDays} logged '
                       '${data.loggedDays == 1 ? 'day' : 'days'}',
             key: const Key('log-period-summary'),
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+            style: const TextStyle(
+              color: AppColors.glowTextMuted,
+              fontSize: 12.5,
+            ),
           ),
         ),
         for (final d in days)
@@ -293,7 +302,7 @@ class _DaysList extends StatelessWidget {
                         Text(
                           d.hasLogs ? _macros(d) : 'No ${_what(meal)} logged',
                           style: const TextStyle(
-                            color: AppColors.textMuted,
+                            color: AppColors.glowTextMuted,
                             fontSize: 12,
                           ),
                         ),
@@ -304,7 +313,10 @@ class _DaysList extends StatelessWidget {
                     '${whole(d.kcal)} kcal',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  const Icon(Icons.chevron_right, color: AppColors.textFaint),
+                  const Icon(
+                    Icons.chevron_right,
+                    color: AppColors.glowTextFaint,
+                  ),
                 ],
               ),
             ),

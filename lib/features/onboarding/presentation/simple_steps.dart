@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../domain/onboarding_options.dart';
+import 'onboarding_frame.dart';
 import 'plates_panel.dart';
 import 'step_host.dart';
-import 'onboarding_frame.dart';
 import 'widgets/choice_widgets.dart';
 
 /// Mockup 03B: Activity Level (Step 3 of 7).
@@ -161,7 +161,7 @@ class _FitnessStepState extends State<FitnessStep> {
                   const Text(
                     'Weight of one dumbbell. Tap every weight you own.',
                     style: TextStyle(
-                      color: AppColors.textMuted,
+                      color: AppColors.glowTextMuted,
                       fontSize: 12.5,
                     ),
                   ),
@@ -234,7 +234,7 @@ class _FitnessStepState extends State<FitnessStep> {
               fontSize: 18,
               fontWeight: FontWeight.w800,
               color: d.daysPerWeek == null
-                  ? AppColors.textFaint
+                  ? AppColors.glowTextFaint
                   : AppColors.text,
             ),
           ),

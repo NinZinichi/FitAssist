@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/back_pill.dart';
-import '../../../../core/widgets/gradient_text.dart';
+import '../../../../core/widgets/glow_scaffold.dart';
 
 /// Page frame shared by the sign-in screens (mockup 02 / 02B):
 /// Back pill, optional "Step X of 7", fading title, then the form.
@@ -55,7 +55,7 @@ class AuthPage extends StatelessWidget {
           ),
         if (belowTitle != null) ...[const SizedBox(height: 14), belowTitle!],
         const SizedBox(height: 18),
-        GradientText(
+        Text(
           title,
           style: const TextStyle(
             fontSize: 26,
@@ -68,7 +68,7 @@ class AuthPage extends StatelessWidget {
           Text(
             subtitle!,
             style: const TextStyle(
-              color: AppColors.textMuted,
+              color: AppColors.glowTextMuted,
               fontSize: 14,
               height: 1.4,
             ),
@@ -79,7 +79,7 @@ class AuthPage extends StatelessWidget {
       ],
     );
     final b = bottom;
-    return Scaffold(
+    return GlowScaffold(
       body: SafeArea(
         child: b == null
             ? SingleChildScrollView(

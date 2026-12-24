@@ -13,9 +13,9 @@ import '../../onboarding/presentation/widgets/choice_widgets.dart';
 import '../../profile/data/profile_providers.dart';
 import '../../profile/presentation/profile_dialogs.dart';
 import '../data/nutrition_providers.dart';
+import '../data/supabase_nutrition_repository.dart' show MealMessages;
 import '../domain/nutrition_controller.dart';
 import '../domain/nutrition_models.dart';
-import '../data/supabase_nutrition_repository.dart' show MealMessages;
 import '../domain/nutrition_rules.dart';
 import 'widgets/meal_widgets.dart';
 
@@ -363,7 +363,7 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
           Text(
             _smallName!,
             style: const TextStyle(
-              color: AppColors.textMuted,
+              color: AppColors.glowTextMuted,
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -387,7 +387,7 @@ class _FoodLogScreenState extends ConsumerState<FoodLogScreen> {
                 : 'No longer in the food list. This log keeps the values '
                       'saved when you logged it.',
             key: Key('food-removed-note'),
-            style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+            style: TextStyle(color: AppColors.glowTextFaint, fontSize: 12),
           ),
         ],
         const SizedBox(height: 14),
@@ -471,18 +471,27 @@ class _Per100Panel extends StatelessWidget {
           Text(
             'Per 100 g: protein ${_g(per100.proteinG)} · carbs '
             '${_g(per100.carbsG)} · fat ${_g(per100.fatG)}',
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            style: const TextStyle(
+              color: AppColors.glowTextMuted,
+              fontSize: 12,
+            ),
           ),
           if (cupGrams != null)
             Text(
               '1 cup = ${NutritionRules.gramsText(cupGrams!)}',
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+              style: const TextStyle(
+                color: AppColors.glowTextMuted,
+                fontSize: 12,
+              ),
             ),
           if (food?.fctId != null)
             Text(
               'Source: FNRI ${food!.fctId}, ${food!.fnriName ?? food!.name}',
               key: const Key('fnri-source'),
-              style: const TextStyle(color: AppColors.textFaint, fontSize: 12),
+              style: const TextStyle(
+                color: AppColors.glowTextFaint,
+                fontSize: 12,
+              ),
             ),
         ],
       ),
@@ -519,11 +528,17 @@ class _ServingPanel extends StatelessWidget {
           Text(
             'Per serving: protein ${g(s.proteinG)} · carbs '
             '${g(s.carbsG)} · fat ${g(s.fatG)}',
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            style: const TextStyle(
+              color: AppColors.glowTextMuted,
+              fontSize: 12,
+            ),
           ),
           Text(
             '1 serving = ${NutritionRules.gramsText(servingGrams)}',
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            style: const TextStyle(
+              color: AppColors.glowTextMuted,
+              fontSize: 12,
+            ),
           ),
         ],
       ),
@@ -622,7 +637,7 @@ class _QuantityPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final less = unit.stepped(controller.text, -1);
     final more = unit.stepped(controller.text, 1);
-    const small = TextStyle(color: AppColors.textFaint, fontSize: 12);
+    const small = TextStyle(color: AppColors.glowTextFaint, fontSize: 12);
     return Panel(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Column(
@@ -871,12 +886,12 @@ class PickRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
-                Icon(icon, size: 18, color: AppColors.textMuted),
+                Icon(icon, size: 18, color: AppColors.glowTextMuted),
                 const SizedBox(width: 10),
                 Text(
                   label,
                   style: const TextStyle(
-                    color: AppColors.textMuted,
+                    color: AppColors.glowTextMuted,
                     fontSize: 13,
                   ),
                 ),
@@ -890,7 +905,7 @@ class PickRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.chevron_right, color: AppColors.textFaint),
+                const Icon(Icons.chevron_right, color: AppColors.glowTextFaint),
               ],
             ),
           ),
@@ -965,7 +980,10 @@ class _Cell extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+          style: const TextStyle(
+            color: AppColors.glowTextMuted,
+            fontSize: 11.5,
+          ),
         ),
         Text(
           value,
@@ -973,7 +991,9 @@ class _Cell extends StatelessWidget {
           style: TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w800,
-            color: value == 'no data' ? AppColors.textFaint : AppColors.text,
+            color: value == 'no data'
+                ? AppColors.glowTextFaint
+                : AppColors.text,
           ),
         ),
       ],

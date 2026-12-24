@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/glow_background.dart';
+import '../../../../core/widgets/sliding_pill.dart';
 import '../../../onboarding/domain/onboarding_options.dart';
 import '../../../onboarding/presentation/widgets/choice_widgets.dart';
 import '../../../profile/presentation/widgets/profile_widgets.dart';
@@ -55,7 +57,7 @@ class CaloriesRing extends StatelessWidget {
             value: NutritionRules.fill(eaten.roundToDouble(), t),
             strokeWidth: stroke,
             strokeCap: StrokeCap.round,
-            backgroundColor: AppColors.track,
+            backgroundColor: GlowBackground.trackOf(context),
             color: AppColors.text,
           ),
           Center(
@@ -78,7 +80,7 @@ class CaloriesRing extends StatelessWidget {
                       t == null ? 'kcal' : '/ ${whole(t)} kcal',
                       key: targetKey,
                       style: TextStyle(
-                        color: AppColors.textMuted,
+                        color: GlowBackground.mutedOf(context),
                         fontSize: math.max(11, size * 0.083),
                       ),
                     ),
@@ -93,7 +95,8 @@ class CaloriesRing extends StatelessWidget {
   }
 }
 
-/// Day | Week | Month switch ([options] picks which ones show).
+/// Day | Week | Month switch ([options] picks which ones show). The white
+/// pill slides to the chosen one.
 class PeriodToggle extends StatelessWidget {
   const PeriodToggle({
     super.key,
@@ -122,38 +125,53 @@ class PeriodToggle extends StatelessWidget {
         color: AppColors.buttonFill,
         shape: StadiumBorder(),
       ),
-      child: Row(
+      child: Stack(
         children: [
-          for (final p in options)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: p == value,
-                child: Material(
-                  color: p == value ? AppColors.text : Colors.transparent,
-                  shape: const StadiumBorder(),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    key: Key('$keyPrefix-${p.name}'),
-                    onTap: () => onChanged(p),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        _labels[p]!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: p == value
-                              ? AppColors.background
-                              : AppColors.textMuted,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
+          Positioned.fill(
+            child: SlidingPill(
+              index: options.indexOf(value),
+              count: options.length,
+            ),
+          ),
+          Row(
+            children: [
+              for (final p in options)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: p == value,
+                    child: Material(
+                      color: Colors.transparent,
+                      shape: const StadiumBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        // No tap flash: it would show a second pill before the white one arrives.
+                        splashFactory: NoSplash.splashFactory,
+                        highlightColor: Colors.transparent,
+                        key: Key('$keyPrefix-${p.name}'),
+                        onTap: () => onChanged(p),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: AnimatedDefaultTextStyle(
+                            duration: SlidingPill.durationOf(context),
+                            curve: SlidingPill.curve,
+                            textAlign: TextAlign.center,
+                            style: DefaultTextStyle.of(context).style.copyWith(
+                              color: p == value
+                                  ? AppColors.background
+                                  : AppColors.glowTextMuted,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
+                            child: Text(_labels[p]!),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
+            ],
+          ),
         ],
       ),
     );
@@ -245,6 +263,9 @@ class CaloriesBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final faint = GlowBackground.faintOf(context);
+    final track = GlowBackground.trackOf(context);
+    final gridLine = GlowBackground.gridLineOf(context);
     final month = days.length > 7;
     final most = days.fold<double>(0, (m, d) => math.max(m, d.kcal));
     // Lines every 500 kcal; at least 0-2,000 like the mockup.
@@ -261,10 +282,8 @@ class CaloriesBars extends StatelessWidget {
           gridData: FlGridData(
             drawVerticalLine: false,
             horizontalInterval: maxY / 4,
-            getDrawingHorizontalLine: (v) => FlLine(
-              color: v == 0 ? AppColors.track : const Color(0xFF171717),
-              strokeWidth: 1,
-            ),
+            getDrawingHorizontalLine: (v) =>
+                FlLine(color: v == 0 ? track : gridLine, strokeWidth: 1),
           ),
           barTouchData: BarTouchData(
             touchTooltipData: BarTouchTooltipData(
@@ -294,8 +313,8 @@ class CaloriesBars extends StatelessWidget {
                   meta: meta,
                   child: Text(
                     whole(v),
-                    style: const TextStyle(
-                      color: AppColors.textFaint,
+                    style: TextStyle(
+                      color: faint,
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
                     ),
@@ -320,7 +339,7 @@ class CaloriesBars extends StatelessWidget {
                     child: Text(
                       label,
                       style: TextStyle(
-                        color: isToday ? AppColors.text : AppColors.textFaint,
+                        color: isToday ? AppColors.text : faint,
                         fontSize: 11,
                         fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
                       ),
@@ -343,7 +362,7 @@ class CaloriesBars extends StatelessWidget {
                     ),
                     color: NutritionRules.sameDay(days[i].date, today)
                         ? AppColors.text
-                        : AppColors.textFaint,
+                        : faint,
                   ),
                 ],
               ),
@@ -536,7 +555,7 @@ class _BarsChart extends StatelessWidget {
                     ? 'no food logged'
                     : 'over $n logged ${n == 1 ? 'day' : 'days'}',
                 style: const TextStyle(
-                  color: AppColors.textFaint,
+                  color: AppColors.glowTextFaint,
                   fontSize: 11.5,
                 ),
               ),
@@ -579,7 +598,7 @@ class FoodLogRow extends StatelessWidget {
                     ].join(' · '),
                     key: Key('food-log-when-${log.id}'),
                     style: const TextStyle(
-                      color: AppColors.textMuted,
+                      color: AppColors.glowTextMuted,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
@@ -609,7 +628,7 @@ class FoodLogRow extends StatelessWidget {
               const Icon(
                 Icons.chevron_right,
                 size: 18,
-                color: AppColors.textFaint,
+                color: AppColors.glowTextFaint,
               ),
           ],
         ),
@@ -680,16 +699,21 @@ class AllergenPills extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (allergens.contains.isNotEmpty)
-          _line('Contains', 'contains', allergens.contains),
+          _line(context, 'Contains', 'contains', allergens.contains),
         if (allergens.contains.isNotEmpty && allergens.mayContain.isNotEmpty)
           const SizedBox(height: 4),
         if (allergens.mayContain.isNotEmpty)
-          _line('May contain', 'may-contain', allergens.mayContain),
+          _line(context, 'May contain', 'may-contain', allergens.mayContain),
       ],
     );
   }
 
-  Widget _line(String title, String key, List<String> codes) => Wrap(
+  Widget _line(
+    BuildContext context,
+    String title,
+    String key,
+    List<String> codes,
+  ) => Wrap(
     key: Key('allergens-$key'),
     spacing: 5,
     runSpacing: 4,
@@ -697,8 +721,8 @@ class AllergenPills extends StatelessWidget {
     children: [
       Text(
         title,
-        style: const TextStyle(
-          color: AppColors.textMuted,
+        style: TextStyle(
+          color: GlowBackground.mutedOf(context),
           fontSize: 11.5,
           fontWeight: FontWeight.w600,
         ),
@@ -799,8 +823,8 @@ class MealFilterPill extends StatelessWidget {
       ],
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-        decoration: const ShapeDecoration(
-          gradient: AppColors.cardGradient,
+        decoration: ShapeDecoration(
+          gradient: GlowBackground.cardGradientOf(context),
           shape: StadiumBorder(),
         ),
         child: Row(
@@ -822,7 +846,7 @@ class MealFilterPill extends StatelessWidget {
   }
 }
 
-/// One choice in the filter menu: a pill, white outline when chosen.
+/// One choice in the filter menu: a pill, white with black text when chosen.
 class _MenuPill extends StatelessWidget {
   const _MenuPill({required this.label, required this.selected});
   final String label;
@@ -835,14 +859,17 @@ class _MenuPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 7),
       alignment: Alignment.center,
       decoration: ShapeDecoration(
-        gradient: selected ? null : AppColors.cardGradient,
-        shape: selected
-            ? const StadiumBorder(side: AppColors.pillOutline)
-            : const StadiumBorder(),
+        color: selected ? AppColors.text : null,
+        gradient: selected ? null : GlowBackground.cardGradientOf(context),
+        shape: const StadiumBorder(),
       ),
       child: Text(
         label,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+        style: TextStyle(
+          color: selected ? AppColors.background : AppColors.text,
+          fontSize: 13,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     );
   }

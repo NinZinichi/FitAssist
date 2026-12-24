@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/back_pill.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../data/report_providers.dart';
@@ -20,7 +21,7 @@ class ReportPdfScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final output = ref.watch(pdfOutputProvider);
-    return Scaffold(
+    return GlowScaffold(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
@@ -42,7 +43,7 @@ class ReportPdfScreen extends ConsumerWidget {
                 file.fileName,
                 key: const Key('report-pdf-name'),
                 style: const TextStyle(
-                  color: AppColors.textMuted,
+                  color: AppColors.glowTextMuted,
                   fontSize: 12,
                 ),
               ),

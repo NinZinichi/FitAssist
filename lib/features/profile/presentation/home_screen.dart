@@ -5,14 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/ph_date.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
-import '../../../core/widgets/gradient_text.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../auth/data/auth_providers.dart';
-import '../../onboarding/domain/body_math.dart';
-import '../../onboarding/domain/onboarding_options.dart';
 import '../../nutrition/data/nutrition_providers.dart';
 import '../../nutrition/presentation/widgets/home_meal_cards.dart';
+import '../../onboarding/domain/body_math.dart';
+import '../../onboarding/domain/onboarding_options.dart';
 import '../../workout/data/workout_providers.dart';
 import '../../workout/presentation/widgets/workout_cards.dart';
 import '../data/profile_providers.dart';
@@ -20,6 +20,7 @@ import '../domain/profile_controller.dart';
 import '../domain/user_profile.dart';
 import 'edit_section_screen.dart';
 import 'widgets/profile_widgets.dart';
+import 'widgets/tab_header.dart';
 
 /// Home (mockup 08): greeting with the profile picture, the
 /// "Set up your PIN" card, the Fitness Profile card, Today's plan and
@@ -87,7 +88,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       listenable: Listenable.merge([controller, pin, workout, nutrition]),
       builder: (context, _) {
         final p = controller.profile;
-        return Scaffold(
+        return GlowScaffold(
+          cardOutlines: true,
           body: SafeArea(
             child: RefreshIndicator(
               onRefresh: () => Future.wait([
@@ -152,7 +154,7 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GradientText(
+              Text(
                 name.isEmpty ? 'Hey there!' : 'Hey, $name!',
                 key: const Key('home-greeting'),
                 style: const TextStyle(
@@ -164,25 +166,12 @@ class _Header extends StatelessWidget {
               const SizedBox(height: 2),
               const Text(
                 'Welcome Back',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 14),
+                style: TextStyle(color: AppColors.glowTextMuted, fontSize: 14),
               ),
             ],
           ),
         ),
-        Semantics(
-          button: true,
-          label: 'Profile & Settings',
-          child: InkWell(
-            key: const Key('open-profile'),
-            customBorder: const CircleBorder(),
-            onTap: () => context.push(AppRoutes.profile),
-            child: Avatar(
-              photo: controller.photo,
-              initials: p?.initials ?? '',
-              size: 44,
-            ),
-          ),
-        ),
+        const ProfileButton(),
       ],
     );
   }
@@ -244,7 +233,7 @@ class _PinReminder extends StatelessWidget {
           const Text(
             'Protect your account with a 6-digit PIN. '
             'The app asks for it when you open it.',
-            style: TextStyle(color: AppColors.textMuted, height: 1.4),
+            style: TextStyle(color: AppColors.glowTextMuted, height: 1.4),
           ),
           const SizedBox(height: 12),
           GradientButton(
@@ -276,7 +265,7 @@ class _FinishProfileCard extends StatelessWidget {
           const Text(
             'Answer a few questions about your body, activity and goal. '
             'Then we can work out your daily calories.',
-            style: TextStyle(color: AppColors.textMuted, height: 1.4),
+            style: TextStyle(color: AppColors.glowTextMuted, height: 1.4),
           ),
           const SizedBox(height: 14),
           GradientButton(
@@ -336,7 +325,7 @@ class _FitnessProfileCard extends StatelessWidget {
                         child: Text(
                           l,
                           style: const TextStyle(
-                            color: AppColors.textMuted,
+                            color: AppColors.glowTextMuted,
                             fontSize: 13.5,
                           ),
                         ),

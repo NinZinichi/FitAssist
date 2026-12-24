@@ -199,7 +199,7 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
                     : 'Resend code',
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: _secondsLeft > 0 ? AppColors.textFaint : null,
+                  color: _secondsLeft > 0 ? AppColors.glowTextFaint : null,
                 ),
               ),
             ),

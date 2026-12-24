@@ -77,6 +77,21 @@ UserProfile juanWith({String? goal, double? weight}) {
 }
 
 void main() {
+  testWidgets('The profile picture is on every tab and opens Profile', (
+    tester,
+  ) async {
+    await openHome(tester, profile: FakeProfileRepository.juan());
+    for (final tab in ['home', 'workout', 'meals', 'coach', 'reports']) {
+      await tapKey(tester, Key('tab-$tab'));
+      expect(find.byKey(const Key('open-profile')), findsOneWidget);
+      expect(find.byKey(const Key('avatar-initials')), findsOneWidget);
+      await openProfile(tester);
+      expect(find.byKey(const Key('log-out')), findsOneWidget, reason: tab);
+      await tapText(tester, '←  Back');
+      expect(find.byKey(const Key('log-out')), findsNothing, reason: tab);
+    }
+  });
+
   group('Home', () {
     testWidgets('Greeting, Fitness Profile card and today\'s calories', (
       tester,

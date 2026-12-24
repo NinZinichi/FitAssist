@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/glow_scaffold.dart';
+
 import '../../onboarding/domain/sign_up_draft.dart';
 import '../../onboarding/presentation/body_step.dart';
 import '../../onboarding/presentation/conditions_step.dart';
@@ -100,7 +102,9 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   Widget build(BuildContext context) {
     final host = _host;
     if (host == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const GlowScaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
     }
     return ListenableBuilder(
       listenable: host,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/glow_background.dart';
 import '../../domain/pin_rules.dart';
 
 /// The PIN box (mockup 02C / 07B): a label, "n / 6", and six dots,
@@ -56,7 +57,7 @@ class PinField extends StatelessWidget {
               Text(
                 status ?? '$length / ${PinRules.length}',
                 style: TextStyle(
-                  color: statusColor ?? AppColors.textMuted,
+                  color: statusColor ?? AppColors.glowTextMuted,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                 ),
@@ -158,7 +159,7 @@ class PinKeypad extends StatelessWidget {
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1,
-                      color: AppColors.textMuted,
+                      color: AppColors.glowTextMuted,
                     ),
                   ),
                 ),
@@ -225,7 +226,7 @@ class _Key extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: plain ? AppColors.background : null,
-            gradient: plain ? null : AppColors.cardGradient,
+            gradient: plain ? null : GlowBackground.cardGradientOf(context),
           ),
           child: InkWell(
             customBorder: const CircleBorder(),

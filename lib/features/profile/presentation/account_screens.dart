@@ -192,7 +192,10 @@ class _AccountInfoScreenState extends ConsumerState<AccountInfoScreen> {
               children: [
                 const Text(
                   'Email Address',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  style: TextStyle(
+                    color: AppColors.glowTextMuted,
+                    fontSize: 12,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 ListenableBuilder(
@@ -624,7 +627,7 @@ class _ChangeEmailScreenState extends ConsumerState<ChangeEmailScreen> {
                       : 'Resend code',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: _secondsLeft > 0 ? AppColors.textFaint : null,
+                    color: _secondsLeft > 0 ? AppColors.glowTextFaint : null,
                   ),
                 ),
               ),

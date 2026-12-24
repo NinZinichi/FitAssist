@@ -94,7 +94,7 @@ class _PlatesPanelState extends State<PlatesPanel> {
           const Text(
             'Only the plates count, not the handle. Tap each plate size you '
             'own, then set how many pieces you have.',
-            style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+            style: TextStyle(color: AppColors.glowTextMuted, fontSize: 12.5),
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -246,7 +246,7 @@ class _SmallRound extends StatelessWidget {
             icon,
             size: 20,
             semanticLabel: label,
-            color: onTap == null ? AppColors.textFaint : AppColors.text,
+            color: onTap == null ? AppColors.glowTextFaint : AppColors.text,
           ),
         ),
       ),

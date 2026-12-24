@@ -9,8 +9,8 @@ import '../../auth/domain/auth_repository.dart';
 import '../data/onboarding_providers.dart';
 import '../domain/onboarding_options.dart';
 import '../domain/sign_up_draft.dart';
-import 'step_host.dart';
 import 'onboarding_frame.dart';
+import 'step_host.dart';
 import 'widgets/choice_widgets.dart';
 
 /// Mockup 05: Physical Conditions & Allergies (Step 5 of 7).
@@ -288,7 +288,11 @@ class _OtherAllergyCard extends StatelessWidget {
             key: Key('remove-${allergy.name}'),
             tooltip: 'Remove ${allergy.name}',
             onPressed: onRemove,
-            icon: const Icon(Icons.close, size: 18, color: AppColors.textMuted),
+            icon: const Icon(
+              Icons.close,
+              size: 18,
+              color: AppColors.glowTextMuted,
+            ),
           ),
         ],
       ),
@@ -379,7 +383,7 @@ class _FoodSearchSheetState extends ConsumerState<FoodSearchSheet> {
             const SizedBox(height: 4),
             const Text(
               'Optional. Search by English or Filipino name.',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+              style: TextStyle(color: AppColors.glowTextMuted, fontSize: 12.5),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -417,7 +421,7 @@ class _FoodSearchSheetState extends ConsumerState<FoodSearchSheet> {
                             child: Text(
                               _message!,
                               style: const TextStyle(
-                                color: AppColors.textMuted,
+                                color: AppColors.glowTextMuted,
                               ),
                             ),
                           ),

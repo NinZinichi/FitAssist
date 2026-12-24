@@ -2,9 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glow_background.dart';
 
 /// Mockup card choice (activity level, fitness level, goal): title, optional
-/// description and a round check on the right. Chosen = brighter fill + check.
+/// description and a round check on the right. Chosen = white outline + check.
 class SelectCard extends StatelessWidget {
   const SelectCard({
     super.key,
@@ -23,15 +24,15 @@ class SelectCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppTheme.radius),
+      // Chosen: white outline (Allen, 2026-12-24; was the blue fill).
+      side: selected ? AppColors.pillOutline : BorderSide.none,
     );
     return Semantics(
       selected: selected,
       button: true,
       child: DecoratedBox(
         decoration: ShapeDecoration(
-          gradient: selected
-              ? AppColors.featureCardGradient
-              : AppColors.cardGradient,
+          gradient: GlowBackground.cardGradientOf(context),
           shape: shape,
         ),
         child: Material(
@@ -60,7 +61,7 @@ class SelectCard extends StatelessWidget {
                           Text(
                             description!,
                             style: const TextStyle(
-                              color: AppColors.textMuted,
+                              color: AppColors.glowTextMuted,
                               fontSize: 12.5,
                               height: 1.35,
                             ),
@@ -94,7 +95,7 @@ class _CheckDot extends StatelessWidget {
         shape: BoxShape.circle,
         color: selected ? AppColors.accent : Colors.transparent,
         border: Border.all(
-          color: selected ? AppColors.accent : AppColors.textFaint,
+          color: selected ? AppColors.accent : AppColors.glowTextFaint,
           width: 1.5,
         ),
       ),
@@ -106,7 +107,8 @@ class _CheckDot extends StatelessWidget {
 }
 
 /// Mockup pill button (Male/Female, equipment, days, chips).
-/// Chosen = color-fade fill. [enabled] false = grayed out, cannot be tapped.
+/// Chosen = solid white with black text
+/// (Allen, 2026-12-24; was a white outline). [enabled] false = grayed out, cannot be tapped.
 class PillChoice extends StatelessWidget {
   const PillChoice({
     super.key,
@@ -133,10 +135,7 @@ class PillChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Selected: white outline, no fill (Allen, 2026-12-19).
-    final shape = selected
-        ? const StadiumBorder(side: AppColors.pillOutline)
-        : const StadiumBorder();
+    const shape = StadiumBorder();
     return Semantics(
       selected: selected,
       enabled: enabled,
@@ -145,7 +144,8 @@ class PillChoice extends StatelessWidget {
         opacity: enabled ? 1 : 0.3,
         child: DecoratedBox(
           decoration: ShapeDecoration(
-            gradient: selected ? null : AppColors.cardGradient,
+            color: selected ? AppColors.text : null,
+            gradient: selected ? null : GlowBackground.cardGradientOf(context),
             shape: shape,
           ),
           child: Material(
@@ -167,9 +167,11 @@ class PillChoice extends StatelessWidget {
                           label,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: enabled
+                            color: selected
+                                ? AppColors.background
+                                : enabled
                                 ? AppColors.text
-                                : AppColors.textFaint,
+                                : AppColors.glowTextFaint,
                             fontSize: fontSize,
                             fontWeight: FontWeight.w800,
                           ),
@@ -229,7 +231,7 @@ class CheckRow extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: enabled ? AppColors.text : AppColors.textFaint,
+                    color: enabled ? AppColors.text : AppColors.glowTextFaint,
                   ),
                 ),
               ),
@@ -270,7 +272,7 @@ class Panel extends StatelessWidget {
     return Container(
       padding: padding ?? const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: AppColors.cardGradient,
+        gradient: GlowBackground.cardGradientOf(context),
         borderRadius: BorderRadius.circular(AppTheme.radius),
       ),
       child: child,
@@ -292,7 +294,7 @@ class MissingHint extends StatelessWidget {
         text!,
         key: const Key('missing-hint'),
         textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+        style: const TextStyle(color: AppColors.glowTextMuted, fontSize: 12.5),
       ),
     );
   }

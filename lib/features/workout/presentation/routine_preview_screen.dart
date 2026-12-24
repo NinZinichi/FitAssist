@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/back_pill.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
-import '../../../core/widgets/gradient_text.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../data/workout_providers.dart';
 import '../domain/workout_models.dart';
@@ -81,7 +81,7 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
           if (r.dayNumber == widget.dayNumber) routine = r;
         }
         if (routine == null) {
-          return Scaffold(
+          return GlowScaffold(
             body: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(20),
@@ -132,7 +132,7 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                 _ => null,
               };
 
-        return Scaffold(
+        return GlowScaffold(
           body: SafeArea(
             child: Column(
               children: [
@@ -154,11 +154,11 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                             Text(
                               programLabel(r.level, r.equipment),
                               style: const TextStyle(
-                                color: AppColors.textMuted,
+                                color: AppColors.glowTextMuted,
                                 fontSize: 12.5,
                               ),
                             ),
-                            GradientText(
+                            Text(
                               widget.workoutDay != null
                                   ? 'Day ${widget.workoutDay}'
                                   : routineOf(
@@ -189,7 +189,7 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                               const Text(
                                 'Drag ≡ to change the order for today only.',
                                 style: TextStyle(
-                                  color: AppColors.textFaint,
+                                  color: AppColors.glowTextFaint,
                                   fontSize: 12,
                                 ),
                               ),
@@ -207,7 +207,7 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                             final line = r.lines[order[i]];
                             return Material(
                               key: ValueKey(line.id),
-                              color: AppColors.background,
+                              color: Colors.transparent,
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 4,
@@ -222,7 +222,7 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                                           child: Icon(
                                             Icons.drag_handle,
                                             key: Key('drag-${line.id}'),
-                                            color: AppColors.textMuted,
+                                            color: AppColors.glowTextMuted,
                                             semanticLabel: 'Drag to reorder',
                                           ),
                                         ),
@@ -263,7 +263,7 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                                             '${line.muscleGroup}'
                                             '${line.dumbbellCount == null ? '' : ' • ${dumbbellCountText(line.dumbbellCount!)}'}',
                                             style: const TextStyle(
-                                              color: AppColors.textMuted,
+                                              color: AppColors.glowTextMuted,
                                               fontSize: 12.5,
                                             ),
                                           ),
@@ -315,7 +315,7 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                             key: const Key('preview-why'),
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              color: AppColors.textMuted,
+                              color: AppColors.glowTextMuted,
                               fontSize: 12.5,
                             ),
                           ),

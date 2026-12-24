@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../profile/data/profile_providers.dart';
 import '../../profile/domain/profile_controller.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
+import '../../profile/presentation/widgets/tab_header.dart';
 import '../data/nutrition_providers.dart';
 import '../domain/nutrition_controller.dart';
 import 'widgets/meal_widgets.dart';
@@ -42,7 +44,8 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
   Widget build(BuildContext context) {
     final nutrition = ref.watch(nutritionControllerProvider);
     final profile = ref.watch(profileControllerProvider);
-    return Scaffold(
+    return GlowScaffold(
+      cardOutlines: true,
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () =>
@@ -52,21 +55,8 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
             children: [
-              const Row(
-                children: [
-                  Icon(Icons.restaurant, size: 24),
-                  SizedBox(width: 10),
-                  Text(
-                    'Meals',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
+              const TabHeader(icon: Icons.restaurant, title: 'Meals'),
+              const SizedBox(height: 11),
               CaloriesConsumedCard(nutrition: nutrition, profile: profile),
               const SizedBox(height: 14),
               // Order (Allen, 2026-12-20): Calories Consumed, Food Log, chart.
@@ -138,7 +128,7 @@ class CaloriesConsumedCard extends StatelessWidget {
                       ? 0
                       : (eaten.kcal.roundToDouble() / kcalTarget).clamp(0, 1),
                   minHeight: 8,
-                  backgroundColor: AppColors.track,
+                  backgroundColor: AppColors.glowTrack,
                   color: AppColors.text,
                 ),
               ),
@@ -149,7 +139,7 @@ class CaloriesConsumedCard extends StatelessWidget {
                       ? 'Working out your daily target…'
                       : 'Your daily target could not be worked out yet.',
                   style: const TextStyle(
-                    color: AppColors.textFaint,
+                    color: AppColors.glowTextFaint,
                     fontSize: 11.5,
                   ),
                 ),
@@ -193,7 +183,7 @@ class _MacroText extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          style: const TextStyle(color: AppColors.glowTextMuted, fontSize: 12),
         ),
         const SizedBox(height: 2),
         Text(
@@ -212,7 +202,7 @@ class _MacroText extends StatelessWidget {
                 ? 0
                 : (eaten.roundToDouble() / target!.roundToDouble()).clamp(0, 1),
             minHeight: 6,
-            backgroundColor: AppColors.track,
+            backgroundColor: AppColors.glowTrack,
             color: color,
           ),
         ),
@@ -255,7 +245,7 @@ class _FoodLogCard extends StatelessWidget {
                         Text(
                           'Today',
                           style: TextStyle(
-                            color: AppColors.textFaint,
+                            color: AppColors.glowTextFaint,
                             fontSize: 11.5,
                           ),
                         ),
@@ -285,7 +275,10 @@ class _FoodLogCard extends StatelessWidget {
                   child: Text(
                     'No food logged today. Tap + to add what you ate.',
                     key: Key('food-log-empty'),
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                    style: TextStyle(
+                      color: AppColors.glowTextMuted,
+                      fontSize: 13,
+                    ),
                   ),
                 )
               else ...[
@@ -305,7 +298,7 @@ class _FoodLogCard extends StatelessWidget {
                       'Tap View Log to see all.',
                       key: const Key('food-log-more'),
                       style: const TextStyle(
-                        color: AppColors.textMuted,
+                        color: AppColors.glowTextMuted,
                         fontSize: 12.5,
                       ),
                     ),

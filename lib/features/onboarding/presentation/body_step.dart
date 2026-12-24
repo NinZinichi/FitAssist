@@ -5,10 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/ph_date.dart';
+import '../../../core/widgets/glow_background.dart';
 import '../domain/body_math.dart';
 import '../domain/onboarding_options.dart';
-import 'step_host.dart';
 import 'onboarding_frame.dart';
+import 'step_host.dart';
 import 'widgets/choice_widgets.dart';
 
 /// Mockup 03: Physical Characteristics (Step 2 of 7).
@@ -227,7 +228,7 @@ class _BodyStepState extends State<BodyStep> {
               child: Text(
                 'Saved as ${BodyMath.trim1(d.heightCm!)} cm',
                 style: const TextStyle(
-                  color: AppColors.textMuted,
+                  color: AppColors.glowTextMuted,
                   fontSize: 12,
                 ),
               ),
@@ -278,7 +279,7 @@ class _BirthdateBox extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textFaint,
+                  color: AppColors.glowTextFaint,
                 ),
               )
             : Column(
@@ -299,7 +300,7 @@ class _BirthdateBox extends StatelessWidget {
                   Text(
                     '$age yrs old',
                     style: const TextStyle(
-                      color: AppColors.textMuted,
+                      color: AppColors.glowTextMuted,
                       fontSize: 11.5,
                     ),
                   ),
@@ -333,7 +334,7 @@ class _UnitSwitch extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
-              color: on ? AppColors.background : AppColors.textMuted,
+              color: on ? AppColors.background : AppColors.glowTextMuted,
             ),
           ),
         ),
@@ -343,7 +344,7 @@ class _UnitSwitch extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        gradient: AppColors.cardGradient,
+        gradient: GlowBackground.cardGradientOf(context),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -399,7 +400,7 @@ class _NumberBox extends StatelessWidget {
         errorMaxLines: 2,
         isDense: true,
         suffixText: suffix,
-        suffixStyle: const TextStyle(color: AppColors.textMuted),
+        suffixStyle: const TextStyle(color: AppColors.glowTextMuted),
         contentPadding: EdgeInsets.symmetric(
           horizontal: compact ? 10 : 14,
           vertical: 14,
@@ -468,7 +469,7 @@ class BmiCard extends StatelessWidget {
           if (b == null)
             const Text(
               'Enter your height and weight to see your BMI.',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+              style: TextStyle(color: AppColors.glowTextMuted, fontSize: 12),
             ),
           const SizedBox(height: 10),
           ClipRRect(
@@ -476,6 +477,7 @@ class BmiCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: fill.toDouble(),
               minHeight: 8,
+              backgroundColor: AppColors.glowTrack,
             ),
           ),
           const SizedBox(height: 6),
@@ -494,7 +496,7 @@ class BmiCard extends StatelessWidget {
             '•  23.0 – 24.9 — Overweight\n'
             '•  25.0+ — Obese',
             style: TextStyle(
-              color: AppColors.textMuted,
+              color: AppColors.glowTextMuted,
               fontSize: 12,
               height: 1.6,
             ),
@@ -502,7 +504,7 @@ class BmiCard extends StatelessWidget {
           const SizedBox(height: 4),
           const Text(
             'WHO Asia-Pacific groups',
-            style: TextStyle(color: AppColors.textFaint, fontSize: 11),
+            style: TextStyle(color: AppColors.glowTextFaint, fontSize: 11),
           ),
         ],
       ),
@@ -520,7 +522,7 @@ class _Tick extends StatelessWidget {
       fit: BoxFit.scaleDown,
       child: Text(
         text,
-        style: const TextStyle(color: AppColors.textFaint, fontSize: 10),
+        style: const TextStyle(color: AppColors.glowTextFaint, fontSize: 10),
       ),
     ),
   );

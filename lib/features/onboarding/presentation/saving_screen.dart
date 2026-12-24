@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../auth/presentation/widgets/auth_page.dart';
@@ -44,7 +45,7 @@ class _SavingScreenState extends ConsumerState<SavingScreen> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
-      child: Scaffold(
+      child: GlowScaffold(
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -57,7 +58,7 @@ class _SavingScreenState extends ConsumerState<SavingScreen> {
                         SizedBox(height: 18),
                         Text(
                           'Saving your answers…',
-                          style: TextStyle(color: AppColors.textMuted),
+                          style: TextStyle(color: AppColors.glowTextMuted),
                         ),
                       ],
                     )

@@ -8,6 +8,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/ph_date.dart';
 import '../../../core/widgets/back_pill.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../auth/data/auth_providers.dart';
 import '../../auth/domain/auth_repository.dart';
@@ -182,7 +183,7 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
       listenable: Listenable.merge([controller, pin]),
       builder: (context, _) {
         final p = controller.profile;
-        return Scaffold(
+        return GlowScaffold(
           body: SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -377,7 +378,7 @@ class _HeaderCard extends StatelessWidget {
                   profile.email,
                   key: const Key('profile-email'),
                   style: const TextStyle(
-                    color: AppColors.textMuted,
+                    color: AppColors.glowTextMuted,
                     fontSize: 13,
                   ),
                 ),

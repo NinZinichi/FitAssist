@@ -221,7 +221,7 @@ class _EnterPinScreenState extends ConsumerState<EnterPinScreen> {
           'Forgot PIN?',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: AppColors.textMuted,
+            color: AppColors.glowTextMuted,
           ),
         ),
       ),

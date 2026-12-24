@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/dumbbell_plates.dart';
 import '../../../core/utils/ph_date.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/secondary_button.dart';
@@ -10,7 +11,6 @@ import '../../../core/widgets/step_progress.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../auth/presentation/verify_code_screen.dart';
 import '../../auth/presentation/widgets/auth_page.dart';
-import '../../../core/utils/dumbbell_plates.dart';
 import '../domain/body_math.dart';
 import '../domain/onboarding_options.dart';
 import '../domain/sign_up_draft.dart';
@@ -93,7 +93,7 @@ class _SummaryStepState extends State<SummaryStep> {
         const Text(
           'We will email you a 6-digit code to confirm your email.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+          style: TextStyle(color: AppColors.glowTextFaint, fontSize: 12),
         ),
       ],
       children: [
@@ -122,7 +122,7 @@ class _SummaryStepState extends State<SummaryStep> {
                           '$heightText • ${BodyMath.trim1(d.weightKg ?? 0)} kg',
                           key: const Key('summary-bio'),
                           style: const TextStyle(
-                            color: AppColors.textMuted,
+                            color: AppColors.glowTextMuted,
                             fontSize: 12.5,
                           ),
                         ),
@@ -245,7 +245,7 @@ class _Stat extends StatelessWidget {
       Text(
         label,
         style: const TextStyle(
-          color: AppColors.textMuted,
+          color: AppColors.glowTextMuted,
           fontSize: 11,
           fontWeight: FontWeight.w700,
         ),

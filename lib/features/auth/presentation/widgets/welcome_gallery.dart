@@ -186,7 +186,9 @@ class _WelcomeGalleryState extends State<WelcomeGallery>
                   height: i == shown ? 10 : 6,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: i == shown ? AppColors.text : AppColors.textFaint,
+                    color: i == shown
+                        ? AppColors.text
+                        : AppColors.glowTextFaint,
                   ),
                 ),
               ),

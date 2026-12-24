@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../nutrition/data/nutrition_providers.dart';
@@ -17,6 +18,7 @@ import '../../nutrition/presentation/widgets/meal_widgets.dart';
 import '../../onboarding/domain/onboarding_options.dart';
 import '../../profile/data/profile_providers.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
+import '../../profile/presentation/widgets/tab_header.dart';
 import '../../workout/data/workout_providers.dart';
 import '../../workout/domain/workout_controller.dart';
 import '../../workout/domain/workout_models.dart';
@@ -169,7 +171,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(profileControllerProvider);
-    return Scaffold(
+    return GlowScaffold(
+      cardOutlines: true,
       body: SafeArea(
         child: ListenableBuilder(
           listenable: Listenable.merge([_nutrition, _workouts, profile]),
@@ -185,31 +188,12 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               key: const Key('reports-screen'),
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
               children: [
-                const Row(
-                  children: [
-                    Icon(Icons.bar_chart, size: 24),
-                    SizedBox(width: 10),
-                    Text(
-                      'Reports',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                  ],
+                TabHeader(
+                  icon: Icons.bar_chart,
+                  title: 'Reports',
+                  subtitle: subtitle,
+                  subtitleKey: const Key('report-subtitle'),
                 ),
-                if (subtitle.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    key: const Key('report-subtitle'),
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ],
                 const SizedBox(height: 16),
                 PeriodToggle(
                   value: _period,
@@ -290,7 +274,7 @@ class _GrayLine extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
     child: Text(
       text,
-      style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+      style: const TextStyle(color: AppColors.glowTextMuted, fontSize: 12.5),
     ),
   );
 }
@@ -401,7 +385,10 @@ class _ReportBody extends StatelessWidget {
               'Averages count only the ${data.loggedDays} '
               '${data.loggedDays == 1 ? 'day' : 'days'} with food logged.',
               key: const Key('report-avg-note'),
-              style: const TextStyle(color: AppColors.textFaint, fontSize: 12),
+              style: const TextStyle(
+                color: AppColors.glowTextFaint,
+                fontSize: 12,
+              ),
             ),
           ),
       ],
@@ -430,7 +417,7 @@ class _StatTile extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            color: AppColors.textMuted,
+            color: AppColors.glowTextMuted,
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
           ),
@@ -445,7 +432,7 @@ class _StatTile extends StatelessWidget {
           Text(
             sub!,
             style: const TextStyle(
-              color: AppColors.textMuted,
+              color: AppColors.glowTextMuted,
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
             ),
@@ -553,7 +540,7 @@ class WorkoutBreakdownCard extends StatelessWidget {
                               child: Text(
                                 l.routineTitle!,
                                 style: const TextStyle(
-                                  color: AppColors.textMuted,
+                                  color: AppColors.glowTextMuted,
                                   fontSize: 12,
                                 ),
                               ),
@@ -601,7 +588,7 @@ class WorkoutBreakdownCard extends StatelessWidget {
                 'Tap View All Workouts to see all.',
                 key: const Key('report-workouts-more'),
                 style: const TextStyle(
-                  color: AppColors.textMuted,
+                  color: AppColors.glowTextMuted,
                   fontSize: 12.5,
                 ),
               ),
@@ -657,7 +644,7 @@ class _PdfDaysSheet extends StatelessWidget {
           const SizedBox(height: 4),
           const Text(
             'Which days should the PDF cover? Both end today.',
-            style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+            style: TextStyle(color: AppColors.glowTextMuted, fontSize: 12.5),
           ),
           const SizedBox(height: 16),
           for (final n in ReportRules.pdfDays) ...[

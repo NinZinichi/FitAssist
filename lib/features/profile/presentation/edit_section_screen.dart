@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../onboarding/domain/sign_up_draft.dart';
 import '../../onboarding/presentation/body_step.dart';
 import '../../onboarding/presentation/conditions_step.dart';
@@ -173,7 +174,9 @@ class _EditSectionScreenState extends ConsumerState<EditSectionScreen> {
     final editor = _editor;
     if (editor == null) {
       // Opened before the profile loaded (should not happen): go back.
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const GlowScaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
     }
     return ListenableBuilder(
       listenable: editor,

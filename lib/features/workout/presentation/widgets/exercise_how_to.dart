@@ -62,7 +62,7 @@ class _ExercisePictureState extends State<ExercisePicture> {
         text,
         key: const Key('picture-note'),
         textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+        style: const TextStyle(color: AppColors.glowTextMuted, fontSize: 12.5),
       ),
     ),
   );
@@ -227,7 +227,7 @@ class ExerciseCard extends StatelessWidget {
                 height: 4,
                 margin: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
-                  color: AppColors.track,
+                  color: AppColors.glowTrack,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -256,7 +256,7 @@ class ExerciseCard extends StatelessWidget {
                           key: const Key('how-to-credit'),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            color: AppColors.textMuted,
+                            color: AppColors.glowTextMuted,
                             fontSize: 11.5,
                           ),
                         ),
@@ -300,7 +300,7 @@ class ExerciseCard extends StatelessWidget {
                     const Text(
                       'No picture or instructions yet.',
                       key: Key('how-to-none'),
-                      style: TextStyle(color: AppColors.textMuted),
+                      style: TextStyle(color: AppColors.glowTextMuted),
                     ),
                   ],
                   if (info != null && info.steps.isNotEmpty) ...[
@@ -317,7 +317,7 @@ class ExerciseCard extends StatelessWidget {
                               child: Text(
                                 '${i + 1}.',
                                 style: const TextStyle(
-                                  color: AppColors.textMuted,
+                                  color: AppColors.glowTextMuted,
                                   height: 1.4,
                                 ),
                               ),

@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/card_outline.dart';
 import '../../../../core/utils/dumbbell_plates.dart';
+import '../../../../core/widgets/glow_background.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../../onboarding/domain/body_math.dart';
 import '../../../onboarding/domain/onboarding_options.dart';
@@ -169,8 +171,8 @@ class TodayPlanCard extends StatelessWidget {
     children.addAll([
       Text(
         label,
-        style: const TextStyle(
-          color: AppColors.textMuted,
+        style: TextStyle(
+          color: GlowBackground.mutedOf(context),
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
         ),
@@ -198,23 +200,29 @@ class TodayPlanCard extends StatelessWidget {
         Text(
           meta,
           key: const Key('plan-meta'),
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+          style: TextStyle(
+            color: GlowBackground.mutedOf(context),
+            fontSize: 12.5,
+          ),
         ),
       ],
       if (button != null) ...[const SizedBox(height: 14), button],
     ]);
 
-    return DecoratedBox(
-      key: const Key('today-plan-card'),
-      decoration: BoxDecoration(
-        gradient: AppColors.featureCardGradient,
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
+    return CardOutline(
+      radius: 22,
+      child: DecoratedBox(
+        key: const Key('today-plan-card'),
+        decoration: BoxDecoration(
+          gradient: AppColors.featureCardGradient,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
         ),
       ),
     );
@@ -239,9 +247,12 @@ class WorkoutOverviewCard extends StatelessWidget {
             'Workout Overview',
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
           ),
-          const Text(
+          Text(
             'This week (Sunday to Saturday)',
-            style: TextStyle(color: AppColors.textFaint, fontSize: 11.5),
+            style: TextStyle(
+              color: GlowBackground.faintOf(context),
+              fontSize: 11.5,
+            ),
           ),
           const SizedBox(height: 12),
           IntrinsicHeight(
@@ -358,7 +369,10 @@ class _WorkoutDetailsState extends State<_WorkoutDetails> {
         children: [
           Text(
             DateFormat('EEEE, MMMM d, y').format(log.date),
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+            style: const TextStyle(
+              color: AppColors.glowTextMuted,
+              fontSize: 12.5,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
@@ -370,7 +384,10 @@ class _WorkoutDetailsState extends State<_WorkoutDetails> {
           const SizedBox(height: 4),
           Text(
             programLabel(log.level, log.equipment),
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+            style: const TextStyle(
+              color: AppColors.glowTextMuted,
+              fontSize: 12.5,
+            ),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -453,7 +470,10 @@ class _WorkoutDetailsState extends State<_WorkoutDetails> {
           ),
           Text(
             text,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+            style: const TextStyle(
+              color: AppColors.glowTextMuted,
+              fontSize: 12.5,
+            ),
           ),
         ],
       ),

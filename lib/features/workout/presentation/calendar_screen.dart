@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/back_pill.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
 import '../data/workout_providers.dart';
 import '../domain/workout_controller.dart';
@@ -55,7 +56,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final today = _controller.today;
     final isThisMonth =
         _month.year == today.year && _month.month == today.month;
-    return Scaffold(
+    return GlowScaffold(
       body: SafeArea(
         child: FutureBuilder<List<WorkoutLog>>(
           future: _logs,
@@ -96,7 +97,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                 : ' ',
                             key: const Key('month-count'),
                             style: const TextStyle(
-                              color: AppColors.textMuted,
+                              color: AppColors.glowTextMuted,
                               fontSize: 12.5,
                             ),
                           ),
@@ -147,7 +148,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       'No workout',
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.textMuted,
+                        color: AppColors.glowTextMuted,
                       ),
                     ),
                   ],
@@ -183,7 +184,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                     '${minutesText(l.duration)} • '
                                     '${kcalText(l.caloriesBurned)} kcal',
                                     style: const TextStyle(
-                                      color: AppColors.textMuted,
+                                      color: AppColors.glowTextMuted,
                                       fontSize: 12.5,
                                     ),
                                   ),
@@ -192,7 +193,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                             ),
                             const Icon(
                               Icons.chevron_right,
-                              color: AppColors.textMuted,
+                              color: AppColors.glowTextMuted,
                             ),
                           ],
                         ),
@@ -233,7 +234,7 @@ class _MonthGrid extends StatelessWidget {
             style: const TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w800,
-              color: AppColors.textMuted,
+              color: AppColors.glowTextMuted,
             ),
           ),
         ),

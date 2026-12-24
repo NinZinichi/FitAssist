@@ -20,7 +20,7 @@ class StepProgress extends StatelessWidget {
             child: Container(
               height: 6,
               decoration: BoxDecoration(
-                color: i <= step ? AppColors.text : AppColors.track,
+                color: i <= step ? AppColors.text : AppColors.glowTrack,
                 borderRadius: BorderRadius.circular(3),
               ),
             ),

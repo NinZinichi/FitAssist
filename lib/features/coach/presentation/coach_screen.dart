@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../profile/presentation/profile_dialogs.dart';
+import '../../profile/presentation/widgets/tab_header.dart';
 import '../data/coach_providers.dart';
 import '../domain/coach_controller.dart';
 import '../domain/coach_repository.dart';
@@ -26,7 +28,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
   final _scroll = ScrollController();
 
   static const _userBubble = Color(0xFF2D2FA4);
-  static const _coachBubble = Color(0xFF1C1A26);
+  static const _coachBubble = AppColors.glassCard;
 
   @override
   void initState() {
@@ -71,7 +73,8 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
   @override
   Widget build(BuildContext context) {
     final coach = ref.watch(coachControllerProvider);
-    return Scaffold(
+    return GlowScaffold(
+      cardOutlines: true,
       key: const Key('coach-screen'),
       body: SafeArea(
         child: ListenableBuilder(
@@ -82,20 +85,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
               children: [
                 const Padding(
                   padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-                  child: Row(
-                    children: [
-                      Icon(Icons.smart_toy, size: 24),
-                      SizedBox(width: 10),
-                      Text(
-                        'AI Coach',
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: TabHeader(icon: Icons.smart_toy, title: 'AI Coach'),
                 ),
                 Expanded(
                   child: coach.opening
@@ -103,7 +93,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                           child: Text(
                             'Loading…',
                             key: Key('coach-opening'),
-                            style: TextStyle(color: AppColors.textMuted),
+                            style: TextStyle(color: AppColors.glowTextMuted),
                           ),
                         )
                       : messages.isEmpty && !coach.sending
@@ -115,7 +105,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                               key: Key('coach-empty'),
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: AppColors.textMuted,
+                                color: AppColors.glowTextMuted,
                                 fontSize: 15,
                               ),
                             ),
@@ -156,7 +146,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
       child: Text(
         text,
         key: Key(key),
-        style: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+        style: const TextStyle(color: AppColors.glowTextMuted, fontSize: 14),
       ),
     );
     return Padding(
@@ -221,7 +211,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                               : FontWeight.w400,
                           color: chat.id == coach.chatId
                               ? AppColors.text
-                              : AppColors.textMuted,
+                              : AppColors.glowTextMuted,
                         ),
                       ),
                     ),
@@ -232,7 +222,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                     coach.deleteProblem ?? 'Only your last 3 chats are kept. Hold a chat to delete it.',
                     key: const Key('coach-chats-note'),
                     style: const TextStyle(
-                      color: AppColors.textFaint,
+                      color: AppColors.glowTextFaint,
                       fontSize: 12,
                     ),
                   ),
@@ -253,7 +243,10 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
           child: Text(
             m.text,
             key: const Key('coach-problem'),
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+            style: const TextStyle(
+              color: AppColors.glowTextMuted,
+              fontSize: 14,
+            ),
           ),
         );
       case CoachRole.user:
@@ -309,7 +302,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
         ),
         child: const Text(
           'Typing…',
-          style: TextStyle(color: AppColors.textMuted, fontSize: 14),
+          style: TextStyle(color: AppColors.glowTextMuted, fontSize: 14),
         ),
       ),
     );
@@ -330,7 +323,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
             child: Text(
               'Not medical advice.',
               key: Key('coach-disclaimer'),
-              style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+              style: TextStyle(color: AppColors.glowTextFaint, fontSize: 12),
             ),
           ),
           Row(
@@ -393,7 +386,9 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                       height: 48,
                       child: Icon(
                         Icons.arrow_upward,
-                        color: canSend ? AppColors.text : AppColors.textFaint,
+                        color: canSend
+                            ? AppColors.text
+                            : AppColors.glowTextFaint,
                       ),
                     ),
                   ),

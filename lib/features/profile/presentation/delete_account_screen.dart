@@ -97,7 +97,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                   '•  Your weight, goal and daily targets\n'
                   '•  Your food logs and workouts\n'
                   '•  Your reports and coach chats',
-                  style: TextStyle(color: AppColors.textMuted, height: 1.6),
+                  style: TextStyle(color: AppColors.glowTextMuted, height: 1.6),
                 ),
                 SizedBox(height: 10),
                 Text(

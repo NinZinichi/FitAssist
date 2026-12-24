@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/back_pill.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../workout/data/workout_providers.dart';
 import 'reports_screen.dart';
 
@@ -17,7 +18,7 @@ class ReportWorkoutsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final n = args.data.workoutCount;
-    return Scaffold(
+    return GlowScaffold(
       body: SafeArea(
         child: ListView(
           key: const Key('report-workouts-screen'),
@@ -38,7 +39,7 @@ class ReportWorkoutsScreen extends ConsumerWidget {
               '${args.periodText} · $n ${n == 1 ? 'workout' : 'workouts'}',
               key: const Key('report-workouts-period'),
               style: const TextStyle(
-                color: AppColors.textMuted,
+                color: AppColors.glowTextMuted,
                 fontSize: 12.5,
               ),
             ),

@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/back_pill.dart';
-import '../../../core/widgets/gradient_text.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
 import '../data/workout_providers.dart';
 import '../domain/workout_controller.dart';
@@ -27,7 +27,7 @@ class ProgramScreen extends ConsumerWidget {
       listenable: controller,
       builder: (context, _) {
         final program = controller.program;
-        return Scaffold(
+        return GlowScaffold(
           body: SafeArea(
             child: ListView(
               key: const Key('program-list'),
@@ -42,7 +42,7 @@ class ProgramScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 18),
-                const GradientText(
+                const Text(
                   'My Program',
                   style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
                 ),
@@ -50,7 +50,7 @@ class ProgramScreen extends ConsumerWidget {
                 Text(
                   programLabel(program?.level, program?.equipment),
                   style: const TextStyle(
-                    color: AppColors.textMuted,
+                    color: AppColors.glowTextMuted,
                     fontSize: 12.5,
                     height: 1.4,
                   ),
@@ -82,13 +82,13 @@ class _RestStrip extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
     decoration: BoxDecoration(
-      color: AppColors.track,
+      color: AppColors.glowTrack,
       borderRadius: BorderRadius.circular(14),
     ),
     child: const Text(
       'Rest Day',
       style: TextStyle(
-        color: AppColors.textMuted,
+        color: AppColors.glowTextMuted,
         fontSize: 12.5,
         fontWeight: FontWeight.w700,
       ),
@@ -197,7 +197,7 @@ class _DayCard extends StatelessWidget {
                       Text(
                         routine?.title ?? 'Full Body',
                         style: const TextStyle(
-                          color: AppColors.textMuted,
+                          color: AppColors.glowTextMuted,
                           fontSize: 12.5,
                         ),
                       ),

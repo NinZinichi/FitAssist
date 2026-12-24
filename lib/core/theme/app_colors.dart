@@ -73,7 +73,7 @@ abstract final class AppColors {
     colors: [Color(0xFF2D2FA4), Color(0xFF2D2FA4)],
   );
 
-  /// Badges, the avatar ring and selected choice pills: a white outline with
+  /// Badges, the avatar ring and chosen option rows: a white outline with
   /// white text and no fill (Allen, 2026-12-19; was the violet -> steel blue
   /// fill). An outline here is on purpose.
   static const pillOutline = BorderSide(color: text, width: 1.5);
@@ -94,6 +94,46 @@ abstract final class AppColors {
   static const cardGradient = LinearGradient(
     colors: [Color(0xFF1C1A26), Color(0xFF1C1A26)],
   );
+
+  /// Glow behind the phone screens (GlowBackground): Allen's dark blue #000047
+  /// (2026-12-24; first a dimmed #6396B0), strongest in the top left corner,
+  /// fading into black.
+  static const glowGradient = RadialGradient(
+    center: Alignment(-0.8, -1.1),
+    radius: 1.5,
+    colors: [
+      Color(0xFF000047),
+      Color(0xFF000034),
+      Color(0xFF000013),
+      background,
+    ],
+    stops: [0, 0.4, 0.75, 1],
+  );
+
+  /// One-color version of the cards below, e.g. the coach's chat bubbles.
+  static const glassCard = Color(0x1FFFFFFF);
+
+  /// Cards on the glow: see-through white, a little lighter at the top.
+  static const glassCardGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x24FFFFFF), Color(0x1AFFFFFF)],
+  );
+
+  /// The thin line around cards on the main tabs (CardOutline).
+  static const cardOutlineGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x2EFFFFFF), Color(0x24FFFFFF), Color(0x0FFFFFFF)],
+    stops: [0, 0.6, 1],
+  );
+
+  /// On the glow and its see-through cards, gray text and thin lines are
+  /// lighter than elsewhere, to stay readable.
+  static const glowTextMuted = Color(0xFFC4CACE);
+  static const glowTextFaint = Color(0xFFA9B0B5);
+  static const glowTrack = Color(0x26FFFFFF);
+  static const glowGridLine = Color(0x14FFFFFF);
 
   /// Feature cards (mockup "card-gold-gradient" in Aurora).
   static const featureCardGradient = LinearGradient(

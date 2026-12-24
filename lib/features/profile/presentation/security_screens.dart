@@ -59,7 +59,7 @@ class SecurityScreen extends ConsumerWidget {
                       : 'A 6-digit PIN protects your account on this phone. '
                             'The app asks for it when you open it.',
                   style: const TextStyle(
-                    color: AppColors.textMuted,
+                    color: AppColors.glowTextMuted,
                     height: 1.4,
                   ),
                 ),
@@ -83,7 +83,7 @@ class SecurityScreen extends ConsumerWidget {
           const Text(
             'Forgot your PIN? Use "Forgot PIN?" on the PIN screen. '
             'We will email you a 6-digit code.',
-            style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+            style: TextStyle(color: AppColors.glowTextFaint, fontSize: 12),
           ),
         ],
       ),

@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/glow_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
+import '../../profile/presentation/widgets/tab_header.dart';
 import '../data/workout_providers.dart';
 import '../domain/workout_controller.dart';
 import '../domain/workout_models.dart';
@@ -39,7 +41,8 @@ class _WorkoutTabScreenState extends ConsumerState<WorkoutTabScreen> {
       builder: (context, _) {
         final program = controller.program;
         final plan = controller.plan;
-        return Scaffold(
+        return GlowScaffold(
+          cardOutlines: true,
           body: SafeArea(
             child: RefreshIndicator(
               onRefresh: controller.refresh,
@@ -48,23 +51,8 @@ class _WorkoutTabScreenState extends ConsumerState<WorkoutTabScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
                 children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.fitness_center, size: 24),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text(
-                          'Workout',
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
+                  const TabHeader(icon: Icons.fitness_center, title: 'Workout'),
+                  const SizedBox(height: 11),
                   if (program == null)
                     _Loading(controller: controller)
                   else if (!program.ready)
@@ -84,7 +72,7 @@ class _WorkoutTabScreenState extends ConsumerState<WorkoutTabScreen> {
                           const Text(
                             'Your routine depends on your fitness level and '
                             'equipment.',
-                            style: TextStyle(color: AppColors.textMuted),
+                            style: TextStyle(color: AppColors.glowTextMuted),
                           ),
                           const SizedBox(height: 14),
                           GradientButton(
@@ -252,7 +240,7 @@ class _DayCell extends StatelessWidget {
               const ['S', 'M', 'T', 'W', 'TH', 'F', 'S'][day.weekday % 7],
               style: TextStyle(
                 fontSize: 11,
-                color: isToday ? AppColors.text : AppColors.textMuted,
+                color: isToday ? AppColors.text : AppColors.glowTextMuted,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -285,7 +273,7 @@ class CheckCircle extends StatelessWidget {
     height: size,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: done ? AppColors.success : AppColors.track,
+      color: done ? AppColors.success : AppColors.glowTrack,
     ),
     child: done
         ? Icon(
@@ -334,7 +322,7 @@ class _MyProgramCard extends StatelessWidget {
                     fontSize: 11,
                     letterSpacing: 1.5,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textMuted,
+                    color: AppColors.glowTextMuted,
                   ),
                 ),
               ),
@@ -345,14 +333,14 @@ class _MyProgramCard extends StatelessWidget {
           if (next == null)
             Text(
               noRoutineText(program),
-              style: const TextStyle(color: AppColors.textMuted),
+              style: const TextStyle(color: AppColors.glowTextMuted),
             )
           else ...[
             Text(
               when,
               key: const Key('program-when'),
               style: const TextStyle(
-                color: AppColors.textMuted,
+                color: AppColors.glowTextMuted,
                 fontSize: 12.5,
               ),
             ),
@@ -373,7 +361,7 @@ class _MyProgramCard extends StatelessWidget {
             Text(
               programLabel(program.level, program.equipment),
               style: const TextStyle(
-                color: AppColors.textMuted,
+                color: AppColors.glowTextMuted,
                 fontSize: 12.5,
               ),
             ),
@@ -446,9 +434,9 @@ class _PlanLine extends StatelessWidget {
       PlanState.doneToday => ('Workout done today ✓', AppColors.success),
       PlanState.restDay => (
         'Today is a rest day in your program.',
-        AppColors.textMuted,
+        AppColors.glowTextMuted,
       ),
-      _ => ('Ready to start today.', AppColors.textMuted),
+      _ => ('Ready to start today.', AppColors.glowTextMuted),
     };
     return Text(
       text,
