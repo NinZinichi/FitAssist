@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +12,7 @@ import 'package:fitassist/features/onboarding/domain/sign_up_draft.dart';
 import 'package:fitassist/features/profile/data/phone_files.dart';
 import 'package:fitassist/features/profile/domain/user_profile.dart';
 import 'package:fitassist/features/profile/presentation/profile_settings_screen.dart';
+import 'package:fitassist/main.dart';
 
 import 'app_test_helpers.dart';
 import 'fake_auth_repository.dart';
@@ -168,11 +171,46 @@ void main() {
     testWidgets('No internet: says so, Try Again loads', (tester) async {
       final a = FakeAuthRepository()..signedIn = true;
       final repo = FakeProfileRepository(auth: a)..offline = true;
-      await startApp(tester, auth: a, profile: repo);
+      final workout = FakeWorkoutRepository()..offline = true;
+      await startApp(tester, auth: a, profile: repo, workout: workout);
       expect(find.byKey(const Key('home-error')), findsOneWidget);
+      workout.offline = false;
       repo.offline = false;
       await tapText(tester, 'Try Again');
       expect(find.byKey(const Key('fitness-profile-card')), findsOneWidget);
+      // The workouts are loaded again too.
+      expect(find.byKey(const Key('today-plan-card')), findsOneWidget);
+    });
+
+    testWidgets('Slow internet: gray shapes, a message, then Try Again', (
+      tester,
+    ) async {
+      final a = FakeAuthRepository()..signedIn = true;
+      final repo = FakeProfileRepository(auth: a)..slow = Completer();
+      await startApp(tester, auth: a, profile: repo, settle: false);
+      await tester.pump();
+      expect(find.byKey(const Key('home-skeleton')), findsOneWidget);
+      expect(find.byKey(const Key('home-slow')), findsNothing);
+      await tester.pump(const Duration(seconds: 9));
+      expect(find.byKey(const Key('home-slow')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 12));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('home-skeleton')), findsNothing);
+      expect(find.text(AuthMessages.slowInternet), findsOneWidget);
+      repo.slow = null;
+      await tapText(tester, 'Try Again');
+      expect(find.byKey(const Key('fitness-profile-card')), findsOneWidget);
+      expect(find.text('Hey, Juan!'), findsOneWidget);
+    });
+
+    testWidgets('App start: the shapes come only when it takes long', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const StartingApp());
+      expect(find.byKey(const Key('start-skeleton')), findsNothing);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('start-skeleton')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('Account without answers: finish them, then calories show', (

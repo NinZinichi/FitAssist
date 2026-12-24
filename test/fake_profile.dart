@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:fitassist/core/utils/dumbbell_plates.dart';
@@ -22,6 +23,9 @@ class FakeProfileRepository implements ProfileRepository {
 
   /// Set to make every call fail with no internet.
   bool offline = false;
+
+  /// Set to make [load] wait until it is completed (a slow connection).
+  Completer<void>? slow;
 
   /// Saved photo files (path -> bytes).
   final files = <String, Uint8List>{};
@@ -126,6 +130,7 @@ class FakeProfileRepository implements ProfileRepository {
   @override
   Future<UserProfile> load() async {
     _check('load');
+    await slow?.future;
     profile = _copy();
     return profile;
   }

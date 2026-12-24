@@ -269,20 +269,20 @@ class WorkoutOverviewCard extends StatelessWidget {
                 _Stat(
                   key: const Key('overview-workouts'),
                   value: '${overview.workouts}',
-                  label: overview.workouts == 1 ? 'workout' : 'workouts',
+                  label: overview.workouts == 1 ? 'Workout' : 'Workouts',
                 ),
                 const VerticalDivider(color: AppColors.divider, width: 1),
                 _Stat(
                   key: const Key('overview-kcal'),
                   value: kcalText(overview.calories),
-                  label: 'kcal',
+                  label: 'Calories Burned',
                   icon: Icons.local_fire_department,
                 ),
                 const VerticalDivider(color: AppColors.divider, width: 1),
                 _Stat(
                   key: const Key('overview-minutes'),
                   value: '${overview.minutes}',
-                  label: 'mins',
+                  label: 'Mins',
                 ),
               ],
             ),
@@ -308,22 +308,26 @@ class _Stat extends StatelessWidget {
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 2),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 12, color: AppColors.errorLine),
-              const SizedBox(width: 3),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppColors.accent, fontSize: 11),
-              ),
+        // Shrinks a little on a small phone or with big letters.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 12, color: AppColors.errorLine),
+                  const SizedBox(width: 3),
+                ],
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: const TextStyle(color: AppColors.accent, fontSize: 11),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ],
     ),

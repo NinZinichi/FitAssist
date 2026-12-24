@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../auth/domain/auth_repository.dart';
@@ -14,6 +16,10 @@ class ProfileController extends ChangeNotifier {
     auth.addListener(_authChanged);
     _userId = auth.currentUserId;
   }
+
+  /// How long one part of a load may take. Then the user can try again
+  /// instead of waiting without end (Allen, 2026-12-24).
+  static const loadLimit = Duration(seconds: 20);
 
   final ProfileRepository repo;
   final AuthRepository auth;
@@ -57,16 +63,18 @@ class ProfileController extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      final p = await repo.load();
+      final p = await repo.load().timeout(loadLimit);
       if (no != _loadNo) return;
       _profile = p;
       notifyListeners();
-      final target = await repo.todayTarget();
+      final target = await repo.todayTarget().timeout(loadLimit);
       if (no != _loadNo) return;
       _target = target;
       await _loadPhoto(p.photoPath, no);
     } on AuthFailure catch (e) {
       if (no == _loadNo) _error = e.message;
+    } on TimeoutException {
+      if (no == _loadNo) _error = AuthMessages.slowInternet;
     } finally {
       if (no == _loadNo) {
         _loading = false;
@@ -83,12 +91,14 @@ class ProfileController extends ChangeNotifier {
       return;
     }
     try {
-      final bytes = await repo.downloadPhoto(path);
+      final bytes = await repo.downloadPhoto(path).timeout(loadLimit);
       if (no != _loadNo) return;
       _photo = bytes;
       _photoPathShown = path;
     } on AuthFailure {
       // Keep initials; the next refresh tries again.
+    } on TimeoutException {
+      // The same.
     }
   }
 

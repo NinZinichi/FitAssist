@@ -19,6 +19,7 @@ import '../data/profile_providers.dart';
 import '../domain/profile_controller.dart';
 import '../domain/user_profile.dart';
 import 'edit_section_screen.dart';
+import 'widgets/home_skeleton.dart';
 import 'widgets/profile_widgets.dart';
 import 'widgets/tab_header.dart';
 
@@ -41,18 +42,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.initState();
     final controller = ref.read(profileControllerProvider);
     final workout = ref.read(workoutControllerProvider);
-    final nutrition = ref.read(nutritionControllerProvider);
-    Future<void> reload() async {
-      await Future.wait([
-        controller.refresh(),
-        workout.refresh(),
-        nutrition.refresh(),
-      ]);
-    }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) => reload());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
     // Back in the app (maybe a new day): load again.
-    _lifecycle = AppLifecycleListener(onResume: reload);
+    _lifecycle = AppLifecycleListener(onResume: _reload);
     // A profile save (e.g. new fitness level or days per week) changes the
     // workout plan too.
     _lastProfile = controller.profile;
@@ -65,6 +57,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     };
     _profileController = controller..addListener(_profileListener);
   }
+
+  /// Everything on Home: profile, workouts and food.
+  Future<void> _reload() => Future.wait([
+    ref.read(profileControllerProvider).refresh(),
+    ref.read(workoutControllerProvider).refresh(),
+    ref.read(nutritionControllerProvider).refresh(),
+  ]);
 
   Object? _lastProfile;
   late final VoidCallback _profileListener;
@@ -92,11 +91,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           cardOutlines: true,
           body: SafeArea(
             child: RefreshIndicator(
-              onRefresh: () => Future.wait([
-                controller.refresh(),
-                workout.refresh(),
-                nutrition.refresh(),
-              ]),
+              onRefresh: _reload,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -105,12 +100,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   children: [
                     _Header(controller: controller),
                     const SizedBox(height: 20),
-                    if (!pin.hasPin) ...[
+                    if (!pin.hasPin &&
+                        (p != null || controller.error != null)) ...[
                       const _PinReminder(),
                       const SizedBox(height: 14),
                     ],
                     if (p == null)
-                      _LoadState(controller: controller)
+                      _LoadState(controller: controller, tryAgain: _reload)
                     else if (!p.onboardingCompleted) ...[
                       const _FinishProfileCard(),
                     ] else ...[
@@ -151,25 +147,30 @@ class _Header extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                name.isEmpty ? 'Hey there!' : 'Hey, $name!',
-                key: const Key('home-greeting'),
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
+          child: p == null && controller.error == null
+              ? const GreetingSkeleton()
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name.isEmpty ? 'Hey there!' : 'Hey, $name!',
+                      key: const Key('home-greeting'),
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Welcome Back',
+                      style: TextStyle(
+                        color: AppColors.glowTextMuted,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 2),
-              const Text(
-                'Welcome Back',
-                style: TextStyle(color: AppColors.glowTextMuted, fontSize: 14),
-              ),
-            ],
-          ),
         ),
         const ProfileButton(),
       ],
@@ -178,17 +179,15 @@ class _Header extends StatelessWidget {
 }
 
 class _LoadState extends StatelessWidget {
-  const _LoadState({required this.controller});
+  const _LoadState({required this.controller, required this.tryAgain});
   final ProfileController controller;
+  final VoidCallback tryAgain;
 
   @override
   Widget build(BuildContext context) {
     final error = controller.error;
     if (error == null) {
-      return const Padding(
-        padding: EdgeInsets.all(40),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const HomeSkeleton();
     }
     return InfoCard(
       child: Column(
@@ -200,7 +199,7 @@ class _LoadState extends StatelessWidget {
             style: const TextStyle(color: AppColors.error),
           ),
           const SizedBox(height: 12),
-          SecondaryButton(label: 'Try Again', onPressed: controller.refresh),
+          SecondaryButton(label: 'Try Again', onPressed: tryAgain),
         ],
       ),
     );

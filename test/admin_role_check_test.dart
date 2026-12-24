@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +20,7 @@ void main() {
     required int status,
     bool? admin,
     bool mustChange = false,
+    Completer<void>? wait,
   }) {
     final exp = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600;
     final server = MockClient((request) async {
@@ -48,6 +50,7 @@ void main() {
       if (request.url.path.endsWith('/user_roles')) {
         // Admins can read every role: only their own row counts.
         expect(request.url.queryParameters['user_id'], 'eq.u1');
+        await wait?.future;
         return status == 200
             ? json([
                 {
@@ -80,7 +83,11 @@ void main() {
       ),
     );
     addTearDown(client.dispose);
-    return SupabaseAuthRepository(client, side: side);
+    return SupabaseAuthRepository(
+      client,
+      side: side,
+      startLimit: const Duration(milliseconds: 100),
+    );
   }
 
   Matcher fails(String message) =>
@@ -161,9 +168,10 @@ void main() {
   Future<(SupabaseAuthRepository, SupabaseClient)> saved(
     AppSide side,
     int status,
-    bool? admin,
-  ) async {
-    final r = repo(side, status: status, admin: admin);
+    bool? admin, [
+    Completer<void>? wait,
+  ]) async {
+    final r = repo(side, status: status, admin: admin, wait: wait);
     final client = r.clientForTest;
     await client.auth.signInWithPassword(email: 'a@test.local', password: 'x');
     return (r, client);
@@ -192,5 +200,27 @@ void main() {
     final (r, _) = await saved(AppSide.phone, 400, null);
     await r.checkSavedSignIn();
     expect(r.isSignedIn, isTrue);
+  });
+
+  test(
+    'Phone: a slow check does not hold the app; the user stays in',
+    () async {
+      final wait = Completer<void>();
+      final (r, _) = await saved(AppSide.phone, 200, false, wait);
+      expect(await r.checkSavedSignIn(), isFalse); // gave up waiting
+      expect(r.isSignedIn, isTrue);
+      wait.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(r.isSignedIn, isTrue);
+    },
+  );
+
+  test('Phone: a slow check still signs an admin out afterwards', () async {
+    final wait = Completer<void>();
+    final (r, _) = await saved(AppSide.phone, 200, true, wait);
+    expect(await r.checkSavedSignIn(), isFalse);
+    wait.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(r.isSignedIn, isFalse);
   });
 }

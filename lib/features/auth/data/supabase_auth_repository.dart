@@ -19,6 +19,7 @@ class SupabaseAuthRepository extends AuthRepository {
   SupabaseAuthRepository(
     this._client, {
     this.side = kIsWeb ? AppSide.webAdmin : AppSide.phone,
+    this.startLimit = const Duration(seconds: 5),
   }) {
     _sub = _client.auth.onAuthStateChange.listen((_) {
       if (!_quiet) notifyListeners();
@@ -54,6 +55,9 @@ class SupabaseAuthRepository extends AuthRepository {
   /// The phone refuses admins; the Web Admin refuses everyone else
   /// (SPEC section 2).
   final AppSide side;
+
+  /// Phone: how long the app start may wait for the account check.
+  final Duration startLimit;
 
   /// Web Admin: the account the server said is an admin. Any other sign-in
   /// (e.g. one made in another browser tab) counts as signed out here.
@@ -92,18 +96,19 @@ class SupabaseAuthRepository extends AuthRepository {
   /// When the app opens with a saved sign-in: sign out an account that does
   /// not belong in this app. Returns false when the check could not finish.
   /// Phone: without internet the saved sign-in is kept (the next sign-in
-  /// checks again). Web Admin: nobody gets in until the check is done.
+  /// checks again), and after [startLimit] the app opens while the check goes
+  /// on (Allen, 2026-12-24; before, a black screen without end). Web Admin: nobody gets in until the check is done.
   Future<bool> checkSavedSignIn() async {
     final userId = _auth.currentSession?.user.id;
     if (userId == null) return true;
+    if (side == AppSide.phone) {
+      return _checkPhone(userId).timeout(startLimit, onTimeout: () => false);
+    }
     try {
-      final check = _role();
-      final (:admin, :mustChange) = side == AppSide.phone
-          ? await check
-          : await check.timeout(const Duration(seconds: 20));
-      if (side == AppSide.phone) {
-        if (admin) await _auth.signOut();
-      } else if (admin) {
+      final (:admin, :mustChange) = await _role().timeout(
+        const Duration(seconds: 20),
+      );
+      if (admin) {
         _checkedAdminId = userId;
         _resetting = _firstPassword = mustChange;
         notifyListeners();
@@ -113,6 +118,18 @@ class SupabaseAuthRepository extends AuthRepository {
       return true;
     } catch (_) {
       // Supabase may have dropped a sign-in that is no longer valid.
+      return _auth.currentSession == null;
+    }
+  }
+
+  /// Never throws: it may still be running after the app has opened.
+  Future<bool> _checkPhone(String userId) async {
+    try {
+      final (:admin, mustChange: _) = await _role();
+      // Not when someone else signed in while this was waiting.
+      if (admin && _auth.currentUser?.id == userId) await _auth.signOut();
+      return true;
+    } catch (_) {
       return _auth.currentSession == null;
     }
   }

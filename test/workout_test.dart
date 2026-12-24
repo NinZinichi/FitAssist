@@ -793,8 +793,17 @@ void main() {
       expect(textOf(tester, const Key('overview-workouts')), '0');
       expect(textOf(tester, const Key('overview-kcal')), '0');
       expect(textOf(tester, const Key('overview-minutes')), '0');
+      for (final label in ['Workouts', 'Calories Burned', 'Mins']) {
+        expect(find.text(label), findsOneWidget);
+      }
       // No made-up minutes or calories before the workout.
-      expect(find.textContaining('Calories Burned'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('today-plan-card')),
+          matching: find.textContaining('Calories Burned'),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets(

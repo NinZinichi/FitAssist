@@ -128,6 +128,8 @@ abstract final class AuthMessages {
   static const notConfirmedOnWeb =
       "This account's email isn't confirmed yet. Confirm it first.";
   static const noInternet = 'No internet connection. Check it and try again.';
+  static const slowInternet =
+      'Your connection is too slow right now. Check it and try again.';
   static const somethingWrong = 'Something went wrong. Please try again.';
   static const emailTaken =
       'An account with this email already exists. Log in instead.';

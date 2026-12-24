@@ -23,6 +23,7 @@ import 'features/onboarding/domain/sign_up_flow.dart';
 import 'features/profile/data/profile_providers.dart';
 import 'features/profile/data/supabase_profile_repository.dart';
 import 'features/profile/domain/profile_controller.dart';
+import 'features/profile/presentation/widgets/home_skeleton.dart';
 import 'features/workout/data/supabase_workout_repository.dart';
 import 'features/workout/data/workout_device.dart';
 import 'features/workout/data/workout_providers.dart';
@@ -45,6 +46,9 @@ Future<void> main() async {
   }
 
   final auth = SupabaseAuthRepository(Supabase.instance.client);
+  // Someone is signed in: gray shapes instead of a black screen while the
+  // account is checked (5 seconds at most; Allen, 2026-12-24).
+  if (auth.isSignedIn) runApp(const StartingApp());
   await auth.checkSavedSignIn();
 
   final pin = PinLock(
@@ -141,6 +145,18 @@ class _FitAssistAppState extends State<FitAssistApp> {
       routerConfig: widget.router,
     );
   }
+}
+
+/// Shown until the real app is ready (see main).
+class StartingApp extends StatelessWidget {
+  const StartingApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.dark(),
+    home: const StartSkeleton(),
+  );
 }
 
 /// Shown when the app was started without env/dev.json,
