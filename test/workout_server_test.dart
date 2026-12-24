@@ -96,6 +96,7 @@ void main() {
           'picture_credit': by,
           'picture_hidden': hidden ?? false,
           'gif_path': 'gif/1.gif',
+          'image_path': 'images/1.jpg',
           'instruction_steps': ['Stand.', 'Bend.'],
           'target_muscle': 'glutes',
           'secondary_muscles': ['hamstrings'],
@@ -114,6 +115,10 @@ void main() {
     );
     expect((x[3]!.picture, x[3]!.credit), ('own/3.png', null));
     expect((x[4]!.picture, x[4]!.credit), (null, null));
+    expect(
+      [for (final i in x.values) i.thumbnail],
+      ['images/1.jpg', 'own/2.png', 'own/3.png', null, 'images/1.jpg'],
+    );
     expect(
       [for (final i in x.values) i.hasHowTo],
       [

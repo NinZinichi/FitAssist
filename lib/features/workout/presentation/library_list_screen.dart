@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/back_pill.dart';
 import '../../../core/widgets/glow_scaffold.dart';
+import '../../../core/widgets/popup.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../data/library_providers.dart';
 import '../data/workout_providers.dart';
@@ -14,6 +13,7 @@ import '../domain/exercise_info.dart';
 import '../domain/exercise_library.dart';
 import 'library_screen.dart';
 import 'widgets/exercise_how_to.dart';
+import 'widgets/exercise_thumbnail.dart';
 
 /// One group's exercises, A to Z, with search and an equipment filter.
 class LibraryListScreen extends ConsumerStatefulWidget {
@@ -36,13 +36,8 @@ class _LibraryListScreenState extends ConsumerState<LibraryListScreen> {
 
   Future<void> _pickEquipment(ExerciseLibrary library) async {
     // '' = all.
-    final picked = await showModalBottomSheet<String>(
+    final picked = await Popup.sheet<String>(
       context: context,
-      backgroundColor: AppColors.background,
-      shape: const RoundedRectangleBorder(
-        side: BorderSide(color: AppColors.border),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (context) => SafeArea(
         child: ListView(
           key: const Key('equipment-list'),
@@ -255,7 +250,7 @@ class _Row extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(
           children: [
-            _Thumbnail(e.thumbnail),
+            ExerciseThumbnail(e.thumbnail),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -280,69 +275,6 @@ class _Row extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// A row's small still picture; an icon when there is none (yet).
-class _Thumbnail extends ConsumerStatefulWidget {
-  const _Thumbnail(this.path);
-  final String? path;
-
-  @override
-  ConsumerState<_Thumbnail> createState() => _ThumbnailState();
-}
-
-class _ThumbnailState extends ConsumerState<_Thumbnail> {
-  Uint8List? _bytes;
-
-  @override
-  void initState() {
-    super.initState();
-    final path = widget.path;
-    if (path == null) return;
-    _bytes = ref.read(libraryPicturesProvider).known(path);
-    if (_bytes == null) _load(path);
-  }
-
-  Future<void> _load(String path) async {
-    // Rows that only fly past while scrolling are not loaded.
-    await Future<void>.delayed(const Duration(milliseconds: 150));
-    if (!mounted) return;
-    try {
-      final b = await ref.read(libraryPicturesProvider).get(path);
-      if (mounted) setState(() => _bytes = b);
-    } on AuthFailure {
-      // Keeps the icon; the row still opens.
-    }
-  }
-
-  static const _icon = Icon(
-    Icons.fitness_center,
-    color: AppColors.glowTextFaint,
-    size: 22,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final bytes = _bytes;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        width: 56,
-        height: 56,
-        color: AppColors.buttonFill,
-        child: bytes == null
-            ? _icon
-            : Image.memory(
-                bytes,
-                excludeFromSemantics: true,
-                fit: BoxFit.contain,
-                gaplessPlayback: true,
-                cacheWidth: 180,
-                errorBuilder: (_, _, _) => _icon,
-              ),
       ),
     );
   }

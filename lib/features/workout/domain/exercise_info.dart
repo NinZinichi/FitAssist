@@ -6,6 +6,7 @@ const pictureCredit = '© Gym visual — https://gymvisual.com/';
 class ExerciseInfo {
   const ExerciseInfo({
     this.picture,
+    this.thumbnail,
     this.credit,
     this.steps = const [],
     this.mainMuscle,
@@ -14,6 +15,9 @@ class ExerciseInfo {
 
   /// Its place in the private online picture folder; null = no picture.
   final String? picture;
+
+  /// Still picture for the routine list, by the same rule.
+  final String? thumbnail;
 
   /// The line under the picture; null = nothing to say.
   final String? credit;
@@ -38,6 +42,9 @@ class ExerciseInfo {
         : r['gif_path'] as String?;
     return ExerciseInfo(
       picture: own ?? original,
+      thumbnail:
+          own ??
+          (r['picture_hidden'] == true ? null : r['image_path'] as String?),
       credit: own != null
           ? (by == null ? null : 'Picture by $by')
           : (original == null ? null : pictureCredit),
@@ -50,6 +57,7 @@ class ExerciseInfo {
   /// Kept with the workout in progress, so the steps work without internet.
   Map<String, Object?> toJson() => {
     'picture': picture,
+    'thumbnail': thumbnail,
     'credit': credit,
     'steps': steps,
     'main_muscle': mainMuscle,
@@ -58,6 +66,7 @@ class ExerciseInfo {
 
   factory ExerciseInfo.fromJson(Map<String, Object?> j) => ExerciseInfo(
     picture: j['picture'] as String?,
+    thumbnail: j['thumbnail'] as String?,
     credit: j['credit'] as String?,
     steps: _list(j['steps']),
     mainMuscle: j['main_muscle'] as String?,

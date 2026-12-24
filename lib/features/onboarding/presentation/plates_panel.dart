@@ -141,6 +141,8 @@ class _PlatesPanelState extends State<PlatesPanel> {
                 child: OutlinedButton(
                   key: const Key('plate-add'),
                   style: OutlinedButton.styleFrom(
+                    backgroundColor: AppColors.pillFill,
+                    side: AppColors.pillLine,
                     minimumSize: const Size(72, 46),
                   ),
                   onPressed: _addCustom,
@@ -234,8 +236,8 @@ class _SmallRound extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.buttonFill,
-      shape: const CircleBorder(),
+      color: AppColors.pillFill,
+      shape: const CircleBorder(side: AppColors.pillLine),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,

@@ -10,6 +10,7 @@ import '../../../core/utils/ph_date.dart';
 import '../../../core/widgets/back_pill.dart';
 import '../../../core/widgets/glow_scaffold.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/popup.dart';
 import '../../auth/data/auth_providers.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../onboarding/domain/onboarding_options.dart';
@@ -63,12 +64,8 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
 
   Future<void> _photoMenu() async {
     final hasPhoto = _controller.profile?.photoPath != null;
-    final choice = await showModalBottomSheet<String>(
+    final choice = await Popup.sheet<String>(
       context: context,
-      backgroundColor: AppColors.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (context) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),

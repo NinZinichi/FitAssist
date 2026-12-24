@@ -13,6 +13,7 @@ class SlidingPill extends StatelessWidget {
     required this.count,
     this.width,
     this.height,
+    this.shadows,
   });
 
   final int index;
@@ -21,6 +22,9 @@ class SlidingPill extends StatelessWidget {
   /// Null: as wide / as tall as the item's place.
   final double? width;
   final double? height;
+
+  /// A glow around the pill, for the raised tab of the bottom bar.
+  final List<BoxShadow>? shadows;
 
   static const curve = Curves.easeInOutCubic;
 
@@ -42,10 +46,11 @@ class SlidingPill extends StatelessWidget {
         child: SizedBox(
           width: width ?? double.infinity,
           height: height ?? double.infinity,
-          child: const DecoratedBox(
+          child: DecoratedBox(
             decoration: ShapeDecoration(
               color: AppColors.text,
-              shape: StadiumBorder(),
+              shape: const StadiumBorder(),
+              shadows: shadows,
             ),
           ),
         ),

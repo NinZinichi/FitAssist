@@ -112,7 +112,7 @@ void main() {
       expect(find.text('Ask FitAssist AI Coach...'), findsOneWidget);
     });
 
-    testWidgets('Send: your bubble, Typing…, then the coach\'s answer', (
+    testWidgets('Send: your bubble, typing dots, then the coach\'s answer', (
       tester,
     ) async {
       final repo = await openCoach(tester);
@@ -251,7 +251,9 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const Key('coach-send')));
       await tester.pump();
-      await tapKey(tester, const Key('tab-home'));
+      // The typing dots never settle, but they pause on another tab.
+      await tester.tap(find.byKey(const Key('tab-home')));
+      await tester.pumpAndSettle();
       repo.release();
       await tester.pumpAndSettle();
       await tapKey(tester, const Key('tab-coach'));

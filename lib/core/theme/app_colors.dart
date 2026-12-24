@@ -58,6 +58,9 @@ abstract final class AppColors {
   /// the one exception to "no outlines on chips".
   static const allergen = Color(0xFFFACC15);
 
+  /// Calorie bar on Meals and ring on Home (Allen, 2026-12-24).
+  static const calories = Color(0xFF8705CD);
+
   /// Macro progress bars on the Meals tab (Allen, 2026-12-20).
   static const protein = Color(0xFFEF4444); // red
   static const carbs = Color(0xFF22C55E); // green
@@ -86,6 +89,10 @@ abstract final class AppColors {
     colors: [accent, Color(0xFF7BB4D8), Color(0xFF9B8AE0)],
     stops: [0, 0.52, 1],
   );
+
+  /// The moving light on Today's plan (Allen, 2026-12-24).
+  static const planGlare = Color(0x33FFFFFF);
+  static const planEdge = Color(0xFF5B8CFF);
 
   /// Cards, panels, unselected choices, secondary buttons, the Back pill
   /// and PIN keys: solid dark violet-gray #1C1A26 (Allen, 2026-12-19; was the
@@ -119,6 +126,16 @@ abstract final class AppColors {
     end: Alignment.bottomCenter,
     colors: [Color(0x24FFFFFF), Color(0x1AFFFFFF)],
   );
+
+  /// Menus, slide-up panels and questions on top of a phone screen (Popup).
+  /// Solid, so the page behind does not show through (Allen, 2026-12-24).
+  static const popup = Color(0xFF23233F);
+  static const popupOutline = BorderSide(color: Color(0x2EFFFFFF));
+
+  /// Info pills and small buttons on the phone's cards: lighter than the card,
+  /// with a thin line around them (Allen, 2026-12-24; before, almost black).
+  static const pillFill = Color(0x2EFFFFFF);
+  static const pillLine = BorderSide(color: Color(0x2EFFFFFF));
 
   /// The thin line around cards on the main tabs (CardOutline).
   static const cardOutlineGradient = LinearGradient(

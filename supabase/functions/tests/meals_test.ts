@@ -31,6 +31,17 @@ check("A normal line that starts with Meal: stays", splitMeals("Meal: eat slowly
 check("Our own chat line is taken out", splitMeals("Ok!\n(meal cards shown: x)").text === "Ok!");
 check("At most 5 are read", splitMeals(Array(7).fill("MEAL: a | 1 x 1").join("\n")).offered.length === 5);
 
+// Seen on 2026-12-24: "MEIL:" stayed in the answer and its meal had no card.
+for (const line of ["MEIL: Rice with fish | 1 x 1; 2 x 1", "**MEALS 1:** Rice | 1 x 1; 2 x 1", "- Rice with fish | 1 x 1; 2 x 1"]) {
+  const r = splitMeals(`${line}\n\nHere are a few options.`);
+  check(`Misspelled, still a meal: ${line}`, r.text === "Here are a few options." && r.offered.length === 1 && r.offered[0].picks?.length === 2, r);
+}
+const broken = splitMeals("MEIL: Rice | kanin x 1\nOk!");
+check("Misspelled and unreadable: hidden, no meal", broken.text === "Ok!" && broken.offered[0].picks === null, broken);
+for (const line of ["Protein | Carbs | Fat", "Do 3 x 10 squats", "Note: rest | sleep well", "Mon | Legs, 3 x 10 squats"]) {
+  check(`Normal text stays: ${line}`, splitMeals(line).text === line && splitMeals(line).offered.length === 0, splitMeals(line));
+}
+
 // ---- numbers, worked out by hand: rice 160 g = 206.4 kcal, bangus 90 g = 171 kcal ----
 const m = one("Bangus | 1 x 1; 2 x 1").meals[0];
 check("Totals follow formula 6", Math.abs(m.kcal - 377.4) < 1e-9 && Math.abs(m.protein_g - 25.7) < 1e-9 && Math.abs(m.carbs_g - 48) < 1e-9 && Math.abs(m.fat_g - 9.32) < 1e-9, m);

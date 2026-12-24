@@ -1124,6 +1124,7 @@ void main() {
 
     const squatInfo = ExerciseInfo(
       picture: 'gif/squat.gif',
+      thumbnail: 'images/squat.jpg',
       credit: pictureCredit,
       steps: ['Stand up straight.', 'Bend your knees.'],
       mainMuscle: 'glutes',
@@ -1142,9 +1143,19 @@ void main() {
         workoutClock: clock,
       );
       await tapKey(tester, const Key('start-workout'));
-      // The routine list: a ? only where there is something to show.
-      expect(find.byKey(const Key('how-to-101')), findsOneWidget);
-      expect(find.byIcon(Icons.help), findsOneWidget);
+      // The routine list: a still picture, no ?; a tap opens the card.
+      expect(find.byIcon(Icons.help), findsNothing);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(repo.asked, ['images/squat.jpg']);
+      await tapKey(tester, const Key('open-how-to-102')); // nothing to show
+      expect(find.byKey(const Key('how-to-card')), findsNothing);
+      await tapNow(tester, const Key('open-how-to-101'));
+      await tester.pumpAndSettle();
+      expect(textOf(tester, const Key('how-to-name')), 'TEST Squat');
+      expect(find.text('Bend your knees.'), findsOneWidget);
+      await tapNow(tester, const Key('how-to-close'));
+      await tester.pumpAndSettle();
+      repo.asked.clear(); // from here: what the workout itself loads
       await tapKey(tester, const Key('preview-start'));
 
       expect(find.byKey(const Key('exercise-picture')), findsOneWidget);

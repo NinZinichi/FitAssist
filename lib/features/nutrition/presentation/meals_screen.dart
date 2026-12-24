@@ -124,12 +124,13 @@ class CaloriesConsumedCard extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(5),
                 child: LinearProgressIndicator(
+                  key: const Key('consumed-kcal-bar'),
                   value: kcalTarget == null || kcalTarget <= 0
                       ? 0
                       : (eaten.kcal.roundToDouble() / kcalTarget).clamp(0, 1),
                   minHeight: 8,
                   backgroundColor: AppColors.glowTrack,
-                  color: AppColors.text,
+                  color: AppColors.calories,
                 ),
               ),
               if (t == null) ...[
@@ -305,11 +306,11 @@ class _FoodLogCard extends StatelessWidget {
                   ),
               ],
               // Inside the card, at the bottom (Allen, 2026-12-20). Same
-              // dark fill as the + button so it shows on the card.
+              // fill as the + button so it shows on the card.
               const SizedBox(height: 12),
               Material(
-                color: AppColors.buttonFill,
-                shape: const StadiumBorder(),
+                color: AppColors.pillFill,
+                shape: const StadiumBorder(side: AppColors.pillLine),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   key: const Key('open-view-log'),

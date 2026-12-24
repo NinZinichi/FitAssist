@@ -63,6 +63,28 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(radius),
         ),
       ),
+      // Date and time windows: the same look as every pop-up (Popup).
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: AppColors.popup,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          side: AppColors.popupOutline,
+          borderRadius: BorderRadius.circular(24),
+        ),
+      ),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: AppColors.popup,
+        dialBackgroundColor: AppColors.glassCard,
+        hourMinuteColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.accent
+              : AppColors.glassCard,
+        ),
+        shape: RoundedRectangleBorder(
+          side: AppColors.popupOutline,
+          borderRadius: BorderRadius.circular(24),
+        ),
+      ),
       dividerTheme: const DividerThemeData(color: AppColors.divider),
       // Plain filled buttons (when the fade is not used): steel blue.
       filledButtonTheme: FilledButtonThemeData(

@@ -160,7 +160,8 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
           .from('exercises')
           .select(
             'id, own_picture_path, picture_credit, picture_hidden, '
-            'gif_path, instruction_steps, target_muscle, secondary_muscles',
+            'image_path, gif_path, instruction_steps, target_muscle, '
+            'secondary_muscles',
           )
           .inFilter('id', exerciseIds);
       return {

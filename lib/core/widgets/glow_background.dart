@@ -66,6 +66,17 @@ class GlowBackground extends StatelessWidget {
   );
 }
 
+/// Only the lighter glow colors, without the background: for menus and panels.
+class GlowColors extends StatelessWidget {
+  const GlowColors({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      _GlowScope(cardOutlines: false, child: child);
+}
+
 class _GlowScope extends InheritedWidget {
   const _GlowScope({required this.cardOutlines, required super.child});
 

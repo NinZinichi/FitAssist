@@ -264,9 +264,16 @@ class _MonthGrid extends StatelessWidget {
       onTap: log == null ? null : () => onTap(log!),
       child: Container(
         decoration: BoxDecoration(
-          color: isToday ? AppColors.buttonFill : null,
+          color: isToday ? AppColors.pillFill : null,
           borderRadius: BorderRadius.circular(12),
         ),
+        // In front, so today's box is not bigger than the other days.
+        foregroundDecoration: isToday
+            ? BoxDecoration(
+                border: const Border.fromBorderSide(AppColors.pillLine),
+                borderRadius: BorderRadius.circular(12),
+              )
+            : null,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

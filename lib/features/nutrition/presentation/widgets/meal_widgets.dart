@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/glow_background.dart';
 import '../../../../core/widgets/sliding_pill.dart';
+import '../../../../core/widgets/popup.dart';
 import '../../../onboarding/domain/onboarding_options.dart';
 import '../../../onboarding/presentation/widgets/choice_widgets.dart';
 import '../../../profile/presentation/widgets/profile_widgets.dart';
@@ -58,7 +59,7 @@ class CaloriesRing extends StatelessWidget {
             strokeWidth: stroke,
             strokeCap: StrokeCap.round,
             backgroundColor: GlowBackground.trackOf(context),
-            color: AppColors.text,
+            color: AppColors.calories,
           ),
           Center(
             child: Padding(
@@ -123,7 +124,7 @@ class PeriodToggle extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       decoration: const ShapeDecoration(
         color: AppColors.buttonFill,
-        shape: StadiumBorder(),
+        shape: StadiumBorder(side: AppColors.pillLine),
       ),
       child: Stack(
         children: [
@@ -653,8 +654,8 @@ class AddRoundButton extends StatelessWidget {
       button: true,
       label: label,
       child: Material(
-        color: AppColors.buttonFill,
-        shape: const CircleBorder(),
+        color: AppColors.pillFill,
+        shape: const CircleBorder(side: AppColors.pillLine),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onPressed,
@@ -802,9 +803,8 @@ class MealFilterPill extends StatelessWidget {
     return PopupMenuButton<String>(
       key: const Key('meal-filter'),
       tooltip: 'Filter meals',
-      // Black menu so the dark choice pills show as pills.
-      color: AppColors.background,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      color: Popup.color,
+      shape: Popup.shape(16),
       position: PopupMenuPosition.under,
       onSelected: (code) => onChanged(Meal.fromCode(code)),
       itemBuilder: (context) => [
@@ -815,9 +815,11 @@ class MealFilterPill extends StatelessWidget {
           PopupMenuItem<String>(
             key: Key('meal-filter-${code.isEmpty ? 'all' : code}'),
             value: code,
-            child: _MenuPill(
-              label: label,
-              selected: (value?.code ?? '') == code,
+            child: GlowColors(
+              child: _MenuPill(
+                label: label,
+                selected: (value?.code ?? '') == code,
+              ),
             ),
           ),
       ],

@@ -210,6 +210,8 @@ class _FitnessStepState extends State<FitnessStep> {
                         child: OutlinedButton(
                           key: const Key('dumbbell-add'),
                           style: OutlinedButton.styleFrom(
+                            backgroundColor: AppColors.pillFill,
+                            side: AppColors.pillLine,
                             minimumSize: const Size(72, 46),
                           ),
                           onPressed: _addCustom,

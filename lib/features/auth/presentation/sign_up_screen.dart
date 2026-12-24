@@ -9,6 +9,7 @@ import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/step_progress.dart';
+import '../../../core/widgets/popup.dart';
 import '../../onboarding/domain/sign_up_draft.dart';
 import '../../onboarding/domain/sign_up_flow.dart';
 import '../data/auth_providers.dart';
@@ -140,6 +141,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
+          backgroundColor: Popup.color,
+          shape: Popup.shape(24),
           title: const Text('Leave sign up?'),
           content: const Text('What you typed will be removed.'),
           actions: [

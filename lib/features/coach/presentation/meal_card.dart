@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/card_outline.dart';
 import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/popup.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../nutrition/data/nutrition_providers.dart';
 import '../../nutrition/data/supabase_nutrition_repository.dart';
@@ -38,13 +39,9 @@ class CoachMealCard extends ConsumerWidget {
   final CoachController coach;
 
   Future<void> _log(BuildContext context) async {
-    final logged = await showModalBottomSheet<bool>(
+    final logged = await Popup.sheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (_) => LogMealSheet(meal: meal),
     );
     if (logged == true) coach.markLogged(meal);
@@ -132,8 +129,8 @@ class CoachMealCard extends ConsumerWidget {
                 )
               else
                 Material(
-                  color: AppColors.buttonFill,
-                  shape: const StadiumBorder(),
+                  color: AppColors.pillFill,
+                  shape: const StadiumBorder(side: AppColors.pillLine),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     key: const Key('coach-log-meal'),

@@ -157,7 +157,10 @@ class _DayCard extends StatelessWidget {
                   height: 54,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: upNext ? AppColors.text : AppColors.background,
+                    color: upNext ? AppColors.text : AppColors.pillFill,
+                    border: upNext
+                        ? null
+                        : const Border.fromBorderSide(AppColors.pillLine),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Text(
@@ -288,8 +291,8 @@ class _CardButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: filled ? AppColors.text : AppColors.background,
-    shape: const StadiumBorder(),
+    color: filled ? AppColors.text : AppColors.pillFill,
+    shape: StadiumBorder(side: filled ? BorderSide.none : AppColors.pillLine),
     child: InkWell(
       customBorder: const StadiumBorder(),
       onTap: onTap,

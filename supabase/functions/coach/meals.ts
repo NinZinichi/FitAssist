@@ -115,7 +115,9 @@ export function splitMeals(answer: string): { text: string; offered: Offered[] }
     const m = line.match(/^[\s*#>`-]*MEAL(?:\s*\d+)?\s*[*]*\s*:[\s*]*(.*)$/i);
     // "Meal: ..." in normal text is not a meal line: that one is in capitals or has a "|".
     if (!m || (!m[1].includes("|") && !/\bMEAL\b/.test(line))) {
-      kept.push(line);
+      const slip = misspelled(line);
+      if (slip) offered.push(slip);
+      else kept.push(line);
       continue;
     }
     const cut = m[1].lastIndexOf("|");
@@ -123,6 +125,19 @@ export function splitMeals(answer: string): { text: string; offered: Offered[] }
     offered.push({ name, picks: cut < 0 ? null : readPicks(m[1].slice(cut + 1)) });
   }
   return { text: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim(), offered: offered.slice(0, MAX_OFFERED) };
+}
+
+/**
+ * A meal line whose first word went wrong: Gemini once wrote "MEIL: Rice with shrimp | 19 x 1.5; 1096 x 1", and the
+ * user saw it (2026-12-24). Known by its form: "| id x count" at the end, or a word like MEAL in capitals and a "|".
+ */
+function misspelled(line: string): Offered | null {
+  const cut = line.lastIndexOf("|");
+  if (cut < 0) return null;
+  const picks = readPicks(line.slice(cut + 1));
+  if (!picks && !/^[\s*#>`-]*M[A-Z]{2,5}(?:\s*\d+)?\s*[*]*\s*:/.test(line)) return null;
+  const name = line.slice(0, cut).replace(/^[^:]{0,15}:/, "").replace(/[*#"“”<>`|]/g, "").trim().slice(0, 60);
+  return { name, picks };
 }
 
 function readPicks(text: string): { id: number; count: number }[] | null {

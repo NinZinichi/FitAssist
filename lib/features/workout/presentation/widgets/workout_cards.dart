@@ -8,12 +8,14 @@ import '../../../../core/widgets/card_outline.dart';
 import '../../../../core/utils/dumbbell_plates.dart';
 import '../../../../core/widgets/glow_background.dart';
 import '../../../../core/widgets/gradient_button.dart';
+import '../../../../core/widgets/popup.dart';
 import '../../../onboarding/domain/body_math.dart';
 import '../../../onboarding/domain/onboarding_options.dart';
 import '../../../profile/presentation/widgets/profile_widgets.dart';
 import '../../domain/workout_controller.dart';
 import '../../domain/workout_models.dart';
 import '../../domain/workout_rules.dart';
+import 'plan_shine.dart';
 
 final _whole = NumberFormat('#,##0');
 
@@ -84,7 +86,8 @@ class InfoChip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
     decoration: BoxDecoration(
-      color: AppColors.buttonFill,
+      color: AppColors.pillFill,
+      border: const Border.fromBorderSide(AppColors.pillLine),
       borderRadius: BorderRadius.circular(20),
     ),
     child: Row(
@@ -217,11 +220,16 @@ class TodayPlanCard extends StatelessWidget {
           gradient: AppColors.featureCardGradient,
           borderRadius: BorderRadius.circular(22),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
+        child: PlanShine(
+          // Only when there is a workout to start.
+          active: plan.state == PlanState.ready,
+          radius: 22,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
           ),
         ),
       ),
@@ -329,13 +337,9 @@ Future<void> showWorkoutDetails(
   WorkoutController controller,
   WorkoutLog log,
 ) {
-  return showModalBottomSheet<void>(
+  return Popup.sheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.background,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
     builder: (_) => _WorkoutDetails(controller: controller, log: log),
   );
 }

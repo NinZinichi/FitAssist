@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/popup.dart';
 
 /// A yes/no question. Returns true when [confirmLabel] is tapped.
 Future<bool> confirmDialog(
@@ -13,7 +14,8 @@ Future<bool> confirmDialog(
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      backgroundColor: AppColors.midnight,
+      backgroundColor: Popup.color,
+      shape: Popup.shape(24),
       title: Text(title),
       content: Text(
         message,

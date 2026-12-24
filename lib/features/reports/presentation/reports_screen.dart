@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/glow_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/popup.dart';
 import '../../nutrition/data/nutrition_providers.dart';
 import '../../nutrition/domain/nutrition_controller.dart';
 import '../../nutrition/domain/nutrition_models.dart';
@@ -122,12 +123,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       !NutritionRules.isLatest(_period, _anchor, _nutrition.today);
 
   Future<void> _export() async {
-    final days = await showModalBottomSheet<int>(
+    final days = await Popup.sheet<int>(
       context: context,
-      backgroundColor: AppColors.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (context) => const _PdfDaysSheet(),
     );
     if (days == null || !mounted) return;
@@ -598,8 +595,8 @@ class WorkoutBreakdownCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Material(
-                color: AppColors.buttonFill,
-                shape: const StadiumBorder(),
+                color: AppColors.pillFill,
+                shape: const StadiumBorder(side: AppColors.pillLine),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   key: const Key('report-view-all-workouts'),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/popup.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../data/onboarding_providers.dart';
 import '../domain/onboarding_options.dart';
@@ -96,14 +97,9 @@ class _ConditionsStepState extends State<ConditionsStep> {
 
   Future<void> _pickFoods(OtherAllergy o) async {
     FocusScope.of(context).unfocus();
-    final picked = await showModalBottomSheet<List<FoodChoice>>(
+    final picked = await Popup.sheet<List<FoodChoice>>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        side: BorderSide(color: AppColors.border),
-      ),
       builder: (_) => FoodSearchSheet(allergy: o.name, initial: o.foods),
     );
     if (picked == null) return;
@@ -212,6 +208,8 @@ class _ConditionsStepState extends State<ConditionsStep> {
                 child: OutlinedButton(
                   key: const Key('other-allergy-add'),
                   style: OutlinedButton.styleFrom(
+                    backgroundColor: AppColors.pillFill,
+                    side: AppColors.pillLine,
                     minimumSize: const Size(72, 46),
                   ),
                   onPressed: _addOther,

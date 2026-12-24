@@ -8,10 +8,14 @@ import '../../../core/widgets/back_pill.dart';
 import '../../../core/widgets/glow_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../auth/domain/auth_repository.dart';
+import '../data/library_providers.dart';
 import '../data/workout_providers.dart';
+import '../domain/exercise_info.dart';
+import '../domain/workout_controller.dart';
 import '../domain/workout_models.dart';
 import '../domain/workout_rules.dart';
 import 'widgets/exercise_how_to.dart';
+import 'widgets/exercise_thumbnail.dart';
 import 'widgets/workout_cards.dart';
 
 /// One routine's exercises (sets × target). The routine up next can be
@@ -73,6 +77,7 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
   @override
   Widget build(BuildContext context) {
     final controller = ref.watch(workoutControllerProvider);
+    ref.watch(libraryPicturesProvider); // kept while this page is open
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
@@ -185,19 +190,20 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                               ],
                             ),
                             const SizedBox(height: 14),
-                            if (canStart)
-                              const Text(
-                                'Drag ≡ to change the order for today only.',
-                                style: TextStyle(
-                                  color: AppColors.glowTextFaint,
-                                  fontSize: 12,
-                                ),
+                            Text(
+                              canStart
+                                  ? 'Tap an exercise for instructions. Drag ≡ to change the order for today only.'
+                                  : 'Tap an exercise for instructions.',
+                              style: const TextStyle(
+                                color: AppColors.glowTextFaint,
+                                fontSize: 12,
                               ),
+                            ),
                           ],
                         ),
                       ),
                       SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        padding: const EdgeInsets.fromLTRB(12, 0, 20, 0),
                         sliver: SliverReorderableList(
                           itemCount: order.length,
                           onReorderItem: (from, to) => setState(() {
@@ -229,59 +235,16 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
                                       )
                                     else
                                       const SizedBox(width: 12),
-                                    Container(
-                                      width: 34,
-                                      height: 34,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.buttonFill,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: Text(
-                                        '${i + 1}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
                                     Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            line.name,
-                                            key: Key('preview-line-$i'),
-                                            style: const TextStyle(
-                                              fontSize: 14.5,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                          Text(
-                                            '${line.planLabel} • '
-                                            '${line.muscleGroup}'
-                                            '${line.dumbbellCount == null ? '' : ' • ${dumbbellCountText(line.dumbbellCount!)}'}',
-                                            style: const TextStyle(
-                                              color: AppColors.glowTextMuted,
-                                              fontSize: 12.5,
-                                            ),
-                                          ),
-                                          if (line.changedNote != null)
-                                            Text(
-                                              line.changedNote!,
-                                              key: Key('changed-$i'),
-                                              style: const TextStyle(
-                                                color: AppColors.accent,
-                                                fontSize: 12.5,
-                                              ),
-                                            ),
-                                        ],
+                                      child: _ExerciseRow(
+                                        line: line,
+                                        index: i,
+                                        last: i == order.length - 1,
+                                        info: controller.infoOf(
+                                          line.exerciseId,
+                                        ),
+                                        controller: controller,
                                       ),
-                                    ),
-                                    HowToButton(
-                                      line: line,
-                                      controller: controller,
                                     ),
                                   ],
                                 ),
@@ -343,6 +306,105 @@ class _RoutinePreviewScreenState extends ConsumerState<RoutinePreviewScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+/// One exercise: a still picture (its number when there is none), name and
+/// plan. Tapping it opens the instructions (Allen, 2026-12-24; before, a ?).
+class _ExerciseRow extends StatelessWidget {
+  const _ExerciseRow({
+    required this.line,
+    required this.index,
+    required this.last,
+    required this.info,
+    required this.controller,
+  });
+
+  final RoutineLine line;
+  final int index;
+  final bool last;
+  final ExerciseInfo? info;
+  final WorkoutController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final info = this.info;
+    final canOpen = info != null && info.hasHowTo;
+    final dumbbells = line.dumbbellCount;
+    return Semantics(
+      button: canOpen,
+      hint: canOpen ? 'Opens the instructions' : null,
+      child: InkWell(
+        key: Key('open-how-to-${line.id}'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: canOpen
+            ? () => showHowTo(context, line, info, controller)
+            : null,
+        child: Row(
+          children: [
+            ExerciseThumbnail(
+              key: ValueKey(info?.thumbnail),
+              info?.thumbnail,
+              size: 96,
+              empty: Text(
+                '${index + 1}',
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 112),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                alignment: Alignment.centerLeft,
+                decoration: BoxDecoration(
+                  border: last
+                      ? null
+                      : const Border(
+                          bottom: BorderSide(color: AppColors.glowTrack),
+                        ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      line.name,
+                      key: Key('preview-line-$index'),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${line.planLabel} • ${line.muscleGroup}'
+                      '${dumbbells == null ? '' : ' • ${dumbbellCountText(dumbbells)}'}',
+                      style: const TextStyle(
+                        color: AppColors.glowTextMuted,
+                        fontSize: 14.5,
+                      ),
+                    ),
+                    if (line.changedNote != null)
+                      Text(
+                        line.changedNote!,
+                        key: Key('changed-$index'),
+                        style: const TextStyle(
+                          color: AppColors.accent,
+                          fontSize: 14,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

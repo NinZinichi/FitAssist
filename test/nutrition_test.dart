@@ -364,6 +364,11 @@ void main() {
 
       // Home's ring and pills follow.
       await tapKey(tester, const Key('tab-home'));
+      await tester.pumpAndSettle();
+      // The chosen tab sits higher than the others (Allen, 2026-12-24).
+      double tabY(String t) => tester.getCenter(find.byKey(Key('tab-$t'))).dy;
+      expect(tabY('meals') - tabY('home'), closeTo(6, 0.1));
+      expect(tabY('meals'), tabY('reports'));
       expect(_text(tester, const Key('calories-eaten')), '390');
       expect(_text(tester, const Key('macro-Protein')), '38 / 112 g');
     });

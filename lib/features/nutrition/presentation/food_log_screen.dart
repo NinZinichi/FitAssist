@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/popup.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../auth/presentation/widgets/auth_page.dart';
 import '../../onboarding/presentation/widgets/choice_widgets.dart';
@@ -769,7 +770,7 @@ class _QuantityPanel extends StatelessWidget {
           key: const Key('amount-unit'),
           value: unit,
           isExpanded: true,
-          dropdownColor: AppColors.buttonFill,
+          dropdownColor: Popup.color,
           borderRadius: BorderRadius.circular(14),
           style: style,
           selectedItemBuilder: (_) => [
@@ -813,8 +814,8 @@ class _RoundButton extends StatelessWidget {
   Widget build(BuildContext context) => Opacity(
     opacity: onTap == null ? 0.35 : 1,
     child: Material(
-      color: AppColors.buttonFill,
-      shape: const CircleBorder(),
+      color: AppColors.pillFill,
+      shape: const CircleBorder(side: AppColors.pillLine),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,

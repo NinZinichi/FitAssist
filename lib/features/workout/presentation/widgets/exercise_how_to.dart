@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/popup.dart';
 import '../../../auth/domain/auth_repository.dart';
 import '../../domain/exercise_info.dart';
 import '../../domain/exercise_library.dart';
@@ -134,33 +135,36 @@ class HowToButton extends StatelessWidget {
       icon: const Icon(Icons.help, color: AppColors.text, size: 22),
       onPressed: () async {
         onOpen?.call();
-        await showExerciseCard(
-          context,
-          (_) => ExerciseCard(
-            name: line.name,
-            detailLabel: 'TARGET',
-            detail: line.targetLabel,
-            muscle: line.muscleGroup,
-            info: info,
-            controller: controller,
-          ),
-        );
+        await showHowTo(context, line, info, controller);
         onClosed?.call();
       },
     );
   }
 }
 
+/// The instructions of an exercise in a routine.
+Future<void> showHowTo(
+  BuildContext context,
+  RoutineLine line,
+  ExerciseInfo info,
+  WorkoutController controller,
+) => showExerciseCard(
+  context,
+  (_) => ExerciseCard(
+    name: line.name,
+    detailLabel: 'TARGET',
+    detail: line.targetLabel,
+    muscle: line.muscleGroup,
+    info: info,
+    controller: controller,
+  ),
+);
+
 /// Slides an [ExerciseCard] up from the bottom.
 Future<void> showExerciseCard(BuildContext context, WidgetBuilder card) =>
-    showModalBottomSheet<void>(
+    Popup.sheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.background,
-      shape: const RoundedRectangleBorder(
-        side: BorderSide(color: AppColors.border),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: card,
     );
 
@@ -373,7 +377,8 @@ class _Muscle extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
     decoration: BoxDecoration(
-      color: AppColors.buttonFill,
+      color: AppColors.pillFill,
+      border: const Border.fromBorderSide(AppColors.pillLine),
       borderRadius: BorderRadius.circular(20),
     ),
     child: Row(

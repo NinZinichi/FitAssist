@@ -9,6 +9,7 @@ import '../data/coach_providers.dart';
 import '../domain/coach_controller.dart';
 import '../domain/coach_repository.dart';
 import 'meal_card.dart';
+import 'typing_dots.dart';
 
 /// The Coach tab (step 2.9, mockup 11 for colors and layout only):
 /// "AI Coach" title (no subtitle, no quick buttons: Allen, 2026-12-21),
@@ -300,10 +301,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
             bottomRight: Radius.circular(18),
           ),
         ),
-        child: const Text(
-          'Typing…',
-          style: TextStyle(color: AppColors.glowTextMuted, fontSize: 14),
-        ),
+        child: const TypingDots(),
       ),
     );
   }
@@ -375,8 +373,10 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                 button: true,
                 label: 'Send',
                 child: Material(
-                  color: canSend ? _userBubble : AppColors.buttonFill,
-                  shape: const CircleBorder(),
+                  color: canSend ? _userBubble : AppColors.pillFill,
+                  shape: CircleBorder(
+                    side: canSend ? BorderSide.none : AppColors.pillLine,
+                  ),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     key: const Key('coach-send'),

@@ -10,6 +10,7 @@ import '../../../core/utils/dumbbell_plates.dart';
 import '../../../core/widgets/glow_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/popup.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../onboarding/domain/body_math.dart';
 import '../../onboarding/presentation/widgets/choice_widgets.dart';
@@ -108,7 +109,8 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     final end = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.buttonFill,
+        backgroundColor: Popup.color,
+        shape: Popup.shape(24),
         title: const Text('End workout?'),
         content: const Text(
           'Nothing will be saved. Only finished workouts count.',
@@ -612,8 +614,8 @@ class _RoundButton extends StatelessWidget {
   Widget build(BuildContext context) => Opacity(
     opacity: onTap == null ? 0.35 : 1,
     child: Material(
-      color: AppColors.buttonFill,
-      shape: const CircleBorder(),
+      color: AppColors.pillFill,
+      shape: const CircleBorder(side: AppColors.pillLine),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,

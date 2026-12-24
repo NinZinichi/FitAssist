@@ -160,8 +160,11 @@ class _ThisWeekCard extends StatelessWidget {
                 ),
               ),
               Material(
-                color: AppColors.buttonFill,
-                borderRadius: BorderRadius.circular(12),
+                color: AppColors.pillFill,
+                shape: RoundedRectangleBorder(
+                  side: AppColors.pillLine,
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: InkWell(
                   key: const Key('open-calendar'),
                   borderRadius: BorderRadius.circular(12),
@@ -230,9 +233,16 @@ class _DayCell extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: isToday ? AppColors.buttonFill : null,
+          color: isToday ? AppColors.pillFill : null,
           borderRadius: BorderRadius.circular(14),
         ),
+        // In front, so today's box is not bigger than the other days.
+        foregroundDecoration: isToday
+            ? BoxDecoration(
+                border: const Border.fromBorderSide(AppColors.pillLine),
+                borderRadius: BorderRadius.circular(14),
+              )
+            : null,
         child: Column(
           children: [
             Text(

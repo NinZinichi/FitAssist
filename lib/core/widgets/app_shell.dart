@@ -7,7 +7,8 @@ import '../theme/app_colors.dart';
 import 'sliding_pill.dart';
 
 /// The bottom tab bar (mockup): Home, Workout, Meals, Coach, Reports.
-/// The chosen tab is a white pill with a black icon; the pill slides there. The phone's Back key
+/// The chosen tab is a white pill with a black icon; the pill slides there. It sits
+/// higher than the others, with a soft glow (Allen, 2026-12-24). The phone's Back key
 /// on another tab goes to Home first. The coach is told when its tab (or the
 /// app while on it) is left and when the user is back: after 5 minutes it
 /// starts a new chat (SPEC section 8).
@@ -83,18 +84,31 @@ class _AppShellState extends ConsumerState<AppShell>
           child: SafeArea(
             top: false,
             child: SizedBox(
-              height: 68,
+              // Room above the raised tab, so its glow is not cut by the page.
+              height: 76,
               // Keeps the first and last tab away from the screen edges.
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Stack(
+                  clipBehavior: Clip.none,
                   children: [
-                    Positioned.fill(
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: -_TabButton.lift,
+                      bottom: _TabButton.lift,
                       child: SlidingPill(
                         index: shell.currentIndex,
                         count: tabs.length,
                         width: _TabButton.width,
                         height: _TabButton.height,
+                        shadows: const [
+                          BoxShadow(
+                            color: Color(0x59FFFFFF),
+                            blurRadius: 12,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
                       ),
                     ),
                     Positioned.fill(
@@ -141,6 +155,9 @@ class _TabButton extends StatelessWidget {
   static const width = 66.0;
   static const height = 44.0;
 
+  /// How much higher the chosen tab sits.
+  static const lift = 6.0;
+
   final IconData icon;
   final IconData selectedIcon;
   final String label;
@@ -150,34 +167,41 @@ class _TabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final duration = SlidingPill.durationOf(context);
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      excludeSemantics: true,
-      child: Tooltip(
-        message: label,
-        child: Material(
-          color: Colors.transparent,
-          shape: const StadiumBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            // No tap flash: it would show a second pill before the white one arrives.
-            splashFactory: NoSplash.splashFactory,
-            highlightColor: Colors.transparent,
-            key: Key('tab-${label.toLowerCase()}'),
-            onTap: onTap,
-            child: SizedBox(
-              width: width,
-              height: height,
-              // The icon changes while the pill arrives or leaves.
-              child: AnimatedSwitcher(
-                duration: duration,
-                child: Icon(
-                  selected ? selectedIcon : icon,
-                  key: ValueKey(selected),
-                  size: 22,
-                  color: selected ? AppColors.background : AppColors.textMuted,
+    return AnimatedSlide(
+      offset: Offset(0, selected ? -lift / height : 0),
+      duration: duration,
+      curve: SlidingPill.curve,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        excludeSemantics: true,
+        child: Tooltip(
+          message: label,
+          child: Material(
+            color: Colors.transparent,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              // No tap flash: it would show a second pill before the white one arrives.
+              splashFactory: NoSplash.splashFactory,
+              highlightColor: Colors.transparent,
+              key: Key('tab-${label.toLowerCase()}'),
+              onTap: onTap,
+              child: SizedBox(
+                width: width,
+                height: height,
+                // The icon changes while the pill arrives or leaves.
+                child: AnimatedSwitcher(
+                  duration: duration,
+                  child: Icon(
+                    selected ? selectedIcon : icon,
+                    key: ValueKey(selected),
+                    size: 22,
+                    color: selected
+                        ? AppColors.background
+                        : AppColors.textMuted,
+                  ),
                 ),
               ),
             ),
