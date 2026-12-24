@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_shell.dart';
+import '../../../core/widgets/fill_up.dart';
 import '../../../core/widgets/glow_scaffold.dart';
 import '../../profile/data/profile_providers.dart';
 import '../../profile/domain/profile_controller.dart';
@@ -57,7 +59,18 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
             children: [
               const TabHeader(icon: Icons.restaurant, title: 'Meals'),
               const SizedBox(height: 11),
-              CaloriesConsumedCard(nutrition: nutrition, profile: profile),
+              ListenableBuilder(
+                listenable: nutrition,
+                builder: (context, _) => FillUp(
+                  tab: AppShell.mealsTab,
+                  ready: nutrition.loaded,
+                  builder: (context, fill) => CaloriesConsumedCard(
+                    nutrition: nutrition,
+                    profile: profile,
+                    fill: fill,
+                  ),
+                ),
+              ),
               const SizedBox(height: 14),
               // Order (Allen, 2026-12-20): Calories Consumed, Food Log, chart.
               _FoodLogCard(controller: nutrition),
@@ -72,16 +85,20 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
 }
 
 /// Mockup "Calories Consumed": eaten today out of today's target, with a
-/// white bar, and protein / carbs / fat eaten out of their targets.
+/// violet bar, and protein / carbs / fat eaten out of their targets.
 class CaloriesConsumedCard extends StatelessWidget {
   const CaloriesConsumedCard({
     super.key,
     required this.nutrition,
     required this.profile,
+    this.fill = 1,
   });
 
   final NutritionController nutrition;
   final ProfileController profile;
+
+  /// How far the bars are filled up (FillUp).
+  final double fill;
 
   @override
   Widget build(BuildContext context) {
@@ -127,7 +144,8 @@ class CaloriesConsumedCard extends StatelessWidget {
                   key: const Key('consumed-kcal-bar'),
                   value: kcalTarget == null || kcalTarget <= 0
                       ? 0
-                      : (eaten.kcal.roundToDouble() / kcalTarget).clamp(0, 1),
+                      : (eaten.kcal.roundToDouble() / kcalTarget).clamp(0, 1) *
+                            fill,
                   minHeight: 8,
                   backgroundColor: AppColors.glowTrack,
                   color: AppColors.calories,
@@ -153,11 +171,18 @@ class CaloriesConsumedCard extends StatelessWidget {
                     eaten.proteinG,
                     t?.proteinG,
                     AppColors.protein,
+                    fill,
                   ),
                   const SizedBox(width: 12),
-                  _MacroText('Carbs', eaten.carbsG, t?.carbsG, AppColors.carbs),
+                  _MacroText(
+                    'Carbs',
+                    eaten.carbsG,
+                    t?.carbsG,
+                    AppColors.carbs,
+                    fill,
+                  ),
                   const SizedBox(width: 12),
-                  _MacroText('Fat', eaten.fatG, t?.fatG, AppColors.fat),
+                  _MacroText('Fat', eaten.fatG, t?.fatG, AppColors.fat, fill),
                 ],
               ),
             ],
@@ -172,7 +197,8 @@ class CaloriesConsumedCard extends StatelessWidget {
 /// 2026-12-20: protein red, carbs green, fat yellow). The bar stops at full
 /// when the target is passed; no target = empty bar.
 class _MacroText extends StatelessWidget {
-  const _MacroText(this.label, this.eaten, this.target, this.color);
+  const _MacroText(this.label, this.eaten, this.target, this.color, this.fill);
+  final double fill;
   final String label;
   final double eaten;
   final double? target;
@@ -201,7 +227,11 @@ class _MacroText extends StatelessWidget {
             key: Key('consumed-$label-bar'),
             value: target == null || target! <= 0
                 ? 0
-                : (eaten.roundToDouble() / target!.roundToDouble()).clamp(0, 1),
+                : (eaten.roundToDouble() / target!.roundToDouble()).clamp(
+                        0,
+                        1,
+                      ) *
+                      fill,
             minHeight: 6,
             backgroundColor: AppColors.glowTrack,
             color: color,

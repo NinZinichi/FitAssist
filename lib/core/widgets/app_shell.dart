@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/coach/data/coach_providers.dart';
 import '../theme/app_colors.dart';
+import 'fill_up.dart';
 import 'sliding_pill.dart';
 
 /// The bottom tab bar (mockup): Home, Workout, Meals, Coach, Reports.
@@ -17,6 +18,7 @@ class AppShell extends ConsumerStatefulWidget {
 
   final StatefulNavigationShell shell;
 
+  static const mealsTab = 2;
   static const coachTab = 3;
 
   static const tabs = [
@@ -42,7 +44,19 @@ class _AppShellState extends ConsumerState<AppShell>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _tellTab();
   }
+
+  @override
+  void didUpdateWidget(AppShell old) {
+    super.didUpdateWidget(old);
+    _tellTab();
+  }
+
+  /// After this frame: the bars that fill up may not change during a build.
+  void _tellTab() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) ref.read(openTabProvider).value = shell.currentIndex;
+  });
 
   @override
   void dispose() {

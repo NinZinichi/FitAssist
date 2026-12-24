@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_shell.dart';
+import '../../../../core/widgets/fill_up.dart';
 import '../../../../core/widgets/glow_background.dart';
 import '../../../../core/widgets/sliding_pill.dart';
 import '../../../../core/widgets/popup.dart';
@@ -256,11 +258,15 @@ class CaloriesBars extends StatelessWidget {
     required this.days,
     required this.today,
     this.height = 150,
+    this.fill = 1,
   });
 
   final List<DayTotal> days;
   final DateTime today;
   final double height;
+
+  /// How far the bars are filled up (FillUp).
+  final double fill;
 
   @override
   Widget build(BuildContext context) {
@@ -356,7 +362,7 @@ class CaloriesBars extends StatelessWidget {
                 x: i,
                 barRods: [
                   BarChartRodData(
-                    toY: days[i].date.isAfter(today) ? 0 : days[i].kcal,
+                    toY: days[i].date.isAfter(today) ? 0 : days[i].kcal * fill,
                     width: barWidth,
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(4),
@@ -453,9 +459,16 @@ class _CaloriesChartCardState extends State<CaloriesChartCard>
     _versionAtStart();
   }
 
+  /// True once the first data is there: then the bars may fill up.
+  bool _ready = false;
+
   void _versionAtStart() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) loadPeriod();
+      if (!mounted) return;
+      loadPeriod();
+      data!.then((_) {
+        if (mounted) setState(() => _ready = true);
+      }, onError: (_) {});
     });
   }
 
@@ -491,36 +504,40 @@ class _CaloriesChartCardState extends State<CaloriesChartCard>
                 onNext: canGoNext ? () => movePeriod(1) : null,
                 keyPrefix: 'chart',
               ),
-              FutureBuilder<PeriodData>(
-                future: data,
-                builder: (context, snap) {
-                  if (snap.hasError) {
-                    return Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        children: [
-                          Text(
-                            snap.error.toString(),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: AppColors.error),
-                          ),
-                          TextButton(
-                            onPressed: loadPeriod,
-                            child: const Text('Try Again'),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-                  final d = snap.data;
-                  if (d == null || d.period != period) {
-                    return const SizedBox(
-                      height: 190,
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  return _BarsChart(data: d, today: today);
-                },
+              FillUp(
+                tab: AppShell.mealsTab,
+                ready: _ready,
+                builder: (context, fill) => FutureBuilder<PeriodData>(
+                  future: data,
+                  builder: (context, snap) {
+                    if (snap.hasError) {
+                      return Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          children: [
+                            Text(
+                              snap.error.toString(),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: AppColors.error),
+                            ),
+                            TextButton(
+                              onPressed: loadPeriod,
+                              child: const Text('Try Again'),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                    final d = snap.data;
+                    if (d == null || d.period != period) {
+                      return const SizedBox(
+                        height: 190,
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                    return _BarsChart(data: d, today: today, fill: fill);
+                  },
+                ),
               ),
             ],
           ),
@@ -531,7 +548,12 @@ class _CaloriesChartCardState extends State<CaloriesChartCard>
 }
 
 class _BarsChart extends StatelessWidget {
-  const _BarsChart({required this.data, required this.today});
+  const _BarsChart({
+    required this.data,
+    required this.today,
+    required this.fill,
+  });
+  final double fill;
   final PeriodData data;
   final DateTime today;
 
@@ -564,7 +586,7 @@ class _BarsChart extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        CaloriesBars(days: data.days, today: today),
+        CaloriesBars(days: data.days, today: today, fill: fill),
       ],
     );
   }

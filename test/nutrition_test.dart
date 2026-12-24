@@ -10,6 +10,7 @@ import 'package:fitassist/features/nutrition/data/supabase_nutrition_repository.
 import 'package:fitassist/features/nutrition/domain/nutrition_controller.dart';
 import 'package:fitassist/features/nutrition/domain/nutrition_models.dart';
 import 'package:fitassist/features/nutrition/domain/nutrition_rules.dart';
+import 'package:fitassist/features/nutrition/presentation/widgets/meal_widgets.dart';
 import 'package:fitassist/features/onboarding/presentation/widgets/choice_widgets.dart';
 import 'package:fitassist/features/profile/domain/user_profile.dart';
 import 'package:fitassist/features/profile/presentation/widgets/profile_widgets.dart';
@@ -370,6 +371,30 @@ void main() {
       expect(tabY('meals') - tabY('home'), closeTo(6, 0.1));
       expect(tabY('meals'), tabY('reports'));
       expect(_text(tester, const Key('calories-eaten')), '390');
+
+      // Back to Meals: the bars and the chart fill up again from 0.
+      double kcalBar() => tester
+          .widget<LinearProgressIndicator>(
+            find.byKey(const Key('consumed-kcal-bar')),
+          )
+          .value!;
+      double chartFill() =>
+          tester.widget<CaloriesBars>(find.byType(CaloriesBars)).fill;
+      await tester.tap(find.byKey(const Key('tab-meals')));
+      await tester.pump();
+      expect(kcalBar(), 0);
+      expect(chartFill(), 0);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(kcalBar(), inExclusiveRange(0, 390 / 2046));
+      expect(chartFill(), inExclusiveRange(0, 1));
+      await tester.pumpAndSettle();
+      expect(kcalBar(), closeTo(390 / 2046, 0.001));
+      expect(chartFill(), 1);
+      // Month: no filling up, only when the tab is opened.
+      await tapKey(tester, const Key('chart-month'));
+      expect(chartFill(), 1);
+      await tapKey(tester, const Key('tab-home'));
       expect(_text(tester, const Key('macro-Protein')), '38 / 112 g');
     });
 
